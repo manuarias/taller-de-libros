@@ -27,6 +27,11 @@ No hay build ni dependencias. Se edita `site/index.html` y se corren los tests:
 
 Ver `docs/publicacion.md`: Cloudflare Pages (plan Free) con un subdominio de `tinku.ar`, sin exponer el VPS.
 
+## Licencia
+
+El código (`site/`, `tests/`) está bajo licencia MIT — ver `LICENSE`.
+La documentación (`docs/`, `README.md`), las notas ODD (`odd/`) y el material de video (`video/`) quedan fuera de esa licencia: son contenido del autor.
+
 ## Estado
 
 Ver `odd/tasks/`.

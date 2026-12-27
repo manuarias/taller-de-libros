@@ -58,6 +58,7 @@ input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2
 .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .note{font-family:var(--body);font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 0}
 .note b{color:var(--ink)}
+#fileWarn{background:var(--red-soft);border-left:3px solid var(--red);padding:8px 10px;color:var(--ink);margin:10px 0 0}
 
 main{min-width:0;padding:0 0 80px}
 .top{position:sticky;top:0;z-index:5;background:rgba(242,236,224,.94);backdrop-filter:blur(6px);border-bottom:1.5px solid var(--ink);display:flex;align-items:center;gap:22px;padding:14px 28px;flex-wrap:wrap}
@@ -201,6 +202,7 @@ main{min-width:0;padding:0 0 80px}
       <span>o hacé clic para elegirlas · JPG, PNG, WebP</span>
       <input type="file" id="file" accept="image/*" multiple hidden>
     </div>
+    <p class="note" id="fileWarn" role="alert" style="display:none"></p>
     <div class="mini">
       <a id="sortName">Ordenar por nombre</a>
       <a id="reverse">Invertir orden</a>
@@ -460,6 +462,30 @@ function pageSpec(p, num, b, st){
   return spec;
 }
 /* page-spec:end */
+/* robustness:start */
+const MAX_CANVAS_PX = 16777216;
+/* clamp a numeric value into [min,max]; empty/NaN → min (or 0) */
+function clampNum(v, min, max){
+  const lo = min != null && min !== '' && Number.isFinite(+min) ? +min : null;
+  const hi = max != null && max !== '' && Number.isFinite(+max) ? +max : null;
+  let n = +v;
+  if (Number.isNaN(n)) n = lo ?? 0;
+  if (lo !== null && n < lo) n = lo;
+  if (hi !== null && n > hi) n = hi;
+  return n;
+}
+/* canvas pixels for one PDF face at the requested dpi, capped at maxPx (Safari/iOS ~16.8 MP) */
+function canvasPlan(wmm, hmm, dpi, maxPx = MAX_CANVAS_PX){
+  const per = dpi/25.4;
+  let w = Math.round(wmm*per), h = Math.round(hmm*per);
+  if (w*h <= maxPx) return {w, h, dpi, requestedDpi: dpi, reduced: false};
+  const k = Math.sqrt(maxPx/(w*h));
+  w = Math.max(1, Math.floor(w*k)); h = Math.max(1, Math.floor(h*k));
+  while (w*h > maxPx){ if (w >= h) w = Math.max(1, w-1); else h = Math.max(1, h-1); }
+  const eff = Math.floor(Math.min(w/(wmm/25.4), h/(hmm/25.4)));
+  return {w, h, dpi: eff, requestedDpi: dpi, reduced: true};
+}
+/* robustness:end */
 const PAPERS = {a4:[210,297],letter:[215.9,279.4],legal:[215.9,355.6],a3:[297,420]};
 const MARK_GAP = 1, MARK_LEN = 4;
 /* where each book side lands on the home printer paper: centered, scaled down only if needed */
@@ -475,14 +501,24 @@ function paperLayout(wmm, hmm, b){
 const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
   pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
   title:'Cuaderno de imágenes',subtitle:'',author:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
-const stored = JSON.parse(localStorage.getItem('taller-libros')||'{}');
+const stored = JSON.parse(safeStoredRaw(localStorage.getItem('taller-libros')));
+/* settings:start */
+/* raw settings text that JSON.parse can always handle: corrupt or non-object → '{}' */
+function safeStoredRaw(raw){
+  if (raw == null || raw === '') return '{}';
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v === 'object' && !Array.isArray(v) ? raw : '{}';
+  } catch { return '{}'; }
+}
+/* settings:end */
 let s = Object.assign({}, DEF, stored);
 if (!stored.imposition) s.imposition = stored.booklet ? 'booklet' : 'single';
 if (!['single','booklet','stack'].includes(s.imposition)) s.imposition = 'single';
 delete s.booklet;
 let images = [];
 const $ = q => document.querySelector(q);
-const save = () => localStorage.setItem('taller-libros', JSON.stringify(s));
+const save = () => { try { localStorage.setItem('taller-libros', JSON.stringify(s)); } catch {} };
 const fontVar = () => `var(--${s.font})`;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -1013,7 +1049,7 @@ function renderThumbs(){
       (s.cover && s.coverFromFirst && i===0 ? '<div class="tag">Tapa</div>' : '');
     const sw = (W-2*s.margin)/c, sh = (H-2*s.margin)/r;
     if (dpi(im,sw,sh,s.fit)<150) d.insertAdjacentHTML('beforeend','<i class="warn" title="Resolución baja para imprimir"></i>');
-    d.querySelector('.x').onclick = e => { e.stopPropagation(); images.splice(i,1); refresh(); };
+    d.querySelector('.x').onclick = e => { e.stopPropagation(); const [gone] = images.splice(i,1); revokeImg(gone); refresh(); };
     d.ondragstart = e => { dragId = im.id; e.dataTransfer.effectAllowed='move'; };
     d.ondragover = e => { if (!dragId) return; e.preventDefault(); const after = e.offsetX > d.offsetWidth/2;
       d.classList.toggle('drag-r',after); d.classList.toggle('drag-l',!after); };
@@ -1030,14 +1066,29 @@ function refresh(){ validateState(); invalidate(); renderThumbs(); renderMain();
 
 /* ---------- loading images ---------- */
 let uid = 0;
+const revokeImg = im => { if (im && typeof im.src === 'string' && im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); };
 function loadImg(src,name){
   return new Promise(res=>{ const i = new Image(); i.onload = () => res({id:++uid,src,name,el:i,w:i.naturalWidth,h:i.naturalHeight,
     caption:name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')}); i.onerror = () => res(null); i.src = src; });
 }
+function setFileWarn(names){
+  const el = $('#fileWarn'); if (!el) return;
+  if (!names.length){ el.style.display='none'; el.textContent=''; return; }
+  el.textContent = `No se pudieron cargar ${names.length} ${names.length===1?'archivo':'archivos'}: ${names.join(', ')}. Usá JPG, PNG o WebP.`;
+  el.style.display='block';
+}
 async function addFiles(files){
-  const list = [...files].filter(f=>f.type.startsWith('image/'));
-  const loaded = await Promise.all(list.map(f=>loadImg(URL.createObjectURL(f), f.name)));
-  images.push(...loaded.filter(Boolean)); refresh();
+  const all = [...files];
+  const list = all.filter(f => (f.type||'').startsWith('image/'));
+  const rejected = all.filter(f => !(f.type||'').startsWith('image/')).map(f => f.name || 'sin nombre');
+  const results = await Promise.all(list.map(f => {
+    const url = URL.createObjectURL(f);
+    return loadImg(url, f.name).then(im => { if (!im) URL.revokeObjectURL(url); return im; });
+  }));
+  list.forEach((f,i) => { if (!results[i]) rejected.push(f.name || 'sin nombre'); });
+  images.push(...results.filter(Boolean));
+  setFileWarn(rejected);
+  refresh();
 }
 async function samples(){
   const pal = [['#d2452b','#f2ece0','#1c1915'],['#2c4a7a','#e9c46a','#f2ece0'],['#264653','#e76f51','#f4a261'],['#1c1915','#c9b79c','#d2452b'],
@@ -1063,7 +1114,7 @@ function buildPrint(out){
   out.forEach(p=>{
     const sh = document.createElement('div'); sh.className='sheet';
     sh.style.width = p.wmm+'mm'; sh.style.height = p.hmm+'mm';
-    const im = document.createElement('img'); im.src = p.dataUrl;
+    const im = document.createElement('img'); im.src = p.url;
     im.style.cssText = 'width:100%;height:100%;display:block';
     sh.appendChild(im); root.appendChild(sh);
   });
@@ -1195,9 +1246,12 @@ function drawMarks(ctx, L, wmm, hmm, b){
   });
   ctx.stroke();
 }
-const toDataUrl = blob => new Promise(r=>{ const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
 function invalidate(){
-  prepared = false; preparedOut = []; preparedMap = []; wizSheet = 0; wizProgress = new Map();
+  prepared = false;
+  preparedOut.forEach(p => { if (p.url) URL.revokeObjectURL(p.url); });
+  preparedOut = []; preparedMap = []; wizSheet = 0; wizProgress = new Map();
+  if (pdfUrl){ URL.revokeObjectURL(pdfUrl); pdfUrl = null; }
+  const sb = $('#saveBtn'); if (sb){ sb.removeAttribute('href'); sb.removeAttribute('download'); }
   $('#ready').style.display='none'; $('#print').innerHTML='';
   $('#pdfBtn').textContent = 'Preparar libro';
 }
@@ -1210,7 +1264,7 @@ $('#pdfBtn').onclick = async () => {
     const pages = buildPages();
     const model = layoutInfo(pages);
     if (model.invalid) throw new Error('La página no entra dos veces en el papel elegido.');
-    const k = (+s.dpi)/25.4;
+    const plan = canvasPlan(model.outW, model.outH, +s.dpi);
     const sides = [], map = [];
     model.sheets.forEach(sh=>{
       const entry = {A: sides.length}; sides.push(sh.A);
@@ -1219,8 +1273,9 @@ $('#pdfBtn').onclick = async () => {
       map.push(entry);
     });
     const cv = document.createElement('canvas');
-    cv.width = Math.round(model.outW*k); cv.height = Math.round(model.outH*k);
+    cv.width = plan.w; cv.height = plan.h;
     const ctx = cv.getContext('2d');
+    if (!ctx) throw new Error('El navegador no pudo crear el lienzo para el PDF.');
     const out = [];
     for (let i=0;i<sides.length;i++){
       btn.textContent = `Preparando ${i+1} / ${sides.length}…`;
@@ -1237,9 +1292,9 @@ $('#pdfBtn').onclick = async () => {
         sides[i].forEach((pi,j)=>cDrawPage(ctx, pages[pi], pi+1, model.b, model.two ? j*model.W : 0));
       }
       const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.93));
+      if (!blob) throw new Error('No se pudo generar la imagen de la página (canvas demasiado grande o sin memoria).');
       out.push({wmm:model.outW, hmm:model.outH, trim: model.home ? 0 : (model.two ? 0 : model.b),
-        jpeg:new Uint8Array(await blob.arrayBuffer()), dataUrl:await toDataUrl(blob),
-        px:cv.width, py:cv.height});
+        jpeg:new Uint8Array(await blob.arrayBuffer()), px:cv.width, py:cv.height});
       await new Promise(r=>setTimeout(r,0));
     }
     const pdf = buildPDF(out);
@@ -1248,11 +1303,13 @@ $('#pdfBtn').onclick = async () => {
     const suffix = s.imposition==='booklet' ? ' (cuadernillo)' : s.imposition==='stack' ? ' (cortar y apilar)' : '';
     pdfName = (s.title||'libro').replace(/[\\/:*?"<>|]+/g,'').trim() + suffix + '.pdf';
     const sb = $("#saveBtn"); sb.href = pdfUrl; sb.download = pdfName;
+    out.forEach(p => { p.url = URL.createObjectURL(new Blob([p.jpeg], {type:'image/jpeg'})); });
     preparedOut = out; preparedMap = map; wizSheet = 0; wizProgress = new Map();
     prepared = true;
     const pctTxt = model.home && !model.two ? `, páginas al ${Math.round(model.L.k*100)} % dentro de la hoja` : '';
+    const dpiTxt = plan.reduced ? `, ${plan.dpi} ppp efectivos (tope de canvas de ${MAX_CANVAS_PX.toLocaleString('es-AR')} px)` : '';
     $('#readyInfo').innerHTML = `<b>Listo:</b> ${out.length} caras en ${model.sheets.length} ${model.home?`hojas ${paperName(s.paper)}`:'hojas'}, ${(pdf.size/1048576).toFixed(1)} MB`+
-      (model.home ? (model.two ? ', 2 páginas por cara a tamaño real' : pctTxt) : '')+
+      (model.home ? (model.two ? ', 2 páginas por cara a tamaño real' : pctTxt) : '')+dpiTxt+
       `. Imprimí al <b>100 %</b>, sin "Ajustar a la página".`;
     $('#ready').style.display='block';
     btn.textContent = 'Volver a preparar';
@@ -1272,13 +1329,18 @@ $('#openBtn').onclick = () => {
 };
 
 /* ---------- controls ---------- */
+const numBounds = inp => [inp.min !== '' ? +inp.min : null, inp.max !== '' ? +inp.max : null];
+const numValue = inp => { const [lo, hi] = numBounds(inp); return clampNum(inp.value, lo, hi); };
 document.querySelectorAll('[data-k]').forEach(inp=>{
   const k = inp.dataset.k;
-  if (inp.type==='checkbox') inp.checked = s[k]; else inp.value = s[k];
+  if (inp.type==='checkbox') inp.checked = s[k];
+  else if (inp.type==='number'){ inp.value = s[k]; s[k] = numValue(inp); inp.value = s[k]; }
+  else inp.value = s[k];
   inp.addEventListener('input', ()=>{
-    s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? Math.max(0, +inp.value||0) : inp.value;
+    s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? numValue(inp) : inp.value;
     save(); refresh();
   });
+  inp.addEventListener('change', ()=>{ if (inp.type==='number' && +inp.value !== s[k]) inp.value = s[k]; });
 });
 document.querySelectorAll('[data-seg]').forEach(seg=>{
   const k = seg.dataset.seg;
@@ -1299,7 +1361,7 @@ document.addEventListener('drop', e=>{
 });
 $('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); };
 $('#reverse').onclick = () => { images.reverse(); refresh(); };
-$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images=[]; refresh(); } };
+$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); } };
 
 refresh();
 </script>

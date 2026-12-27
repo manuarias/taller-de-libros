@@ -43,7 +43,7 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 - Repo conectado por Git (Workers Builds): production branch `main`, build command vacío, deploy command `npx wrangler deploy`, preview command `npx wrangler versions upload`; `wrangler.jsonc` con `assets.directory: ./site`. Cada push a `main` (release) deploya; `site/_headers` se aplica nativo desde el directorio de assets. `develop` puede generar version URLs como preview.
 - DNS: `taller-de-libros` es un registro explícito en Cloudflare DNS (IPs de Cloudflare) que pisa el wildcard `*.tinku.ar → 167.126.11.180` del VPS solo para ese subdominio; el resto de los subdominios queda intacto.
 - Verificado: HTML servido byte-idéntico al `site/index.html` local, headers de `_headers` presentes (HSTS, CSP, nosniff, frame-ancestors, permissions-policy, referrer-policy), `_headers` no se sirve como archivo (404) y smoke de la app en headless Chrome sin errores.
-- Pendientes menores: `http://` responde 200 sin redirección (con HSTS) → activar **Always Use HTTPS** en Cloudflare (SSL/TLS → Edge Certificates); `favicon.ico` da 404 (M5).
+- Resuelto: `http://` redirige con 301 (**Always Use HTTPS** activo en Cloudflare) y `favicon.svg`/`favicon.ico` sirven 200 (M5).
 - **No agregar** analytics, ads ni CDN de terceros: el diferencial es "las imágenes no salen del dispositivo".
 
 > Nota histórica: la alternativa Cloudflare Pages (build command vacío + output `site/`) también sirve; el wizard nuevo de Git usa Workers Builds (static assets), que es lo que quedó conectado.
@@ -68,7 +68,7 @@ Hecho en `odd/tasks/confiabilidad-y-geometria.md` (M1, M2, M3):
 
 Pendiente (fuera de esa feature):
 
-- [ ] Favicon (SVG inline), `meta description`, Open Graph y `<noscript>` (M5).
-- [ ] `for=`/`id` en los `<label>` (M5).
+- [x] Favicon (SVG/ICO), `meta description`, Open Graph y `<noscript>` (M5).
+- [x] `for=`/`id` en los `<label>` (M5).
 - [ ] (Opcional) fuentes embebidas para que el PDF sea igual en todas las plataformas (M7).
 - [ ] (Opcional) sacar los `onclick` inline y endurecer la CSP con hash (M18).

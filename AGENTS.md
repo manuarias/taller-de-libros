@@ -35,12 +35,13 @@ Chequeo de sintaxis que corre el CI: extraer el `<script>` de `site/index.html` 
 ## Ramas, releases y merges
 
 - `develop` es la rama por defecto e integración; `main` es producción (Única rama que deploya; Cloudflare Pages, production branch `main`, output `site/`).
-- Features: rama `feature/<nombre>` desde `develop` → PR a `develop`. **Solo merge commit** (squash y rebase están deshabilitados en el repo).
+- **Todo cambio va por PR**: features, docs, CI, hotfixes, releases y back-merges entran por PR con merge commit. No se pushea directo a `main` ni a `develop` (ambas protegidas: PR obligatorio, incluido administradores; sin force-push ni borrado).
+- Features y tareas: rama corta (`feature/<nombre>`, o `chore/<nombre>`, `docs/<nombre>`) desde `develop` → PR a `develop` → merge commit. **Solo merge commit**: squash y rebase están deshabilitados en el repo.
 - Release: PR `develop` → `main` con merge commit (obligatorio PR en `main`; 0 aprobaciones). El push a `main` dispara `Release`: `scripts/release-tag.mjs` calcula `vX.Y.Z` desde los commits convencionales desde el último tag y publica GitHub Release con notas generadas.
   - Bumps: `feat` → minor; `fix`/`perf`/`hotfix` → patch; `!` o footer `BREAKING CHANGE:` → major; `docs`/`chore`/`style`/`test`/`ci`/`refactor`/`build` → sin release. Gana el mayor. Primer release: desde `0.0.0` (`feat` → `v0.1.0`).
   - Versión manual: Actions → Release → Run workflow desde `main` con input `version` (`gh workflow run release.yml --ref main -f version=1.0.0`).
-- Hotfix: rama `hotfix/<nombre>` desde `main`, commits `fix:`/`hotfix:` → PR a `main` (patch automático) → el workflow `Back-merge` abre PR `main → develop` (o hace fast-forward si el contenido no difiere).
-- No pushear directo a `main` (protegida, requiere PR) ni force-push a `main`/`develop` (protegidas contra force-push y borrado).
+- Hotfix: rama `hotfix/<nombre>` desde `main`, commits `fix:`/`hotfix:` → PR a `main` (patch automático) → el workflow `Back-merge` abre un PR `main → develop` si hay diferencia de contenido (un release normal no requiere sincronización).
+- No pushear directo a `main` ni a `develop`, y nunca force-push: ambas ramas exigen PR (también para administradores).
 - Evidencia: cada feature deja su documento en `odd/tasks/<feature>.md` con evidencia de tests/verificación en el Log.
 
 ## Publicación

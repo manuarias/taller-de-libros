@@ -486,6 +486,68 @@ function canvasPlan(wmm, hmm, dpi, maxPx = MAX_CANVAS_PX){
   return {w, h, dpi: eff, requestedDpi: dpi, reduced: true};
 }
 /* robustness:end */
+/* project-store:start */
+/* persisted project: database `taller-libros`, store `meta` (order + captions) and store `images` (id, name, blob) */
+const PROJ_DB = 'taller-libros', PROJ_VER = 1, PROJ_META_KEY = 'project';
+/* image ids are integers; anything else is not a usable id */
+function toProjectId(v){
+  if (typeof v === 'number') return Number.isInteger(v) ? v : null;
+  if (typeof v === 'string'){ const t = v.trim(); return /^-?\d+$/.test(t) ? Number(t) : null; }
+  return null;
+}
+/* caption derived from the file name, used when the project has none stored */
+function defaultCaption(name){
+  return String(name == null ? '' : name).replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+}
+/* shape of what comes back from IndexedDB: {order:[id…], captions:{id:text}} */
+function normalizeProjectMeta(raw){
+  const out = {order:[], captions:{}};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const seen = new Set();
+  for (const v of Array.isArray(raw.order) ? raw.order : []){
+    const id = toProjectId(v);
+    if (id === null || seen.has(id)) continue;
+    seen.add(id); out.order.push(id);
+  }
+  if (raw.captions && typeof raw.captions === 'object' && !Array.isArray(raw.captions)){
+    for (const [k,v] of Object.entries(raw.captions)){
+      const id = toProjectId(k);
+      if (id !== null && typeof v === 'string') out.captions[id] = v;
+    }
+  }
+  return out;
+}
+/* records in the saved order; unknown records keep their relative place at the end */
+function orderRecords(records, order){
+  const list = [];
+  for (const r of Array.isArray(records) ? records : []){
+    if (!r || typeof r !== 'object') continue;
+    const id = toProjectId(r.id);
+    if (id === null) continue;
+    list.push(Object.assign({}, r, {id}));
+  }
+  const byId = new Map(list.map(r => [r.id, r]));
+  const out = [];
+  for (const raw of Array.isArray(order) ? order : []){
+    const id = toProjectId(raw);
+    const r = id === null ? null : byId.get(id);
+    if (r){ byId.delete(id); out.push(r); }
+  }
+  for (const r of list) if (byId.has(r.id)){ byId.delete(r.id); out.push(r); }
+  return out;
+}
+/* meta of the current project: image order plus the caption of each image */
+function projectMetaOf(list){
+  const meta = {order:[], captions:{}};
+  for (const im of Array.isArray(list) ? list : []){
+    const id = toProjectId(im && im.id);
+    if (id === null) continue;
+    meta.order.push(id);
+    if (typeof im.caption === 'string') meta.captions[id] = im.caption;
+  }
+  return meta;
+}
+/* project-store:end */
 const PAPERS = {a4:[210,297],letter:[215.9,279.4],legal:[215.9,355.6],a3:[297,420]};
 const MARK_GAP = 1, MARK_LEN = 4;
 /* where each book side lands on the home printer paper: centered, scaled down only if needed */
@@ -678,7 +740,7 @@ function renderPage(p, num, b, preview){
       cp.textContent = c.text;
       if (preview){
         cp.contentEditable = 'true'; cp.spellcheck = false;
-        cp.oninput = () => { im.caption = cp.textContent; invalidate(); };
+        cp.oninput = () => { im.caption = cp.textContent; invalidate(); queueCaptionPersist(); };
       }
       el.appendChild(cp);
     }
@@ -1049,7 +1111,7 @@ function renderThumbs(){
       (s.cover && s.coverFromFirst && i===0 ? '<div class="tag">Tapa</div>' : '');
     const sw = (W-2*s.margin)/c, sh = (H-2*s.margin)/r;
     if (dpi(im,sw,sh,s.fit)<150) d.insertAdjacentHTML('beforeend','<i class="warn" title="Resolución baja para imprimir"></i>');
-    d.querySelector('.x').onclick = e => { e.stopPropagation(); const [gone] = images.splice(i,1); revokeImg(gone); refresh(); };
+    d.querySelector('.x').onclick = e => { e.stopPropagation(); const [gone] = images.splice(i,1); revokeImg(gone); refresh(); persistProject(); };
     d.ondragstart = e => { dragId = im.id; e.dataTransfer.effectAllowed='move'; };
     d.ondragover = e => { if (!dragId) return; e.preventDefault(); const after = e.offsetX > d.offsetWidth/2;
       d.classList.toggle('drag-r',after); d.classList.toggle('drag-l',!after); };
@@ -1057,7 +1119,7 @@ function renderThumbs(){
     d.ondrop = e => { e.preventDefault(); e.stopPropagation(); if (!dragId) return;
       const after = e.offsetX > d.offsetWidth/2, from = images.findIndex(x=>x.id===dragId);
       const [mv] = images.splice(from,1); let to = images.findIndex(x=>x.id===im.id); if (after) to++;
-      images.splice(to,0,mv); dragId=null; refresh(); };
+      images.splice(to,0,mv); dragId=null; refresh(); persistProject(); };
     d.ondragend = () => dragId = null;
     t.appendChild(d);
   });
@@ -1067,9 +1129,136 @@ function refresh(){ validateState(); invalidate(); renderThumbs(); renderMain();
 /* ---------- loading images ---------- */
 let uid = 0;
 const revokeImg = im => { if (im && typeof im.src === 'string' && im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); };
-function loadImg(src,name){
-  return new Promise(res=>{ const i = new Image(); i.onload = () => res({id:++uid,src,name,el:i,w:i.naturalWidth,h:i.naturalHeight,
-    caption:name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')}); i.onerror = () => res(null); i.src = src; });
+const revokeUrl = u => { try { URL.revokeObjectURL(u); } catch {} };
+function loadImg(src, name, blob, id, caption){
+  const rec = {id: id != null ? id : ++uid, src, name, blob: blob || null, el: null, w: 0, h: 0,
+    caption: typeof caption === 'string' ? caption : defaultCaption(name)};
+  return new Promise(res => {
+    const i = new Image(); rec.el = i;
+    i.onload = () => { rec.w = i.naturalWidth; rec.h = i.naturalHeight; res(rec); };
+    i.onerror = () => res(null);
+    i.src = src;
+  });
+}
+
+/* ---------- project persistence (IndexedDB, local only) ---------- */
+const project = {db:null, persisted:new Set(), chain:Promise.resolve(), timer:null};
+function idbOpen(){
+  return new Promise(resolve => {
+    let req;
+    try {
+      if (typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.open !== 'function') return resolve(null);
+      req = indexedDB.open(PROJ_DB, PROJ_VER);
+    } catch { return resolve(null); }
+    let done = false;
+    const finish = db => { if (!done){ done = true; resolve(db); } };
+    req.onupgradeneeded = () => { try {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', {keyPath:'id'});
+    } catch {} };
+    req.onsuccess = () => { try {
+      const db = req.result;
+      db.onversionchange = () => { try { db.close(); } catch {} };
+    } catch {} finish(req.result); };
+    req.onerror = () => finish(null);
+    req.onblocked = () => finish(null);
+  });
+}
+function idbFinish(tx){
+  return new Promise(resolve => {
+    let done = false;
+    const finish = ok => { if (!done){ done = true; resolve(ok); } };
+    tx.oncomplete = () => finish(true);
+    tx.onerror = () => finish(false);
+    tx.onabort = () => finish(false);
+  });
+}
+async function idbReadProject(db){
+  try {
+    const tx = db.transaction(['meta','images'], 'readonly');
+    const metaReq = tx.objectStore('meta').get(PROJ_META_KEY);
+    const imgReq = tx.objectStore('images').getAll();
+    let rawMeta = null, recs = [];
+    metaReq.onsuccess = () => { rawMeta = metaReq.result; };
+    imgReq.onsuccess = () => { recs = imgReq.result; };
+    const ok = await idbFinish(tx);
+    if (!ok) return null;
+    return {meta: normalizeProjectMeta(rawMeta), records: Array.isArray(recs) ? recs : []};
+  } catch { return null; }
+}
+/* every write is serialized behind the previous one and never rejects */
+function projectQueue(work){
+  project.chain = project.chain.then(work, () => false).then(ok => ok === true, () => false);
+  return project.chain;
+}
+function persistProject(){
+  const db = project.db;
+  if (!db) return Promise.resolve(false);
+  return projectQueue(async () => {
+    try {
+      const meta = projectMetaOf(images), keep = new Set();
+      const tx = db.transaction(['meta','images'], 'readwrite');
+      const metaStore = tx.objectStore('meta'), imgStore = tx.objectStore('images');
+      metaStore.put(meta, PROJ_META_KEY);
+      for (const im of images){
+        if (!im.blob) continue;
+        keep.add(im.id);
+        if (!project.persisted.has(im.id)) imgStore.put({id:im.id, name:im.name, blob:im.blob});
+      }
+      for (const id of [...project.persisted]) if (!keep.has(id)) imgStore.delete(id);
+      const ok = await idbFinish(tx);
+      if (ok) project.persisted = keep;
+      return ok;
+    } catch { return false; }
+  });
+}
+function clearProjectStorage(){
+  if (project.timer){ clearTimeout(project.timer); project.timer = null; }
+  const db = project.db;
+  if (!db) return Promise.resolve(false);
+  return projectQueue(async () => {
+    try {
+      const tx = db.transaction(['meta','images'], 'readwrite');
+      tx.objectStore('meta').clear();
+      tx.objectStore('images').clear();
+      const ok = await idbFinish(tx);
+      if (ok) project.persisted = new Set();
+      return ok;
+    } catch { return false; }
+  });
+}
+function queueCaptionPersist(){
+  if (project.timer) clearTimeout(project.timer);
+  project.timer = setTimeout(() => { project.timer = null; persistProject(); }, 400);
+}
+async function restoreProject(){
+  try {
+    const db = await idbOpen();
+    if (!db) return false;
+    project.db = db;
+    const data = await idbReadProject(db);
+    if (!data) return false;
+    const meta = data.meta;
+    const recs = orderRecords(data.records
+      .map(r => (r && r.blob ? {id: Number(r.id), name: String(r.name == null ? '' : r.name), blob: r.blob} : null))
+      .filter(Boolean), meta.order).filter(r => Number.isFinite(r.id));
+    if (!recs.length){ project.persisted = new Set(); return false; }
+    const restored = [];
+    for (const r of recs){
+      let id = r.id;
+      if (images.some(x => x.id === id)) id = ++uid;
+      if (id > uid) uid = id;
+      let url;
+      try { url = URL.createObjectURL(r.blob); } catch { continue; }
+      const im = await loadImg(url, r.name, r.blob, id, meta.captions[r.id]);
+      if (im) restored.push(im); else revokeUrl(url);
+    }
+    if (!restored.length) return false;
+    images = [...restored, ...images];
+    project.persisted = new Set(restored.map(im => im.id));
+    return true;
+  } catch { return false; }
 }
 function setFileWarn(names){
   const el = $('#fileWarn'); if (!el) return;
@@ -1083,12 +1272,13 @@ async function addFiles(files){
   const rejected = all.filter(f => !(f.type||'').startsWith('image/')).map(f => f.name || 'sin nombre');
   const results = await Promise.all(list.map(f => {
     const url = URL.createObjectURL(f);
-    return loadImg(url, f.name).then(im => { if (!im) URL.revokeObjectURL(url); return im; });
+    return loadImg(url, f.name, f).then(im => { if (!im) URL.revokeObjectURL(url); return im; });
   }));
   list.forEach((f,i) => { if (!results[i]) rejected.push(f.name || 'sin nombre'); });
   images.push(...results.filter(Boolean));
   setFileWarn(rejected);
   refresh();
+  persistProject();
 }
 async function samples(){
   const pal = [['#d2452b','#f2ece0','#1c1915'],['#2c4a7a','#e9c46a','#f2ece0'],['#264653','#e76f51','#f4a261'],['#1c1915','#c9b79c','#d2452b'],
@@ -1103,9 +1293,10 @@ async function samples(){
     x.globalAlpha=.85; x.fillStyle=a; for (let j=0;j<7;j++) x.fillRect(w*.08+j*w*.12, h*.72-h*.04*(j%3+1), w*.06, h*.04*(j%3+1));
     x.globalAlpha=1; x.fillStyle=c; x.font=`italic ${h*.05}px Didot, Georgia`; x.fillText(`Lámina ${k+1}`, w*.07, h*.1);
     const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
-    out.push(await loadImg(URL.createObjectURL(blob), `Lámina ${k+1}.jpg`));
+    out.push(await loadImg(URL.createObjectURL(blob), `Lámina ${k+1}.jpg`, blob));
   }
   images.push(...out); refresh();
+  persistProject();
 }
 
 /* ---------- print (uses the same rendered page images as the PDF) ---------- */
@@ -1359,11 +1550,12 @@ document.addEventListener('drop', e=>{
   drop.classList.remove('over');
   if (e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files); }
 });
-$('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); };
-$('#reverse').onclick = () => { images.reverse(); refresh(); };
-$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); } };
+$('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); persistProject(); };
+$('#reverse').onclick = () => { images.reverse(); refresh(); persistProject(); };
+$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); clearProjectStorage(); } };
 
 refresh();
+restoreProject().then(restored => { if (restored) refresh(); }).catch(() => {});
 </script>
 </body>
 </html>

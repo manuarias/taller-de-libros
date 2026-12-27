@@ -1,0 +1,44 @@
+name: Back-merge main into develop
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: back-merge
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Sync develop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main develop
+          if git merge-base --is-ancestor origin/main origin/develop; then
+            echo "develop ya contiene main; nada que hacer."
+            exit 0
+          fi
+          if git merge-base --is-ancestor origin/develop origin/main && git diff --quiet origin/main origin/develop; then
+            git push origin origin/main:refs/heads/develop
+            echo "develop avanzó por fast-forward a $(git rev-parse --short origin/main) (mismo contenido: merge de release)."
+            exit 0
+          fi
+          existing=$(gh pr list --base develop --head main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "Ya hay un PR abierto de back-merge: #$existing (se actualiza solo con los nuevos commits de main)."
+            exit 0
+          fi
+          gh pr create --base develop --head main \
+            --title "chore: back-merge main into develop" \
+            --body "Sincroniza develop con lo que se mergeó a main (hotfix o cambio de contenido). Mergear con merge commit; si hay conflictos con trabajo nuevo en develop, resolverlos acá antes de mergear."

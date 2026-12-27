@@ -112,5 +112,5 @@ test('persistence hooks: save on every relevant mutation and restore on boot', (
   assert.match(clear, /clearProjectStorage\(\)/, 'vaciar deletes the persisted project');
 
   assert.match(lineWith('cp.oninput'), /queueCaptionPersist\(\)/, 'caption edits are persisted (debounced)');
-  assert.match(html, /\nrestoreProject\(\)\./, 'boot kicks off the restore');
+  assert.match(html, /\nproject\.ready = restoreProject\(\)\.then\(/, 'boot kicks off the restore before any save');
 });

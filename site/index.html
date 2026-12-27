@@ -1142,7 +1142,7 @@ function loadImg(src, name, blob, id, caption){
 }
 
 /* ---------- project persistence (IndexedDB, local only) ---------- */
-const project = {db:null, persisted:new Set(), chain:Promise.resolve(), timer:null};
+const project = {db:null, persisted:new Set(), chain:Promise.resolve(), timer:null, restored:false, ready:null};
 function idbOpen(){
   return new Promise(resolve => {
     let req;
@@ -1193,6 +1193,7 @@ function projectQueue(work){
   return project.chain;
 }
 function persistProject(){
+  if (!project.restored && project.ready) return project.ready.then(() => persistProject());
   const db = project.db;
   if (!db) return Promise.resolve(false);
   return projectQueue(async () => {
@@ -1244,11 +1245,18 @@ async function restoreProject(){
       .map(r => (r && r.blob ? {id: Number(r.id), name: String(r.name == null ? '' : r.name), blob: r.blob} : null))
       .filter(Boolean), meta.order).filter(r => Number.isFinite(r.id));
     if (!recs.length){ project.persisted = new Set(); return false; }
+    /* images added while the restore was pending must not reuse a stored record id */
+    const taken = new Set(recs.map(r => r.id));
+    for (const im of images){
+      if (!taken.has(im.id)) continue;
+      let nid = ++uid;
+      while (taken.has(nid) || images.some(x => x.id === nid)) nid = ++uid;
+      im.id = nid; taken.add(nid);
+    }
+    for (const id of taken) if (id > uid) uid = id;
     const restored = [];
     for (const r of recs){
-      let id = r.id;
-      if (images.some(x => x.id === id)) id = ++uid;
-      if (id > uid) uid = id;
+      const id = r.id;
       let url;
       try { url = URL.createObjectURL(r.blob); } catch { continue; }
       const im = await loadImg(url, r.name, r.blob, id, meta.captions[r.id]);
@@ -1555,7 +1563,7 @@ $('#reverse').onclick = () => { images.reverse(); refresh(); persistProject(); }
 $('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); clearProjectStorage(); } };
 
 refresh();
-restoreProject().then(restored => { if (restored) refresh(); }).catch(() => {});
+project.ready = restoreProject().then(restored => { project.restored = true; if (restored) refresh(); }, () => { project.restored = true; });
 </script>
 </body>
 </html>

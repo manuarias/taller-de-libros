@@ -1,0 +1,49 @@
+# AGENTS.md — Taller de Libros
+
+Guía corta para agentes que trabajen en este repo. El proyecto es una app web estática 100 % cliente para armar libros listos para imprenta (imposición A5→A4, cuadernillo, cortar y apilar, tapa y PDF). Las imágenes nunca salen del navegador.
+
+## Estructura
+
+- `site/index.html` — la app completa (HTML + CSS + JS en un solo archivo). `site/_headers` — headers de seguridad para Cloudflare Pages.
+- `tests/` — suites `node:test` sin dependencias: `imposition`, `page-spec`, `robustness`, `project-store`, `release-tag`.
+- `scripts/release-tag.mjs` — calcula/crea el próximo tag semver desde los Conventional Commits.
+- `docs/publicacion.md` — revisión de seguridad y plan de deploy (Cloudflare Pages, subdominio de `tinku.ar`, sin exponer el VPS). `docs/mejoras.md` — backlog de mejoras.
+- `odd/tasks/` — documento por feature con Specs/Tasks/Log y evidencia (una línea `L#` por decisión o evidencia).
+- `video/` — fuentes del material de difusión; los renders (`*.mp4`, `*.png`, `*.wav`) están ignorados en git.
+- `.github/workflows/` — `ci.yml` (tests + sintaxis del script inline en push/PR), `release.yml` (tag + GitHub Release en push a `main`), `back-merge.yml` (sincroniza `develop` desde `main`).
+
+## Comandos
+
+```bash
+node --test tests/*.test.mjs        # suite completa (debe quedar verde)
+node scripts/release-tag.mjs --dry-run   # próximo tag sin crear nada
+python3 -m http.server -d site 8000 # servir la app (usar http, no file://, para IndexedDB)
+```
+
+Chequeo de sintaxis que corre el CI: extraer el `<script>` de `site/index.html` y pasarle `node --check`. Para verificación de comportamiento usar Chrome headless + CDP (hay patrón en `video/render-demo.mjs`); `video/render-demo.mjs` también sirve de ejemplo de WebSocket nativo de Node 24.
+
+## Reglas de edición
+
+- **Cero dependencias, cero build.** La app es un solo archivo `site/index.html`; no agregar frameworks, bundlers ni llamadas de red. Nada de analytics/CDN/terceros: el diferencial es que las imágenes no salen del dispositivo.
+- **Marcadores extraídos por tests.** `tests/*.test.mjs` leen bloques de `site/index.html` entre comentarios: `/* page-spec:start/end */`, `/* robustness:start/end */`, `/* settings:start/end */`, `/* project-store:start/end */`, `/* imposition:start/end */`, y el bloque de arranque `const stored = JSON.parse(...) ... delete s.booklet;`. No renombrar ni mover los marcadores sin actualizar los tests.
+- **Una sola fuente de verdad por página.** `pageSpec()` define cajas, colores y tipografía para la vista previa DOM y el PDF canvas. No duplicar constantes de geometría/tipografía en los renderers.
+- **Persistencia (IndexedDB `taller-libros`).** Stores `meta` (orden + epígrafes) e `images` (id, name, blob). Toda falla de IndexedDB degrada a memoria sin romper la app. Revocar blob URLs al quitar/vaciar/invalidar.
+- **Límites.** Canvas capeado a 16.777.216 px (Safari/iOS) con DPI efectivo informado; inputs numéricos clampeados a `min`/`max`; settings corruptos caen a defaults.
+- **Idioma.** UI, docs y notas ODD en español; commits con Conventional Commits en inglés (`feat:`, `fix:`, `docs:`…), imperativo.
+- **Tests primero** para lógica pura nueva: helper en un bloque marcado + test que lo extraiga; después implementación.
+
+## Ramas, releases y merges
+
+- `develop` es la rama por defecto e integración; `main` es producción (Única rama que deploya; Cloudflare Pages, production branch `main`, output `site/`).
+- **Todo cambio va por PR**: features, docs, CI, hotfixes, releases y back-merges entran por PR con merge commit. No se pushea directo a `main` ni a `develop` (ambas protegidas: PR obligatorio, incluido administradores; sin force-push ni borrado).
+- Features y tareas: rama corta (`feature/<nombre>`, o `chore/<nombre>`, `docs/<nombre>`) desde `develop` → PR a `develop` → merge commit. **Solo merge commit**: squash y rebase están deshabilitados en el repo.
+- Release: PR `develop` → `main` con merge commit (obligatorio PR en `main`; 0 aprobaciones). El push a `main` dispara `Release`: `scripts/release-tag.mjs` calcula `vX.Y.Z` desde los commits convencionales desde el último tag y publica GitHub Release con notas generadas.
+  - Bumps: `feat` → minor; `fix`/`perf`/`hotfix` → patch; `!` o footer `BREAKING CHANGE:` → major; `docs`/`chore`/`style`/`test`/`ci`/`refactor`/`build` → sin release. Gana el mayor. Primer release: desde `0.0.0` (`feat` → `v0.1.0`).
+  - Versión manual: Actions → Release → Run workflow desde `main` con input `version` (`gh workflow run release.yml --ref main -f version=1.0.0`).
+- Hotfix: rama `hotfix/<nombre>` desde `main`, commits `fix:`/`hotfix:` → PR a `main` (patch automático) → el workflow `Back-merge` abre un PR `main → develop` si hay diferencia de contenido (un release normal no requiere sincronización).
+- No pushear directo a `main` ni a `develop`, y nunca force-push: ambas ramas exigen PR (también para administradores).
+- Evidencia: cada feature deja su documento en `odd/tasks/<feature>.md` con evidencia de tests/verificación en el Log.
+
+## Publicación
+
+Plan y headers en `docs/publicacion.md`. Deploy automático pendiente (M15): conectar el repo en Cloudflare Pages con production branch `main` y output `site/`.

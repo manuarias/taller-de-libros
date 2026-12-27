@@ -58,6 +58,7 @@ input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2
 .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .note{font-family:var(--body);font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 0}
 .note b{color:var(--ink)}
+#fileWarn{background:var(--red-soft);border-left:3px solid var(--red);padding:8px 10px;color:var(--ink);margin:10px 0 0}
 
 main{min-width:0;padding:0 0 80px}
 .top{position:sticky;top:0;z-index:5;background:rgba(242,236,224,.94);backdrop-filter:blur(6px);border-bottom:1.5px solid var(--ink);display:flex;align-items:center;gap:22px;padding:14px 28px;flex-wrap:wrap}
@@ -201,6 +202,7 @@ main{min-width:0;padding:0 0 80px}
       <span>o hacé clic para elegirlas · JPG, PNG, WebP</span>
       <input type="file" id="file" accept="image/*" multiple hidden>
     </div>
+    <p class="note" id="fileWarn" role="alert" style="display:none"></p>
     <div class="mini">
       <a id="sortName">Ordenar por nombre</a>
       <a id="reverse">Invertir orden</a>
@@ -329,7 +331,223 @@ main{min-width:0;padding:0 0 80px}
 
 <script>
 const MM = 3.7795275591;
+/* page-spec:start */
 const SIZES = {a5:[148,210],a4:[210,297],letter:[215.9,279.4],trade:[152.4,228.6],sq21:[210,210],sq20:[200,200],sq15:[150,150]};
+const FONTS = {display:'Didot, "Bodoni 72", "Bodoni MT", Georgia, serif',
+  body:'"Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif',
+  ui:'"Avenir Next", Futura, "Gill Sans", "Helvetica Neue", sans-serif'};
+const PAGE_INK = '#1c1915', PAGE_RED = '#d2452b', LOWRES_DPI = 150;
+function isLight(hex){
+  const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, bl=n&255;
+  return (r*299+g*587+bl*114)/1000 > 150;
+}
+function pageDims(st){
+  let [W,H] = SIZES[st.size];
+  if (W !== H && (st.orient === 'landscape') !== (W > H)) [W,H] = [H,W];
+  return {W,H};
+}
+function grid(layout,W,H){
+  return {full:[1,1],single:[1,1],duo:W>H?[2,1]:[1,2],quad:[2,2],six:W>H?[3,2]:[2,3]}[layout];
+}
+const upper = t => String(t).toUpperCase();
+/* one source of truth: boxes, colors and typography for one page (all in mm) */
+function pageSpec(p, num, b, st){
+  const {W,H} = pageDims(st);
+  const m = st.margin, PW = W+2*b, PH = H+2*b, F = FONTS[st.font];
+  const dark = p.type === 'cover' || p.type === 'back';
+  const ink = PAGE_INK, white = '#fff';
+  const spec = {
+    type: p.type, W, H, m, b, PW, PH,
+    dark,
+    background: dark ? st.coverBg : st.pageBg,
+    image: null,
+    shade: null,
+    text: null,
+    backAuthor: null,
+    slots: [],
+    pageNumber: null,
+    guides: {
+      enabled: !!st.guides,
+      lowresDpi: LOWRES_DPI,
+      trim: b > 0 ? { x:b, y:b, w:W, h:H } : null,
+      margin: (p.type !== 'blank' && p.type !== 'back') ? { x:b+m, y:b+m, w:W-2*m, h:H-2*m } : null
+    }
+  };
+  const coverBlocks = () => {
+    const blocks = [{kind:'title', text:st.title, raw:st.title, size:W*.1, lh:.95, gap:0,
+      family:st.font, font:`${W*.1}px ${F}`}];
+    if (st.subtitle) blocks.push({kind:'subtitle', text:st.subtitle, raw:st.subtitle, size:W*.038, lh:1.2, gap:W*.02,
+      family:'body', font:`italic ${W*.038}px ${FONTS.body}`});
+    if (st.author) blocks.push({kind:'author', text:upper(st.author), raw:st.author, size:W*.022, lh:1.3, gap:W*.04,
+      family:st.font, font:`${W*.022}px ${F}`});
+    return blocks;
+  };
+  if (p.type === 'cover'){
+    const light = isLight(st.coverBg);
+    const textColor = light ? ink : white;
+    if (p.img && st.coverStyle === 'full'){
+      spec.image = { x:0, y:0, w:PW, h:PH, fit:'cover' };
+      spec.shade = { x:0, y:PH*.45, w:PW, h:PH*.55,
+        css:'linear-gradient(transparent,rgba(0,0,0,.55))',
+        stops:[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.55)']] };
+      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:white, valign:'bottom', halign:'left', blocks:coverBlocks() };
+    } else if (p.img){
+      const ih = (H-2*m)*0.66;
+      spec.image = { x:b+m, y:b+m, w:W-2*m, h:ih, fit:'cover' };
+      spec.text = { x:b+m, y:b+m+ih+m*.6, w:W-2*m, h:H-2*m-ih-m*.6, color:textColor, valign:'top', halign:'left', blocks:coverBlocks() };
+    } else {
+      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:textColor, valign:'bottom', halign:'left', blocks:coverBlocks() };
+    }
+  } else if (p.type === 'back'){
+    if (st.author){
+      spec.backAuthor = {
+        text: upper(st.author),
+        size: 2.8,
+        font: `2.8px ${F}`,
+        color: isLight(st.coverBg) ? ink : 'rgba(255,255,255,.75)',
+        x: PW/2,
+        baselineY: b+H-m,
+        box: { x:0, y:b+H-m-4, w:PW, h:5 },
+        letterSpacing: '.25em'
+      };
+    }
+  } else if (p.type === 'title'){
+    const blocks = [{kind:'title', text:st.title, raw:st.title, size:W*.075, lh:.95, gap:0,
+      family:st.font, font:`${W*.075}px ${F}`}];
+    if (st.subtitle) blocks.push({kind:'subtitle', text:st.subtitle, raw:st.subtitle, size:W*.032, lh:1.2, gap:W*.025,
+      family:'body', font:`italic ${W*.032}px ${FONTS.body}`});
+    blocks.push({kind:'rule', rule:true, w:W*.08, size:.4, gap:W*.05, color:PAGE_RED});
+    if (st.author) blocks.push({kind:'author', text:upper(st.author), raw:st.author, size:W*.02, lh:1.3, gap:W*.05,
+      family:st.font, font:`${W*.02}px ${F}`});
+    spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:ink, valign:'center', halign:'center', blocks };
+  } else if (p.type === 'content'){
+    if (st.layout === 'full'){
+      spec.slots.push({ index:0, x:0, y:0, w:PW, h:PH, fit:'cover', caption:null });
+    } else {
+      const [cols,rows] = grid(st.layout, W, H);
+      const g = st.gap, capH = st.captions ? Math.max(5, W*.035) : 0;
+      const cw = W-2*m, ch = H-2*m;
+      const sw = (cw - g*(cols-1))/cols, sh = (ch - g*(rows-1))/rows;
+      p.imgs.forEach((im,i)=>{
+        const x = b+m+(i%cols)*(sw+g), y = b+m+Math.floor(i/cols)*(sh+g);
+        let caption = null;
+        if (st.captions){
+          const fs = Math.min(3.4, W*.02);
+          caption = {
+            text: im.caption,
+            x, y: y+sh-capH+capH*.25, w:sw, h:capH*.75,
+            fs, lh:1.2,
+            color: isLight(st.pageBg) ? ink : white,
+            font: `italic ${fs}px ${FONTS.body}`,
+            baselineY: y+sh-capH+capH*.25+fs
+          };
+        }
+        spec.slots.push({ index:i, x, y, w:sw, h:sh-capH, fit:st.fit, caption });
+      });
+    }
+  }
+  if (st.pageNumbers && p.type === 'content'){
+    const fs = Math.min(3.2, W*.02), pos = Math.max(m/2 - fs/2, 2.5);
+    spec.pageNumber = {
+      text: String(num),
+      fs, pos,
+      x: PW/2,
+      baselineY: b+H-pos,
+      box: { x:0, y:b+H-pos-fs, w:PW, h:fs*1.3 },
+      color: st.layout === 'full' ? white : (isLight(st.pageBg) ? ink : white),
+      font: `${fs}px ${FONTS.body}`,
+      shadow: st.layout === 'full' ? { css:'0 0 1mm rgba(0,0,0,.6)', color:'rgba(0,0,0,.6)', blur:1 } : null
+    };
+  }
+  return spec;
+}
+/* page-spec:end */
+/* robustness:start */
+const MAX_CANVAS_PX = 16777216;
+/* clamp a numeric value into [min,max]; empty/NaN → min (or 0) */
+function clampNum(v, min, max){
+  const lo = min != null && min !== '' && Number.isFinite(+min) ? +min : null;
+  const hi = max != null && max !== '' && Number.isFinite(+max) ? +max : null;
+  let n = +v;
+  if (Number.isNaN(n)) n = lo ?? 0;
+  if (lo !== null && n < lo) n = lo;
+  if (hi !== null && n > hi) n = hi;
+  return n;
+}
+/* canvas pixels for one PDF face at the requested dpi, capped at maxPx (Safari/iOS ~16.8 MP) */
+function canvasPlan(wmm, hmm, dpi, maxPx = MAX_CANVAS_PX){
+  const per = dpi/25.4;
+  let w = Math.round(wmm*per), h = Math.round(hmm*per);
+  if (w*h <= maxPx) return {w, h, dpi, requestedDpi: dpi, reduced: false};
+  const k = Math.sqrt(maxPx/(w*h));
+  w = Math.max(1, Math.floor(w*k)); h = Math.max(1, Math.floor(h*k));
+  while (w*h > maxPx){ if (w >= h) w = Math.max(1, w-1); else h = Math.max(1, h-1); }
+  const eff = Math.floor(Math.min(w/(wmm/25.4), h/(hmm/25.4)));
+  return {w, h, dpi: eff, requestedDpi: dpi, reduced: true};
+}
+/* robustness:end */
+/* project-store:start */
+/* persisted project: database `taller-libros`, store `meta` (order + captions) and store `images` (id, name, blob) */
+const PROJ_DB = 'taller-libros', PROJ_VER = 1, PROJ_META_KEY = 'project';
+/* image ids are integers; anything else is not a usable id */
+function toProjectId(v){
+  if (typeof v === 'number') return Number.isInteger(v) ? v : null;
+  if (typeof v === 'string'){ const t = v.trim(); return /^-?\d+$/.test(t) ? Number(t) : null; }
+  return null;
+}
+/* caption derived from the file name, used when the project has none stored */
+function defaultCaption(name){
+  return String(name == null ? '' : name).replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+}
+/* shape of what comes back from IndexedDB: {order:[id…], captions:{id:text}} */
+function normalizeProjectMeta(raw){
+  const out = {order:[], captions:{}};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const seen = new Set();
+  for (const v of Array.isArray(raw.order) ? raw.order : []){
+    const id = toProjectId(v);
+    if (id === null || seen.has(id)) continue;
+    seen.add(id); out.order.push(id);
+  }
+  if (raw.captions && typeof raw.captions === 'object' && !Array.isArray(raw.captions)){
+    for (const [k,v] of Object.entries(raw.captions)){
+      const id = toProjectId(k);
+      if (id !== null && typeof v === 'string') out.captions[id] = v;
+    }
+  }
+  return out;
+}
+/* records in the saved order; unknown records keep their relative place at the end */
+function orderRecords(records, order){
+  const list = [];
+  for (const r of Array.isArray(records) ? records : []){
+    if (!r || typeof r !== 'object') continue;
+    const id = toProjectId(r.id);
+    if (id === null) continue;
+    list.push(Object.assign({}, r, {id}));
+  }
+  const byId = new Map(list.map(r => [r.id, r]));
+  const out = [];
+  for (const raw of Array.isArray(order) ? order : []){
+    const id = toProjectId(raw);
+    const r = id === null ? null : byId.get(id);
+    if (r){ byId.delete(id); out.push(r); }
+  }
+  for (const r of list) if (byId.has(r.id)){ byId.delete(r.id); out.push(r); }
+  return out;
+}
+/* meta of the current project: image order plus the caption of each image */
+function projectMetaOf(list){
+  const meta = {order:[], captions:{}};
+  for (const im of Array.isArray(list) ? list : []){
+    const id = toProjectId(im && im.id);
+    if (id === null) continue;
+    meta.order.push(id);
+    if (typeof im.caption === 'string') meta.captions[id] = im.caption;
+  }
+  return meta;
+}
+/* project-store:end */
 const PAPERS = {a4:[210,297],letter:[215.9,279.4],legal:[215.9,355.6],a3:[297,420]};
 const MARK_GAP = 1, MARK_LEN = 4;
 /* where each book side lands on the home printer paper: centered, scaled down only if needed */
@@ -345,25 +563,28 @@ function paperLayout(wmm, hmm, b){
 const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
   pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
   title:'Cuaderno de imágenes',subtitle:'',author:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
-const stored = JSON.parse(localStorage.getItem('taller-libros')||'{}');
+const stored = JSON.parse(safeStoredRaw(localStorage.getItem('taller-libros')));
+/* settings:start */
+/* raw settings text that JSON.parse can always handle: corrupt or non-object → '{}' */
+function safeStoredRaw(raw){
+  if (raw == null || raw === '') return '{}';
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v === 'object' && !Array.isArray(v) ? raw : '{}';
+  } catch { return '{}'; }
+}
+/* settings:end */
 let s = Object.assign({}, DEF, stored);
 if (!stored.imposition) s.imposition = stored.booklet ? 'booklet' : 'single';
 if (!['single','booklet','stack'].includes(s.imposition)) s.imposition = 'single';
 delete s.booklet;
 let images = [];
 const $ = q => document.querySelector(q);
-const save = () => localStorage.setItem('taller-libros', JSON.stringify(s));
+const save = () => { try { localStorage.setItem('taller-libros', JSON.stringify(s)); } catch {} };
 const fontVar = () => `var(--${s.font})`;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-function geom(){
-  let [W,H] = SIZES[s.size];
-  if (W !== H && (s.orient === 'landscape') !== (W > H)) [W,H] = [H,W];
-  return {W,H};
-}
-function grid(layout,W,H){
-  return {full:[1,1],single:[1,1],duo:W>H?[2,1]:[1,2],quad:[2,2],six:W>H?[3,2]:[2,3]}[layout];
-}
+function geom(){ return pageDims(s); }
 const isTwoUp = () => s.imposition === 'booklet' || s.imposition === 'stack';
 
 /* imposition:start */
@@ -470,102 +691,75 @@ function box(cls, x, y, w, h){
 function imgEl(im, fit){
   const i = document.createElement('img'); i.src = im.src; i.style.objectFit = fit; i.decoding='async'; return i;
 }
+function renderTextBlock(t){
+  const el = box('ctitle', t.x, t.y, t.w, t.h);
+  el.style.color = t.color;
+  el.style.justifyContent = t.valign === 'center' ? 'center' : t.valign === 'top' ? 'flex-start' : 'flex-end';
+  if (t.halign === 'center'){ el.style.alignItems='center'; el.style.textAlign='center'; }
+  el.innerHTML = t.blocks.map(b=>{
+    if (b.kind === 'rule')
+      return `<div style="width:${b.w}mm;height:${b.size}mm;background:${b.color};margin-top:${b.gap||0}mm"></div>`;
+    const tag = b.kind === 'title' ? 'h1' : b.kind === 'subtitle' ? 'h2' : 'div';
+    const cls = b.kind === 'author' ? ' class="au"' : '';
+    const family = b.family === 'body' ? 'var(--body)' : fontVar();
+    return `<${tag}${cls} style="font-family:${family};font-size:${b.size}mm;line-height:${b.lh}${b.gap?`;margin-top:${b.gap}mm`:''}">${esc(b.raw ?? b.text)}</${tag}>`;
+  }).join('');
+  return el;
+}
 function renderPage(p, num, b, preview){
-  const {W,H} = geom(), m = s.margin, PW = W+2*b, PH = H+2*b;
+  const sp = pageSpec(p, num, b, s);
   const el = document.createElement('div'); el.className = 'page';
-  el.style.width = PW+'mm'; el.style.height = PH+'mm';
-  const dark = p.type==='cover'||p.type==='back';
-  el.style.background = dark ? s.coverBg : s.pageBg;
+  el.style.width = sp.PW+'mm'; el.style.height = sp.PH+'mm';
+  el.style.background = sp.background;
   const lowres = [];
 
-  if (p.type==='cover'){
-    const light = isLight(s.coverBg);
-    if (p.img && s.coverStyle==='full'){
-      const sl = box('slot',0,0,PW,PH); sl.appendChild(imgEl(p.img,'cover')); el.appendChild(sl);
-      const shade = box('slot',0,PH*.45,PW,PH*.55);
-      shade.style.background='linear-gradient(transparent,rgba(0,0,0,.55))'; el.appendChild(shade);
-      lowres.push([sl, dpi(p.img,PW,PH,'cover')]);
-      el.appendChild(coverText(b+m, b+m, W-2*m, H-2*m, '#fff'));
-    } else if (p.img){
-      const ih = (H-2*m)*0.66;
-      const sl = box('slot',b+m,b+m,W-2*m,ih); sl.appendChild(imgEl(p.img,'cover')); el.appendChild(sl);
-      lowres.push([sl, dpi(p.img,W-2*m,ih,'cover')]);
-      el.appendChild(coverText(b+m, b+m+ih+m*.6, W-2*m, H-2*m-ih-m*.6, light?'#1c1915':'#fff', true));
-    } else {
-      el.appendChild(coverText(b+m, b+m, W-2*m, H-2*m, light?'#1c1915':'#fff'));
+  if (sp.image){
+    const sl = box('slot', sp.image.x, sp.image.y, sp.image.w, sp.image.h);
+    sl.appendChild(imgEl(p.img, sp.image.fit)); el.appendChild(sl);
+    lowres.push([sl, dpi(p.img, sp.image.w, sp.image.h, sp.image.fit)]);
+  }
+  if (sp.shade){
+    const shade = box('slot', sp.shade.x, sp.shade.y, sp.shade.w, sp.shade.h);
+    shade.style.background = sp.shade.css; el.appendChild(shade);
+  }
+  if (sp.text) el.appendChild(renderTextBlock(sp.text));
+  if (sp.backAuthor){
+    const a = sp.backAuthor, t = box('pnum', a.box.x, a.box.y, a.box.w, a.box.h);
+    t.style.fontSize = a.size+'mm'; t.style.letterSpacing = a.letterSpacing;
+    t.style.textTransform = 'uppercase'; t.style.color = a.color;
+    t.style.fontFamily = fontVar(); t.textContent = s.author; el.appendChild(t);
+  }
+  for (const sl of sp.slots){
+    const im = p.imgs[sl.index];
+    const sEl = box('slot', sl.x, sl.y, sl.w, sl.h);
+    sEl.appendChild(imgEl(im, sl.fit)); el.appendChild(sEl);
+    lowres.push([sEl, dpi(im, sl.w, sl.h, sl.fit)]);
+    if (sl.caption){
+      const c = sl.caption, cp = box('cap', c.x, c.y, c.w, c.h);
+      cp.style.fontSize = c.fs+'mm'; cp.style.lineHeight = c.lh; cp.style.color = c.color;
+      cp.textContent = c.text;
+      if (preview){
+        cp.contentEditable = 'true'; cp.spellcheck = false;
+        cp.oninput = () => { im.caption = cp.textContent; invalidate(); queueCaptionPersist(); };
+      }
+      el.appendChild(cp);
     }
   }
-  else if (p.type==='back'){
-    if (s.author){
-      const t = box('pnum',0,b+H-m-4,PW,5); t.style.fontSize='2.8mm'; t.style.letterSpacing='.25em';
-      t.style.textTransform='uppercase'; t.style.color = isLight(s.coverBg)?'#1c1915':'rgba(255,255,255,.75)';
-      t.style.fontFamily = fontVar(); t.textContent = s.author; el.appendChild(t);
-    }
-  }
-  else if (p.type==='title'){
-    const t = box('ctitle', b+m, b+m, W-2*m, H-2*m);
-    t.style.justifyContent='center'; t.style.alignItems='center'; t.style.textAlign='center'; t.style.color='#1c1915';
-    t.innerHTML = `<h1 style="font-family:${fontVar()};font-size:${W*.075}mm">${esc(s.title)}</h1>`+
-      (s.subtitle?`<h2 style="font-family:var(--body);font-size:${W*.032}mm;margin-top:${W*.025}mm">${esc(s.subtitle)}</h2>`:'')+
-      `<div style="width:${W*.08}mm;height:.4mm;background:#d2452b;margin:${W*.05}mm 0"></div>`+
-      (s.author?`<div class="au" style="font-family:${fontVar()};font-size:${W*.02}mm">${esc(s.author)}</div>`:'');
-    el.appendChild(t);
-  }
-  else if (p.type==='content'){
-    if (s.layout==='full'){
-      const im = p.imgs[0], sl = box('slot',0,0,PW,PH);
-      sl.appendChild(imgEl(im,'cover')); el.appendChild(sl);
-      lowres.push([sl, dpi(im,PW,PH,'cover')]);
-    } else {
-      const [cols,rows] = grid(s.layout,W,H), g = s.gap, capH = s.captions ? Math.max(5, W*.035) : 0;
-      const cw = W-2*m, ch = H-2*m;
-      const sw = (cw-g*(cols-1))/cols, sh = (ch-g*(rows-1))/rows;
-      p.imgs.forEach((im,i)=>{
-        const x = b+m+(i%cols)*(sw+g), y = b+m+Math.floor(i/cols)*(sh+g);
-        const sl = box('slot',x,y,sw,sh-capH); sl.appendChild(imgEl(im,s.fit)); el.appendChild(sl);
-        lowres.push([sl, dpi(im,sw,sh-capH,s.fit)]);
-        if (s.captions){
-          const cp = box('cap',x,y+sh-capH+capH*.25,sw,capH*.75);
-          cp.style.fontSize = Math.min(3.4, W*.02)+'mm'; cp.textContent = im.caption;
-          if (preview){
-            cp.contentEditable = 'true'; cp.spellcheck = false;
-            cp.oninput = () => { im.caption = cp.textContent; invalidate(); };
-          }
-          el.appendChild(cp);
-        }
-      });
-    }
-  }
-
-  if (s.pageNumbers && p.type==='content'){
-    const fs = Math.min(3.2, W*.02), pos = Math.max(m/2 - fs/2, 2.5);
-    const n = box('pnum',0,b+H-pos-fs,PW,fs*1.3); n.style.fontSize=fs+'mm';
-    n.style.color = s.layout==='full' ? '#fff' : (isLight(s.pageBg)?'#1c1915':'#fff');
-    if (s.layout==='full') n.style.textShadow='0 0 1mm rgba(0,0,0,.6)';
+  if (sp.pageNumber){
+    const pn = sp.pageNumber, n = box('pnum', pn.box.x, pn.box.y, pn.box.w, pn.box.h);
+    n.style.fontSize = pn.fs+'mm'; n.style.color = pn.color;
+    if (pn.shadow) n.style.textShadow = pn.shadow.css;
     n.textContent = num; el.appendChild(n);
   }
   if (preview){
-    lowres.forEach(([sl,d])=>{ if (d<150){ const w=document.createElement('div'); w.className='lowres'; w.textContent=`⚠ ${d} ppp`; sl.appendChild(w);} });
-    if (s.guides){
-      if (b>0) el.appendChild(box('g-trim',b,b,W,H));
-      if (p.type!=='blank' && p.type!=='back') el.appendChild(box('g-margin',b+m,b+m,W-2*m,H-2*m));
+    lowres.forEach(([sl,d])=>{ if (d<sp.guides.lowresDpi){ const w=document.createElement('div'); w.className='lowres'; w.textContent=`⚠ ${d} ppp`; sl.appendChild(w);} });
+    if (sp.guides.enabled){
+      if (sp.guides.trim) el.appendChild(box('g-trim', sp.guides.trim.x, sp.guides.trim.y, sp.guides.trim.w, sp.guides.trim.h));
+      if (sp.guides.margin) el.appendChild(box('g-margin', sp.guides.margin.x, sp.guides.margin.y, sp.guides.margin.w, sp.guides.margin.h));
     }
   }
-  el._low = lowres.filter(x=>x[1]<150).length;
+  el._low = lowres.filter(x=>x[1]<sp.guides.lowresDpi).length;
   return el;
-}
-function coverText(x,y,w,h,color,top){
-  const {W} = geom();
-  const t = box('ctitle',x,y,w,h); t.style.color = color;
-  if (top) t.style.justifyContent='flex-start';
-  t.innerHTML = `<h1 style="font-family:${fontVar()};font-size:${W*.1}mm">${esc(s.title)}</h1>`+
-    (s.subtitle?`<h2 style="font-family:var(--body);font-size:${W*.038}mm;margin-top:${W*.02}mm">${esc(s.subtitle)}</h2>`:'')+
-    (s.author?`<div class="au" style="font-family:${fontVar()};font-size:${W*.022}mm;margin-top:${W*.04}mm">${esc(s.author)}</div>`:'');
-  return t;
-}
-function isLight(hex){
-  const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, bl=n&255;
-  return (r*299+g*587+bl*114)/1000 > 150;
 }
 
 /* ---------- views ---------- */
@@ -917,7 +1111,7 @@ function renderThumbs(){
       (s.cover && s.coverFromFirst && i===0 ? '<div class="tag">Tapa</div>' : '');
     const sw = (W-2*s.margin)/c, sh = (H-2*s.margin)/r;
     if (dpi(im,sw,sh,s.fit)<150) d.insertAdjacentHTML('beforeend','<i class="warn" title="Resolución baja para imprimir"></i>');
-    d.querySelector('.x').onclick = e => { e.stopPropagation(); images.splice(i,1); refresh(); };
+    d.querySelector('.x').onclick = e => { e.stopPropagation(); const [gone] = images.splice(i,1); revokeImg(gone); refresh(); persistProject(); };
     d.ondragstart = e => { dragId = im.id; e.dataTransfer.effectAllowed='move'; };
     d.ondragover = e => { if (!dragId) return; e.preventDefault(); const after = e.offsetX > d.offsetWidth/2;
       d.classList.toggle('drag-r',after); d.classList.toggle('drag-l',!after); };
@@ -925,7 +1119,7 @@ function renderThumbs(){
     d.ondrop = e => { e.preventDefault(); e.stopPropagation(); if (!dragId) return;
       const after = e.offsetX > d.offsetWidth/2, from = images.findIndex(x=>x.id===dragId);
       const [mv] = images.splice(from,1); let to = images.findIndex(x=>x.id===im.id); if (after) to++;
-      images.splice(to,0,mv); dragId=null; refresh(); };
+      images.splice(to,0,mv); dragId=null; refresh(); persistProject(); };
     d.ondragend = () => dragId = null;
     t.appendChild(d);
   });
@@ -934,14 +1128,165 @@ function refresh(){ validateState(); invalidate(); renderThumbs(); renderMain();
 
 /* ---------- loading images ---------- */
 let uid = 0;
-function loadImg(src,name){
-  return new Promise(res=>{ const i = new Image(); i.onload = () => res({id:++uid,src,name,el:i,w:i.naturalWidth,h:i.naturalHeight,
-    caption:name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')}); i.onerror = () => res(null); i.src = src; });
+const revokeImg = im => { if (im && typeof im.src === 'string' && im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); };
+const revokeUrl = u => { try { URL.revokeObjectURL(u); } catch {} };
+function loadImg(src, name, blob, id, caption){
+  const rec = {id: id != null ? id : ++uid, src, name, blob: blob || null, el: null, w: 0, h: 0,
+    caption: typeof caption === 'string' ? caption : defaultCaption(name)};
+  return new Promise(res => {
+    const i = new Image(); rec.el = i;
+    i.onload = () => { rec.w = i.naturalWidth; rec.h = i.naturalHeight; res(rec); };
+    i.onerror = () => res(null);
+    i.src = src;
+  });
+}
+
+/* ---------- project persistence (IndexedDB, local only) ---------- */
+const project = {db:null, persisted:new Set(), chain:Promise.resolve(), timer:null, restored:false, ready:null};
+function idbOpen(){
+  return new Promise(resolve => {
+    let req;
+    try {
+      if (typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.open !== 'function') return resolve(null);
+      req = indexedDB.open(PROJ_DB, PROJ_VER);
+    } catch { return resolve(null); }
+    let done = false;
+    const finish = db => { if (!done){ done = true; resolve(db); } };
+    req.onupgradeneeded = () => { try {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', {keyPath:'id'});
+    } catch {} };
+    req.onsuccess = () => { try {
+      const db = req.result;
+      db.onversionchange = () => { try { db.close(); } catch {} };
+    } catch {} finish(req.result); };
+    req.onerror = () => finish(null);
+    req.onblocked = () => finish(null);
+  });
+}
+function idbFinish(tx){
+  return new Promise(resolve => {
+    let done = false;
+    const finish = ok => { if (!done){ done = true; resolve(ok); } };
+    tx.oncomplete = () => finish(true);
+    tx.onerror = () => finish(false);
+    tx.onabort = () => finish(false);
+  });
+}
+async function idbReadProject(db){
+  try {
+    const tx = db.transaction(['meta','images'], 'readonly');
+    const metaReq = tx.objectStore('meta').get(PROJ_META_KEY);
+    const imgReq = tx.objectStore('images').getAll();
+    let rawMeta = null, recs = [];
+    metaReq.onsuccess = () => { rawMeta = metaReq.result; };
+    imgReq.onsuccess = () => { recs = imgReq.result; };
+    const ok = await idbFinish(tx);
+    if (!ok) return null;
+    return {meta: normalizeProjectMeta(rawMeta), records: Array.isArray(recs) ? recs : []};
+  } catch { return null; }
+}
+/* every write is serialized behind the previous one and never rejects */
+function projectQueue(work){
+  project.chain = project.chain.then(work, () => false).then(ok => ok === true, () => false);
+  return project.chain;
+}
+function persistProject(){
+  if (!project.restored && project.ready) return project.ready.then(() => persistProject());
+  const db = project.db;
+  if (!db) return Promise.resolve(false);
+  return projectQueue(async () => {
+    try {
+      const meta = projectMetaOf(images), keep = new Set();
+      const tx = db.transaction(['meta','images'], 'readwrite');
+      const metaStore = tx.objectStore('meta'), imgStore = tx.objectStore('images');
+      metaStore.put(meta, PROJ_META_KEY);
+      for (const im of images){
+        if (!im.blob) continue;
+        keep.add(im.id);
+        if (!project.persisted.has(im.id)) imgStore.put({id:im.id, name:im.name, blob:im.blob});
+      }
+      for (const id of [...project.persisted]) if (!keep.has(id)) imgStore.delete(id);
+      const ok = await idbFinish(tx);
+      if (ok) project.persisted = keep;
+      return ok;
+    } catch { return false; }
+  });
+}
+function clearProjectStorage(){
+  if (project.timer){ clearTimeout(project.timer); project.timer = null; }
+  const db = project.db;
+  if (!db) return Promise.resolve(false);
+  return projectQueue(async () => {
+    try {
+      const tx = db.transaction(['meta','images'], 'readwrite');
+      tx.objectStore('meta').clear();
+      tx.objectStore('images').clear();
+      const ok = await idbFinish(tx);
+      if (ok) project.persisted = new Set();
+      return ok;
+    } catch { return false; }
+  });
+}
+function queueCaptionPersist(){
+  if (project.timer) clearTimeout(project.timer);
+  project.timer = setTimeout(() => { project.timer = null; persistProject(); }, 400);
+}
+async function restoreProject(){
+  try {
+    const db = await idbOpen();
+    if (!db) return false;
+    project.db = db;
+    const data = await idbReadProject(db);
+    if (!data) return false;
+    const meta = data.meta;
+    const recs = orderRecords(data.records
+      .map(r => (r && r.blob ? {id: Number(r.id), name: String(r.name == null ? '' : r.name), blob: r.blob} : null))
+      .filter(Boolean), meta.order).filter(r => Number.isFinite(r.id));
+    if (!recs.length){ project.persisted = new Set(); return false; }
+    /* images added while the restore was pending must not reuse a stored record id */
+    const taken = new Set(recs.map(r => r.id));
+    for (const im of images){
+      if (!taken.has(im.id)) continue;
+      let nid = ++uid;
+      while (taken.has(nid) || images.some(x => x.id === nid)) nid = ++uid;
+      im.id = nid; taken.add(nid);
+    }
+    for (const id of taken) if (id > uid) uid = id;
+    const restored = [];
+    for (const r of recs){
+      const id = r.id;
+      let url;
+      try { url = URL.createObjectURL(r.blob); } catch { continue; }
+      const im = await loadImg(url, r.name, r.blob, id, meta.captions[r.id]);
+      if (im) restored.push(im); else revokeUrl(url);
+    }
+    if (!restored.length) return false;
+    images = [...restored, ...images];
+    project.persisted = new Set(restored.map(im => im.id));
+    return true;
+  } catch { return false; }
+}
+function setFileWarn(names){
+  const el = $('#fileWarn'); if (!el) return;
+  if (!names.length){ el.style.display='none'; el.textContent=''; return; }
+  el.textContent = `No se pudieron cargar ${names.length} ${names.length===1?'archivo':'archivos'}: ${names.join(', ')}. Usá JPG, PNG o WebP.`;
+  el.style.display='block';
 }
 async function addFiles(files){
-  const list = [...files].filter(f=>f.type.startsWith('image/'));
-  const loaded = await Promise.all(list.map(f=>loadImg(URL.createObjectURL(f), f.name)));
-  images.push(...loaded.filter(Boolean)); refresh();
+  const all = [...files];
+  const list = all.filter(f => (f.type||'').startsWith('image/'));
+  const rejected = all.filter(f => !(f.type||'').startsWith('image/')).map(f => f.name || 'sin nombre');
+  const results = await Promise.all(list.map(f => {
+    const url = URL.createObjectURL(f);
+    return loadImg(url, f.name, f).then(im => { if (!im) URL.revokeObjectURL(url); return im; });
+  }));
+  list.forEach((f,i) => { if (!results[i]) rejected.push(f.name || 'sin nombre'); });
+  images.push(...results.filter(Boolean));
+  setFileWarn(rejected);
+  refresh();
+  persistProject();
 }
 async function samples(){
   const pal = [['#d2452b','#f2ece0','#1c1915'],['#2c4a7a','#e9c46a','#f2ece0'],['#264653','#e76f51','#f4a261'],['#1c1915','#c9b79c','#d2452b'],
@@ -956,9 +1301,10 @@ async function samples(){
     x.globalAlpha=.85; x.fillStyle=a; for (let j=0;j<7;j++) x.fillRect(w*.08+j*w*.12, h*.72-h*.04*(j%3+1), w*.06, h*.04*(j%3+1));
     x.globalAlpha=1; x.fillStyle=c; x.font=`italic ${h*.05}px Didot, Georgia`; x.fillText(`Lámina ${k+1}`, w*.07, h*.1);
     const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
-    out.push(await loadImg(URL.createObjectURL(blob), `Lámina ${k+1}.jpg`));
+    out.push(await loadImg(URL.createObjectURL(blob), `Lámina ${k+1}.jpg`, blob));
   }
   images.push(...out); refresh();
+  persistProject();
 }
 
 /* ---------- print (uses the same rendered page images as the PDF) ---------- */
@@ -967,7 +1313,7 @@ function buildPrint(out){
   out.forEach(p=>{
     const sh = document.createElement('div'); sh.className='sheet';
     sh.style.width = p.wmm+'mm'; sh.style.height = p.hmm+'mm';
-    const im = document.createElement('img'); im.src = p.dataUrl;
+    const im = document.createElement('img'); im.src = p.url;
     im.style.cssText = 'width:100%;height:100%;display:block';
     sh.appendChild(im); root.appendChild(sh);
   });
@@ -982,10 +1328,6 @@ async function printOut(list){
 $('#printReady').onclick = () => { if (prepared) printOut(preparedOut); };
 
 /* ---------- PDF directo (canvas → JPEG → PDF) ---------- */
-const FONTS = {display:'Didot, "Bodoni 72", "Bodoni MT", Georgia, serif',
-  body:'"Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif',
-  ui:'"Avenir Next", Futura, "Gill Sans", "Helvetica Neue", sans-serif'};
-
 function cDrawImg(ctx, im, x, y, w, h, fit){
   const k = fit==='cover' ? Math.max(w/im.w, h/im.h) : Math.min(w/im.w, h/im.h);
   const dw = im.w*k, dh = im.h*k;
@@ -1014,7 +1356,7 @@ function cTextBlock(ctx, blocks, x, y, w, h, color, valign, halign){
   const tx = halign==='center' ? x+w/2 : x;
   laid.forEach(b=>{
     cy += b.gap||0;
-    if (b.rule){ ctx.fillStyle='#d2452b'; ctx.fillRect(x+w/2-b.w/2, cy+b.size/2-.2, b.w, .4); cy += b.hgt; return; }
+    if (b.rule){ ctx.fillStyle = b.color || PAGE_RED; ctx.fillRect(x+w/2-b.w/2, cy+b.size/2-.2, b.w, .4); cy += b.hgt; return; }
     ctx.font = b.font; ctx.fillStyle = color;
     b.lines.forEach(l=>{ ctx.fillText(l, tx, cy + b.size*0.82); cy += b.size*b.lh; });
   });
@@ -1026,69 +1368,39 @@ function fitText(ctx, text, maxW){
 }
 /* draws one page at (ox,oy) in mm; ctx already scaled to px per mm */
 function cDrawPage(ctx, p, num, b, ox){
-  const {W,H} = geom(), m = s.margin, PW = W+2*b, PH = H+2*b, F = FONTS[s.font];
+  const sp = pageSpec(p, num, b, s);
   ctx.save(); ctx.translate(ox,0);
-  ctx.beginPath(); ctx.rect(0,0,PW,PH); ctx.clip();
-  const dark = p.type==='cover'||p.type==='back';
-  ctx.fillStyle = dark ? s.coverBg : s.pageBg; ctx.fillRect(0,0,PW,PH);
-  const up = t => String(t).toUpperCase();
+  ctx.beginPath(); ctx.rect(0,0,sp.PW,sp.PH); ctx.clip();
+  ctx.fillStyle = sp.background; ctx.fillRect(0,0,sp.PW,sp.PH);
 
-  if (p.type==='cover'){
-    const light = isLight(s.coverBg);
-    const blocks = top => [
-      {text:s.title, font:`${W*.1}px ${F}`, size:W*.1, lh:.95},
-      {text:s.subtitle, font:`italic ${W*.038}px ${FONTS.body}`, size:W*.038, lh:1.2, gap:W*.02},
-      {text:up(s.author), font:`${W*.022}px ${F}`, size:W*.022, lh:1.3, gap:W*.04}];
-    if (p.img && s.coverStyle==='full'){
-      cDrawImg(ctx,p.img,0,0,PW,PH,'cover');
-      const g = ctx.createLinearGradient(0,PH*.45,0,PH);
-      g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.55)');
-      ctx.fillStyle = g; ctx.fillRect(0,PH*.45,PW,PH*.55);
-      cTextBlock(ctx, blocks(), b+m, b+m, W-2*m, H-2*m, '#fff', 'bottom', 'left');
-    } else if (p.img){
-      const ih = (H-2*m)*0.66;
-      cDrawImg(ctx,p.img,b+m,b+m,W-2*m,ih,'cover');
-      cTextBlock(ctx, blocks(), b+m, b+m+ih+m*.6, W-2*m, H-2*m-ih-m*.6, light?'#1c1915':'#fff', 'top', 'left');
-    } else {
-      cTextBlock(ctx, blocks(), b+m, b+m, W-2*m, H-2*m, light?'#1c1915':'#fff', 'bottom', 'left');
+  if (sp.image) cDrawImg(ctx, p.img, sp.image.x, sp.image.y, sp.image.w, sp.image.h, sp.image.fit);
+  if (sp.shade){
+    const g = ctx.createLinearGradient(0, sp.shade.y, 0, sp.shade.y+sp.shade.h);
+    sp.shade.stops.forEach(([at,color])=>g.addColorStop(at,color));
+    ctx.fillStyle = g; ctx.fillRect(sp.shade.x, sp.shade.y, sp.shade.w, sp.shade.h);
+  }
+  if (sp.text) cTextBlock(ctx, sp.text.blocks, sp.text.x, sp.text.y, sp.text.w, sp.text.h, sp.text.color, sp.text.valign, sp.text.halign);
+  if (sp.backAuthor){
+    const a = sp.backAuthor;
+    ctx.font = a.font; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle = a.color; ctx.fillText(a.text, a.x, a.baselineY);
+  }
+  for (const sl of sp.slots){
+    const im = p.imgs[sl.index];
+    cDrawImg(ctx,im,sl.x,sl.y,sl.w,sl.h,sl.fit);
+    if (sl.caption && sl.caption.text){
+      const c = sl.caption;
+      ctx.font = c.font; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+      ctx.fillStyle = c.color;
+      ctx.fillText(fitText(ctx, c.text, sl.w), sl.x+sl.w/2, c.baselineY);
     }
   }
-  else if (p.type==='back' && s.author){
-    ctx.font = `2.8px ${F}`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
-    ctx.fillStyle = isLight(s.coverBg) ? '#1c1915' : 'rgba(255,255,255,.75)';
-    ctx.fillText(up(s.author), PW/2, b+H-m);
-  }
-  else if (p.type==='title'){
-    cTextBlock(ctx, [
-      {text:s.title, font:`${W*.075}px ${F}`, size:W*.075, lh:.95},
-      {text:s.subtitle, font:`italic ${W*.032}px ${FONTS.body}`, size:W*.032, lh:1.2, gap:W*.025},
-      {rule:true, w:W*.08, size:.4, gap:W*.05},
-      {text:up(s.author), font:`${W*.02}px ${F}`, size:W*.02, lh:1.3, gap:W*.05}
-    ], b+m, b+m, W-2*m, H-2*m, '#1c1915', 'center', 'center');
-  }
-  else if (p.type==='content'){
-    if (s.layout==='full') cDrawImg(ctx,p.imgs[0],0,0,PW,PH,'cover');
-    else {
-      const [cols,rows] = grid(s.layout,W,H), g = s.gap, capH = s.captions ? Math.max(5, W*.035) : 0;
-      const sw = (W-2*m-g*(cols-1))/cols, sh = (H-2*m-g*(rows-1))/rows;
-      p.imgs.forEach((im,i)=>{
-        const x = b+m+(i%cols)*(sw+g), y = b+m+Math.floor(i/cols)*(sh+g);
-        cDrawImg(ctx,im,x,y,sw,sh-capH,s.fit);
-        if (s.captions && im.caption){
-          const fs = Math.min(3.4, W*.02);
-          ctx.font = `italic ${fs}px ${FONTS.body}`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
-          ctx.fillStyle = isLight(s.pageBg) ? '#1c1915' : '#fff';
-          ctx.fillText(fitText(ctx, im.caption, sw), x+sw/2, y+sh-capH+capH*.25+fs);
-        }
-      });
-    }
-  }
-  if (s.pageNumbers && p.type==='content'){
-    const fs = Math.min(3.2, W*.02), pos = Math.max(m/2 - fs/2, 2.5);
-    ctx.font = `${fs}px ${FONTS.body}`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
-    ctx.fillStyle = s.layout==='full' ? '#fff' : (isLight(s.pageBg)?'#1c1915':'#fff');
-    if (s.layout==='full'){ ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=1; }
-    ctx.fillText(String(num), PW/2, b+H-pos);
+  if (sp.pageNumber){
+    const pn = sp.pageNumber;
+    ctx.font = pn.font; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle = pn.color;
+    if (pn.shadow){ ctx.shadowColor = pn.shadow.color; ctx.shadowBlur = pn.shadow.blur; }
+    ctx.fillText(pn.text, pn.x, pn.baselineY);
   }
   ctx.restore();
 }
@@ -1133,9 +1445,12 @@ function drawMarks(ctx, L, wmm, hmm, b){
   });
   ctx.stroke();
 }
-const toDataUrl = blob => new Promise(r=>{ const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
 function invalidate(){
-  prepared = false; preparedOut = []; preparedMap = []; wizSheet = 0; wizProgress = new Map();
+  prepared = false;
+  preparedOut.forEach(p => { if (p.url) URL.revokeObjectURL(p.url); });
+  preparedOut = []; preparedMap = []; wizSheet = 0; wizProgress = new Map();
+  if (pdfUrl){ URL.revokeObjectURL(pdfUrl); pdfUrl = null; }
+  const sb = $('#saveBtn'); if (sb){ sb.removeAttribute('href'); sb.removeAttribute('download'); }
   $('#ready').style.display='none'; $('#print').innerHTML='';
   $('#pdfBtn').textContent = 'Preparar libro';
 }
@@ -1148,7 +1463,7 @@ $('#pdfBtn').onclick = async () => {
     const pages = buildPages();
     const model = layoutInfo(pages);
     if (model.invalid) throw new Error('La página no entra dos veces en el papel elegido.');
-    const k = (+s.dpi)/25.4;
+    const plan = canvasPlan(model.outW, model.outH, +s.dpi);
     const sides = [], map = [];
     model.sheets.forEach(sh=>{
       const entry = {A: sides.length}; sides.push(sh.A);
@@ -1157,8 +1472,9 @@ $('#pdfBtn').onclick = async () => {
       map.push(entry);
     });
     const cv = document.createElement('canvas');
-    cv.width = Math.round(model.outW*k); cv.height = Math.round(model.outH*k);
+    cv.width = plan.w; cv.height = plan.h;
     const ctx = cv.getContext('2d');
+    if (!ctx) throw new Error('El navegador no pudo crear el lienzo para el PDF.');
     const out = [];
     for (let i=0;i<sides.length;i++){
       btn.textContent = `Preparando ${i+1} / ${sides.length}…`;
@@ -1175,9 +1491,9 @@ $('#pdfBtn').onclick = async () => {
         sides[i].forEach((pi,j)=>cDrawPage(ctx, pages[pi], pi+1, model.b, model.two ? j*model.W : 0));
       }
       const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.93));
+      if (!blob) throw new Error('No se pudo generar la imagen de la página (canvas demasiado grande o sin memoria).');
       out.push({wmm:model.outW, hmm:model.outH, trim: model.home ? 0 : (model.two ? 0 : model.b),
-        jpeg:new Uint8Array(await blob.arrayBuffer()), dataUrl:await toDataUrl(blob),
-        px:cv.width, py:cv.height});
+        jpeg:new Uint8Array(await blob.arrayBuffer()), px:cv.width, py:cv.height});
       await new Promise(r=>setTimeout(r,0));
     }
     const pdf = buildPDF(out);
@@ -1186,11 +1502,13 @@ $('#pdfBtn').onclick = async () => {
     const suffix = s.imposition==='booklet' ? ' (cuadernillo)' : s.imposition==='stack' ? ' (cortar y apilar)' : '';
     pdfName = (s.title||'libro').replace(/[\\/:*?"<>|]+/g,'').trim() + suffix + '.pdf';
     const sb = $("#saveBtn"); sb.href = pdfUrl; sb.download = pdfName;
+    out.forEach(p => { p.url = URL.createObjectURL(new Blob([p.jpeg], {type:'image/jpeg'})); });
     preparedOut = out; preparedMap = map; wizSheet = 0; wizProgress = new Map();
     prepared = true;
     const pctTxt = model.home && !model.two ? `, páginas al ${Math.round(model.L.k*100)} % dentro de la hoja` : '';
+    const dpiTxt = plan.reduced ? `, ${plan.dpi} ppp efectivos (tope de canvas de ${MAX_CANVAS_PX.toLocaleString('es-AR')} px)` : '';
     $('#readyInfo').innerHTML = `<b>Listo:</b> ${out.length} caras en ${model.sheets.length} ${model.home?`hojas ${paperName(s.paper)}`:'hojas'}, ${(pdf.size/1048576).toFixed(1)} MB`+
-      (model.home ? (model.two ? ', 2 páginas por cara a tamaño real' : pctTxt) : '')+
+      (model.home ? (model.two ? ', 2 páginas por cara a tamaño real' : pctTxt) : '')+dpiTxt+
       `. Imprimí al <b>100 %</b>, sin "Ajustar a la página".`;
     $('#ready').style.display='block';
     btn.textContent = 'Volver a preparar';
@@ -1210,13 +1528,18 @@ $('#openBtn').onclick = () => {
 };
 
 /* ---------- controls ---------- */
+const numBounds = inp => [inp.min !== '' ? +inp.min : null, inp.max !== '' ? +inp.max : null];
+const numValue = inp => { const [lo, hi] = numBounds(inp); return clampNum(inp.value, lo, hi); };
 document.querySelectorAll('[data-k]').forEach(inp=>{
   const k = inp.dataset.k;
-  if (inp.type==='checkbox') inp.checked = s[k]; else inp.value = s[k];
+  if (inp.type==='checkbox') inp.checked = s[k];
+  else if (inp.type==='number'){ inp.value = s[k]; s[k] = numValue(inp); inp.value = s[k]; }
+  else inp.value = s[k];
   inp.addEventListener('input', ()=>{
-    s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? Math.max(0, +inp.value||0) : inp.value;
+    s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? numValue(inp) : inp.value;
     save(); refresh();
   });
+  inp.addEventListener('change', ()=>{ if (inp.type==='number' && +inp.value !== s[k]) inp.value = s[k]; });
 });
 document.querySelectorAll('[data-seg]').forEach(seg=>{
   const k = seg.dataset.seg;
@@ -1235,11 +1558,12 @@ document.addEventListener('drop', e=>{
   drop.classList.remove('over');
   if (e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files); }
 });
-$('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); };
-$('#reverse').onclick = () => { images.reverse(); refresh(); };
-$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images=[]; refresh(); } };
+$('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); persistProject(); };
+$('#reverse').onclick = () => { images.reverse(); refresh(); persistProject(); };
+$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); clearProjectStorage(); } };
 
 refresh();
+project.ready = restoreProject().then(restored => { project.restored = true; if (restored) refresh(); }, () => { project.restored = true; });
 </script>
 </body>
 </html>

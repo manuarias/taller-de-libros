@@ -30,14 +30,13 @@ No hay build ni dependencias. Se edita `site/index.html` y se corren los tests:
 - `feature/<nombre>` — una feature o tarea: sale de `develop` y vuelve con merge `--no-ff`.
 - `hotfix/<nombre>` — urgencia en producción: sale de `main`, merge a `main` y de vuelta a `develop`.
 
-Release:
+Release (PR obligatorio a `main`):
 
-    git checkout main
-    git merge --no-ff develop
-    git tag v0.1.0
-    git push origin main --follow-tags
+1. Abrir un PR de `develop` → `main` y mergearlo (GitHub exige PR para `main`; el default branch del repo es `develop`).
+2. El workflow `Release` corre en el push a `main`: calcula el próximo semver con los Conventional Commits desde el último tag (`feat` → minor, `fix`/`perf` → patch, `!` o `BREAKING CHANGE` → major; `docs`/`chore` no disparan release) y crea el tag `vX.Y.Z` más un GitHub Release con notas generadas.
+3. Con Cloudflare Pages conectado al repo (production branch `main`, output `site/`), ese merge es el deploy; `develop` y las ramas de feature pueden generar previews si se activan.
 
-Con Cloudflare Pages conectado al repo (output `site/`), ese push a `main` es el deploy; `develop` y las ramas de feature pueden generar previews si se activan. Commits con Conventional Commits (`feat:`, `fix:`, `docs:`…); los PRs apuntan a `develop`.
+Para forzar una versión puntual: Actions → Release → Run workflow (desde `main`) con el input `version`. Para probar el cálculo sin crear nada: `node scripts/release-tag.mjs --dry-run`.
 
 ## Publicación
 

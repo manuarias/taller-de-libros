@@ -43,6 +43,12 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 
 ## 4. Estructura del código
 
+### Diagnóstico actual
+
+`site/index.html` (1245 líneas): ~180 de CSS (8–187), ~140 de HTML (189–328) y ~913 de JS (330–1243), dividido en 8 secciones con banners (`page sequence`, `page renderer`, `views`, `thumbnails`, `loading images`, `print`, `PDF`, `controls`).
+
+**Veredicto: bien ordenado para una app de un archivo; no reescribir.** Fortalezas: constantes agrupadas arriba, controles data-driven (`data-k`, `data-seg`), secciones claras, nombres descriptivos y tests del núcleo de imposición. Debilidades: E1–E6.
+
 | ID | Mejora | Detalle | Esf. | Impacto |
 | --- | --- | --- | --- | --- |
 | E1 | Unificar geometría y tipografía de página | La página se dibuja dos veces: DOM (`renderPage`/`coverText`, ~473-564) y canvas (`cDrawPage`, ~1028-1095), con las mismas constantes repetidas (`W*.075`, `.032`, `.08`, `.05`, `.02`, `.1`, `.038`, `.022`, `.04`, `.035`, `capH`, número de página). Un solo cálculo de cajas/estilos consumido por ambos renderers elimina el riesgo de que vista previa y PDF se separen. | M | alto |
@@ -59,3 +65,11 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 - Secciones del JS con banners claros y nombres de funciones descriptivos.
 - Tests de imposición existentes (orden, límites de papel, espejo de Cara B, migración).
 - CSS con custom properties y una paleta coherente.
+
+## Prioridad sugerida (a confirmar)
+
+1. **M1 · Persistencia del proyecto (IndexedDB)** — hoy refrescar o cerrar el tab pierde fotos, orden y epígrafes.
+2. **M2 + M3 · Robustez y compatibilidad** — `localStorage` corrupto mata el script, los archivos no soportados desaparecen en silencio, Safari/iOS falla a 300 ppp en A3 y la memoria del PDF está duplicada.
+3. **E1 · Geometría de página única** — la página se dibuja dos veces (DOM y canvas) con constantes duplicadas: riesgo de que la vista previa y el PDF se separen.
+
+Complemento barato: M14 + M15 (CI y deploy automático) y M16 (licencia).

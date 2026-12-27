@@ -23,6 +23,22 @@ No hay build ni dependencias. Se edita `site/index.html` y se corren los tests:
 
     node --test tests/imposition.test.mjs
 
+## Flujo de ramas (gitflow simplificado)
+
+- `main` — producción. Es la única rama que deploya (Cloudflare Pages, production branch `main`). Solo recibe releases desde `develop` o `hotfix/*`; cada release se etiqueta (`vX.Y.Z`).
+- `develop` — integración. Rama de trabajo diaria; recibe features y hotfixes.
+- `feature/<nombre>` — una feature o tarea: sale de `develop` y vuelve con merge `--no-ff`.
+- `hotfix/<nombre>` — urgencia en producción: sale de `main`, merge a `main` y de vuelta a `develop`.
+
+Release:
+
+    git checkout main
+    git merge --no-ff develop
+    git tag v0.1.0
+    git push origin main --follow-tags
+
+Con Cloudflare Pages conectado al repo (output `site/`), ese push a `main` es el deploy; `develop` y las ramas de feature pueden generar previews si se activan. Commits con Conventional Commits (`feat:`, `fix:`, `docs:`…); los PRs apuntan a `develop`.
+
 ## Publicación
 
 Ver `docs/publicacion.md`: Cloudflare Pages (plan Free) con un subdominio de `tinku.ar`, sin exponer el VPS.

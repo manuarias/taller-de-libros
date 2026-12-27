@@ -112,7 +112,7 @@ El `!` y el footer `BREAKING CHANGE:` se detectan en cualquier tipo (`feat!`, `f
 
 ## Publicación
 
-Ver `docs/publicacion.md`: Cloudflare Pages (plan Free) con un subdominio de `tinku.ar`, sin exponer el VPS.
+Live: https://taller-de-libros.tinku.ar — Cloudflare Workers static assets conectado por Git (production branch `main`, assets en `./site` vía `wrangler.jsonc`); cada release deploya solo y `site/_headers` se aplica nativo. Detalles en `docs/publicacion.md`.
 
 ## Licencia
 

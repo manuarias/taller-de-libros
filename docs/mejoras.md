@@ -9,8 +9,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 
 ## Estado
 
-- **Hechas**: M1, M2, M3, E1 (feature `odd/tasks/confiabilidad-y-geometria.md`); M14 y M16 (CI y licencia).
-- **Bloqueada**: M15 (falta conectar el repo en Cloudflare Pages desde la cuenta; pasos en `docs/publicacion.md`).
+- **Hechas**: M1, M2, M3, E1 (feature `odd/tasks/confiabilidad-y-geometria.md`); M14 y M16 (CI y licencia); M15 (deploy automático en Cloudflare Workers static assets, live en `https://taller-de-libros.tinku.ar`; ver `docs/publicacion.md`).
 - **Candidatas**: el resto.
 - **Revisión nativa de la feature (aprobada)**: hallazgos asesorativos no bloqueantes, registrados como candidatos: pinear GitHub Actions por SHA (`.github/workflows/ci.yml`); escapar `fontVar()` en el HTML inline de la tapa/portadilla (`site/index.html:699-705`); ítems de legibilidad en `site/index.html:339`, `:694`, `:1255`; fallas silenciosas de persistencia/restauración (`:1197`, `:1212-1215`, `:1251-1256`); restauración secuencial de imágenes (:1255); tests de persistencia acoplados al texto fuente (`tests/project-store.test.mjs:94-116`). Detalle en `odd/tasks/confiabilidad-y-geometria.md` (L11).
 

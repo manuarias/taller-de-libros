@@ -35,20 +35,18 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 11. **Bajo · Robustez — inputs numéricos sin tope superior.** El `max` del HTML es solo hint y `Math.max(0, …)` no limita arriba (ej. margen 999).
 12. **Opcional · CSP más estricta —** hay dos `onclick` inline (`:577-578`); pasarlos a `addEventListener` permitiría CSP con hash en vez de `'unsafe-inline'`.
 
-## Plan de publicación recomendado (costo cero)
+## Publicación (implementada)
 
-**Cloudflare Pages (plan Free) + subdominio de `tinku.ar`.** El VPS no aparece en ningún lado: ni en DNS, ni en tráfico, ni en firewall.
+**Publicado en Cloudflare Workers (static assets) + dominio `taller-de-libros.tinku.ar`.** El VPS no aparece en ningún lado: ni en DNS, ni en tráfico, ni en firewall.
 
-- Free: tráfico y requests ilimitados para estáticos, 500 builds/mes (Direct Upload no es build), hasta 20.000 archivos y 25 MiB por archivo, dominio propio con TLS automático, sin tarjeta.
-- **Pasos (deploy automático conectado al repo público, M15)**
-  1. Pages → *Create project* → *Connect to Git* → repo `manuarias/taller-de-libros` → build command vacío, output directory `site/` (incluye `index.html` y `_headers`). Cada push a `main` deploya. Alternativa manual: *Direct Upload* de la carpeta `site/`.
-  2. Pages → *Custom domains* → agregar `libros.tinku.ar` (o el subdominio que se prefiera).
-  3. DNS:
-     - Si `tinku.ar` está en Cloudflare: Pages crea el CNAME y el certificado solo.
-     - Si está en otro proveedor: no migrar nameservers; agregar **un CNAME** `libros` → `<proyecto>.pages.dev`. Los otros subdominios (los del VPS) quedan intactos.
-  4. Verificar: `dig +short libros.tinku.ar` → IPs de Cloudflare (o CNAME a `pages.dev`), nunca la IP de Oracle.
-- El proyecto también queda accesible en `<proyecto>.pages.dev` (no se puede apagar fácilmente en Free; inofensivo: es la misma app pública).
+- Live: `https://taller-de-libros.tinku.ar` (también `https://taller-de-libros.arias-emanuel.workers.dev`).
+- Repo conectado por Git (Workers Builds): production branch `main`, build command vacío, deploy command `npx wrangler deploy`, preview command `npx wrangler versions upload`; `wrangler.jsonc` con `assets.directory: ./site`. Cada push a `main` (release) deploya; `site/_headers` se aplica nativo desde el directorio de assets. `develop` puede generar version URLs como preview.
+- DNS: `taller-de-libros` es un registro explícito en Cloudflare DNS (IPs de Cloudflare) que pisa el wildcard `*.tinku.ar → 167.126.11.180` del VPS solo para ese subdominio; el resto de los subdominios queda intacto.
+- Verificado: HTML servido byte-idéntico al `site/index.html` local, headers de `_headers` presentes (HSTS, CSP, nosniff, frame-ancestors, permissions-policy, referrer-policy), `_headers` no se sirve como archivo (404) y smoke de la app en headless Chrome sin errores.
+- Pendientes menores: `http://` responde 200 sin redirección (con HSTS) → activar **Always Use HTTPS** en Cloudflare (SSL/TLS → Edge Certificates); `favicon.ico` da 404 (M5).
 - **No agregar** analytics, ads ni CDN de terceros: el diferencial es "las imágenes no salen del dispositivo".
+
+> Nota histórica: la alternativa Cloudflare Pages (build command vacío + output `site/`) también sirve; el wizard nuevo de Git usa Workers Builds (static assets), que es lo que quedó conectado.
 
 ### Alternativa: VPS de Oracle (solo si se quiere todo en infra propia)
 

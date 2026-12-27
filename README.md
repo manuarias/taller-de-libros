@@ -9,6 +9,7 @@ Es 100 % cliente: no hay backend y las imágenes nunca salen del navegador.
 - `site/` — lo que se publica: `index.html` (la app) y `_headers` (headers de seguridad para Cloudflare Pages).
 - `tests/` — tests de la imposición: `node --test tests/imposition.test.mjs`.
 - `docs/publicacion.md` — revisión de producción/seguridad y plan de publicación.
+- `docs/mejoras.md` — backlog de mejoras candidatas (producto, infraestructura y estructura del código).
 - `odd/tasks/` — seguimiento ODD de las features (imposición A5→A4 y video horizontal).
 - `video/` — fuentes del material de difusión (guiones, storyboard, scripts de render, demos HTML). Los renders generados (`*.mp4`, `*.png`, `*.wav`) no se versionan: se regeneran con los scripts y los finales se publican aparte (GitHub Releases / YouTube).
 

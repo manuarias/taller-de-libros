@@ -1,0 +1,61 @@
+# Mejoras candidatas (backlog)
+
+Lista completa de mejoras sugeridas para Taller de Libros. **Son candidatas, no compromisos**: se eligen algunas y el resto queda acá. Cuando una se elige, pasa a una feature de ODD en `odd/tasks/`.
+
+Esfuerzo: **S** (< 1 h), **M** (unas horas), **L** (día o más).
+Impacto: **alto / medio / bajo**.
+
+Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion.md`.
+
+## 1. Antes de publicar la app
+
+| ID | Mejora | Detalle | Esf. | Impacto |
+| --- | --- | --- | --- | --- |
+| M1 | Persistencia del proyecto en IndexedDB | Hoy las imágenes viven solo en memoria: refrescar o cerrar el tab pierde fotos, orden y epígrafes. Guardar blobs localmente y restaurar al volver. Misma privacidad: nada sale del equipo. | M | alto |
+| M2 | Robustez del pipeline | `try/catch` del `JSON.parse` de `localStorage` (hallazgo 3), aviso cuando se descartan archivos no soportados o corruptos (hallazgo 6, ej. HEIC en Chrome), tope superior en inputs numéricos (hallazgo 11). | S | alto |
+| M3 | Safari/iOS y memoria | Límite de canvas (~16.8 MP: A3 a 300 ppp = 17.4 MP → bajar a 150 ppp o validar tamaño, hallazgo 4), revocar blob URLs y no retener el `dataUrl` base64 duplicado (hallazgo 5). | S-M | medio |
+| M4 | Móvil táctil | Reordenar con botones ↑/↓ o Pointer Events (hoy es drag & drop HTML5, no funciona en táctil, hallazgo 7); layout apilado usable para llegar a la vista previa. | M | medio |
+| M5 | Prolijidad y accesibilidad | Favicon, `meta description`, Open Graph, `<noscript>` (hallazgo 8); `for=`/`id` en los `<label>` (hallazgo 9). | S | bajo |
+
+## 2. Producto
+
+| ID | Mejora | Detalle | Esf. | Impacto |
+| --- | --- | --- | --- | --- |
+| M6 | PWA offline | `manifest` + íconos + service worker: instalable y usable sin conexión. Refuerza la promesa "tus imágenes no salen del equipo". | S-M | medio |
+| M7 | Fidelidad de impresión | Embeber fuentes (`site/fonts/` + `@font-face`, `font-src 'self'` en `_headers`): hoy el PDF usa Didot en Mac y Georgia en Windows/Linux (hallazgo 10). Sumar metadata Title/Author al PDF y opción de calidad. | M | medio |
+| M8 | Etiqueta visible de privacidad | Una línea en el aside o footer: "Las imágenes no salen de tu navegador". Diferencial frente a competencia y no cuesta nada. | S | medio |
+| M9 | Editor de tapa más flexible | Posición/tamaño del texto y más estilos. Solo si la app consigue usuarios. | M | bajo |
+| M10 | Plantillas y presets guardados | Guardar configuraciones con nombre ("libro de fotos A5", "zine A4"). Hoy solo hay una config en `localStorage`. | M | bajo |
+| M11 | i18n ES/EN | Ampliar alcance fuera de Argentina. Hoy todos los textos están embebidos en el HTML/JS. | M | bajo |
+| M12 | Páginas de texto / dedicatoria | Páginas con texto libre además de título y epígrafes. | M | bajo |
+| M13 | PDF/X, CMYK, backend | **No hacer ahora**: sin una imprenta concreta que lo pida, no compensa la complejidad (perfiles ICC, gestión de color). | L | bajo |
+
+## 3. Repo e infraestructura
+
+| ID | Mejora | Detalle | Esf. | Impacto |
+| --- | --- | --- | --- | --- |
+| M14 | CI con GitHub Actions | `node --test` + chequeo de sintaxis JS en push/PR (~15 líneas, gratis). Hoy no hay ningún gate automático. | S | alto |
+| M15 | Deploy automático | Cloudflare Pages conectado al repo público: build command vacío, output directory `site/`; cada push a `main` deploya. Se termina el upload manual. | S | alto |
+| M16 | LICENSE | Un repo público sin licencia es "todos los derechos reservados". Si se quiere que se reusen o contribuyan: MIT para el código y nota aparte para docs/videos. | S | medio |
+| M17 | Tests más amplios | Cubrir `paperLayout`, `layoutInfo`, `buildPages` y validez del PDF (offsets/xref). Ver E2 para cómo hacerlos importables. | M | medio |
+| M18 | CSP más estricta | Sacar los dos `onclick` inline (`site/index.html:577-578`) y pasar a hash de script, eliminando `'unsafe-inline'` (hallazgo 12). | S | bajo |
+| M19 | README de presentación | Link a la app online, screenshot/GIF y licencia cuando esté publicada. | S | bajo |
+
+## 4. Estructura del código
+
+| ID | Mejora | Detalle | Esf. | Impacto |
+| --- | --- | --- | --- | --- |
+| E1 | Unificar geometría y tipografía de página | La página se dibuja dos veces: DOM (`renderPage`/`coverText`, ~473-564) y canvas (`cDrawPage`, ~1028-1095), con las mismas constantes repetidas (`W*.075`, `.032`, `.08`, `.05`, `.02`, `.1`, `.038`, `.022`, `.04`, `.035`, `capH`, número de página). Un solo cálculo de cajas/estilos consumido por ambos renderers elimina el riesgo de que vista previa y PDF se separen. | M | alto |
+| E2 | Extraer el núcleo puro a un módulo ES | Imposición, geometría y escritor de PDF son funciones puras hoy embebidas en el script global; los tests las extraen con regex + `new Function` (frágil, cobertura parcial). Un `site/core.js` importado con `<script type="module">` mantiene cero build y permite tests directos. Alternativa mínima si se prefiere archivo único: ampliar el bloque marcado `/* imposition:start/end */`. | M | medio |
+| E3 | Estado y re-render | `s`, `images`, `prepared*`, `wiz*` son globales mutados por todas las funciones, y cada `input` (título, zoom, etc.) dispara `refresh()` → `renderPages` + `renderThumbs` completos sin debounce. Con libros grandes el tipeo puede lagunear. Debounce en textos y re-render dirigido. | S-M | medio |
+| E4 | Tests y notas del escritor de PDF | `buildPDF` (~1097-1120) es artesanal, sin tests, y asume que cada string es de 1 byte por char (`charCodeAt(0)`). Conviene testear offsets/xref y documentar el supuesto. | S | medio |
+| E5 | Detalles varios | `esc()` no escapa comilla simple (hoy OK porque los atributos usan comillas dobles); `localStorage` sin campo de versión para migraciones (un `v` ayudaría al sumar M1); `_low` como expando en el nodo DOM; mezcla de 25 `innerHTML` con `createElement` (inconsistente para revisar XSS); handlers inline. | S | bajo |
+| E6 | Evaluar dividir el archivo | `site/index.html` tiene ~180 líneas de CSS, ~140 de HTML y ~913 de JS. Para lo que es, un archivo único es defendible (portabilidad); dividir en `index.html` + `app.js` + `core.js` sin build es opcional si crece. No hacerlo por moda. | M | bajo |
+
+## Lo que ya está bien y no tocaría
+
+- Cero dependencias, cero build, cero red: el archivo único es una fortaleza real.
+- Constantes (`SIZES`, `PAPERS`, `DEF`) agrupadas arriba y controladores data-driven (`data-k`, `data-seg`) que simplifican el binding.
+- Secciones del JS con banners claros y nombres de funciones descriptivos.
+- Tests de imposición existentes (orden, límites de papel, espejo de Cara B, migración).
+- CSS con custom properties y una paleta coherente.

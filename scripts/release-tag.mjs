@@ -14,7 +14,7 @@ export function classifyCommit(subject, body = '') {
   const breaking = !!m[2] || /BREAKING[ -]CHANGE:/.test(String(body));
   if (breaking) return 'major';
   if (type === 'feat') return 'minor';
-  if (type === 'fix' || type === 'perf') return 'patch';
+  if (type === 'fix' || type === 'perf' || type === 'hotfix') return 'patch';
   return null;
 }
 
@@ -42,6 +42,14 @@ function main() {
   const dryRun = args.includes('--dry-run');
   const versionIdx = args.indexOf('--version');
   const forced = versionIdx >= 0 ? args[versionIdx + 1] : null;
+  if (versionIdx >= 0 && !forced) {
+    console.error('Falta el valor de --version (formato X.Y.Z, por ejemplo 1.2.3).');
+    process.exit(1);
+  }
+  if (forced !== null && !/^\d+\.\d+\.\d+$/.test(String(forced).replace(/^v/, ''))) {
+    console.error(`Versión inválida: "${forced}". Usá el formato X.Y.Z (por ejemplo 1.2.3).`);
+    process.exit(1);
+  }
 
   let lastTag = null;
   try { lastTag = git(['describe', '--tags', '--abbrev=0']); } catch { /* no tags yet */ }

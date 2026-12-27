@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 · Hoja perdida — Taller de Libros</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<meta name="theme-color" content="#f2ece0">
+<style>
+:root{
+  --paper:#f2ece0; --paper2:#e9e1d1; --sheet:#fbf8f2; --ink:#1c1915; --muted:#645c52; --red:#d2452b; --red-ink:#a5311c;
+  --display:"Didot","Bodoni 72","Bodoni MT",Georgia,serif;
+  --body:"Iowan Old Style","Palatino","Book Antiqua",Georgia,serif;
+  --ui:"Avenir Next","Futura","Gill Sans","Helvetica Neue",sans-serif;
+  --mono:"SF Mono","Menlo",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px 20px 26px;background:var(--paper);color:var(--ink);font-family:var(--ui);background-image:radial-gradient(rgba(28,25,21,.05) 1px,transparent 1px);background-size:14px 14px}
+.num{display:flex;align-items:baseline;gap:2px;margin:0;font-family:var(--display);font-weight:400;font-size:clamp(92px,20vw,172px);line-height:.82;letter-spacing:-.04em}
+.num em{font-style:italic;color:var(--red)}
+.stage{position:relative;width:170px;height:200px;margin:22px 0 20px;flex:none}
+.sheet{position:absolute;inset:8px;background:var(--sheet);border:2px solid var(--ink);box-shadow:9px 11px 0 -2px rgba(28,25,21,.14)}
+.sheet.back{background:var(--paper2);transform:rotate(10deg) translate(4px,2px);box-shadow:none}
+.sheet.front{transform:rotate(-7deg);animation:sway 4.6s ease-in-out infinite alternate}
+.fold{position:absolute;top:-1px;right:-1px;width:36px;height:36px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 100%)}
+.sheet .l{position:absolute;left:20px;height:2px;border-radius:2px;background:var(--ink);opacity:.6}
+.l1{top:48px;width:84px}.l2{top:62px;width:94px}.l3{top:76px;width:58px}
+.stamp{position:absolute;left:50%;bottom:26px;transform:translateX(-50%) rotate(-8deg);font:700 11px var(--ui);letter-spacing:.2em;text-transform:uppercase;color:var(--red-ink);border:2px solid var(--red-ink);padding:5px 9px;background:rgba(251,248,242,.85);white-space:nowrap}
+.kick{margin:6px 0 0;font-family:var(--display);font-style:italic;font-size:clamp(24px,4vw,36px);line-height:1.1}
+.sub{margin:14px auto 0;max-width:34em;font-family:var(--body);font-size:17px;line-height:1.5;color:var(--muted)}
+.cta{display:inline-block;margin:26px 0 0;padding:13px 24px;border:1.5px solid var(--ink);background:var(--red);color:#fff;font:600 13px var(--ui);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--ink);transition:transform .1s ease,box-shadow .1s ease}
+.cta:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.cta:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.cta:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.foot{margin:34px 0 0;font:11px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+@keyframes sway{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(-4deg) translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){.sheet.front{animation:none}}
+</style>
+</head>
+<body>
+<h1 class="num" aria-label="Error 404"><span>4</span><em>0</em><span>4</span></h1>
+<div class="stage" aria-hidden="true">
+  <div class="sheet back"></div>
+  <div class="sheet front">
+    <i class="fold"></i>
+    <i class="l l1"></i><i class="l l2"></i><i class="l l3"></i>
+    <span class="stamp">hoja perdida</span>
+  </div>
+</div>
+<p class="kick">Esta página se cayó del cuadernillo.</p>
+<p class="sub">La dirección que buscaste no existe: puede que el link esté mal escrito, que la hoja haya volado en la guillotina o que todavía no la hayamos impreso.</p>
+<a class="cta" href="/">Volver al taller</a>
+<p class="foot">taller-de-libros.tinku.ar · error 404</p>
+</body>
+</html>

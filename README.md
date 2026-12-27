@@ -30,13 +30,75 @@ No hay build ni dependencias. Se edita `site/index.html` y se corren los tests:
 - `feature/<nombre>` — una feature o tarea: sale de `develop` y vuelve con merge `--no-ff`.
 - `hotfix/<nombre>` — urgencia en producción: sale de `main`, merge a `main` y de vuelta a `develop`.
 
-Release (PR obligatorio a `main`):
+Todos los PR se mergean con **merge commit**: en el repo están deshabilitados squash y rebase, así `main` y `develop` conservan los commits convencionales que alimentan el cálculo de versión.
 
-1. Abrir un PR de `develop` → `main` y mergearlo (GitHub exige PR para `main`; el default branch del repo es `develop`).
-2. El workflow `Release` corre en el push a `main`: calcula el próximo semver con los Conventional Commits desde el último tag (`feat` → minor, `fix`/`perf` → patch, `!` o `BREAKING CHANGE` → major; `docs`/`chore` no disparan release) y crea el tag `vX.Y.Z` más un GitHub Release con notas generadas.
-3. Con Cloudflare Pages conectado al repo (production branch `main`, output `site/`), ese merge es el deploy; `develop` y las ramas de feature pueden generar previews si se activan.
+### Nomenclatura de versiones
 
-Para forzar una versión puntual: Actions → Release → Run workflow (desde `main`) con el input `version`. Para probar el cálculo sin crear nada: `node scripts/release-tag.mjs --dry-run`.
+Los tags siguen SemVer con prefijo `v`: `vMAJOR.MINOR.PATCH` (ej. `v0.1.0`, `v1.2.4`). El número se calcula solo a partir de los Conventional Commits desde el último tag:
+
+| Commit (header o footer) | Bump | Ejemplo desde `v0.2.1` |
+| --- | --- | --- |
+| `feat:`, `feat(scope):` | minor | `v0.3.0` |
+| `fix:`, `perf:`, `hotfix:` | patch | `v0.2.2` |
+| `tipo!:`, o footer `BREAKING CHANGE:` | major | `v1.0.0` |
+| `docs:`, `chore:`, `style:`, `test:`, `ci:`, `refactor:`, `build:` | sin release | — |
+
+Si hay varios commits, gana el bump más alto (major > minor > patch). En el primer release (sin tags previos) se parte de `0.0.0`: `feat` → `v0.1.0`, `fix`/`hotfix` → `v0.0.1`, breaking → `v1.0.0`.
+
+### Flujo de un release (ejemplo: `v0.3.0`)
+
+1. Integrar features en `develop` por PR (el CI corre en cada PR).
+2. Abrir el PR de release `develop` → `main` (obligatorio; el título es libre, p. ej. `release: v0.3.0`):
+
+   ```bash
+   gh pr create --base main --head develop --title "release: v0.3.0" --body "..."
+   ```
+
+3. Mergearlo con merge commit:
+
+   ```bash
+   gh pr merge <N> --merge
+   ```
+
+4. Ese merge actualiza `main` → corre el workflow `Release`: `node scripts/release-tag.mjs` lee los commits desde el último tag, calcula la versión, crea y pushea el tag `v0.3.0` y publica el GitHub Release con notas generadas.
+5. Verificar: `gh run list --workflow Release --limit 1`, `gh release view v0.3.0`, `git fetch --tags`.
+6. (Opcional) sincronizar `develop` con el merge commit: `git checkout develop && git merge main && git push`.
+
+Con Cloudflare Pages conectado (production branch `main`, output `site/`), el paso 4 también deploya.
+
+### Hotfix (patch automático)
+
+Un hotfix siempre genera un **patch** (`vX.Y.Z` → `vX.Y.(Z+1)`):
+
+1. `git checkout main && git pull && git checkout -b hotfix/<nombre>`.
+2. Arreglar y commitear con `fix: ...` o `hotfix: ...`.
+3. PR `hotfix/<nombre>` → `main` y merge con merge commit. El workflow `Release` detecta el commit y crea el patch (ej. `v0.2.1` → `v0.2.2`).
+4. Devolver el arreglo a `develop`: `git checkout develop && git merge main && git push` (o cherry-pick del fix).
+
+### Versión manual
+
+Para fijar un número puntual, corré el workflow a mano **desde `main`**:
+
+- UI: Actions → **Release** → *Run workflow* → branch **`main`** (desde `develop` se saltea) → input `version` sin `v` (ej. `0.4.0`) → *Run workflow*.
+- CLI: `gh workflow run release.yml --ref main -f version=0.4.0`.
+
+Crea el tag `v0.4.0` y su Release aunque no haya `feat`/`fix` nuevos; si el tag ya existe no hace nada. Para probar el cálculo local sin crear nada: `node scripts/release-tag.mjs --dry-run` (o `--dry-run --version 1.0.0`).
+
+### Generar un major (`vX+1.0.0`)
+
+Dos caminos:
+
+1. **Automático con breaking change**: marcá el cambio incompatible con `!` en el header (`feat!: cambiar el formato del PDF`) o con un footer `BREAKING CHANGE: ...` en el cuerpo del commit. El cálculo ve `major` y desde `v0.3.0` saca `v1.0.0` (gana sobre `feat`/`fix`).
+
+   ```
+   feat!: cambiar el formato del proyecto guardado
+
+   BREAKING CHANGE: los proyectos guardados con la versión anterior ya no se restauran.
+   ```
+
+2. **Manual**: Actions → Release → Run workflow desde `main` con `version` = `1.0.0` (o `gh workflow run release.yml --ref main -f version=1.0.0`), sin marcar breaking en los commits.
+
+El `!` y el footer `BREAKING CHANGE:` se detectan en cualquier tipo (`feat!`, `fix!`, etc.).
 
 ## Publicación
 

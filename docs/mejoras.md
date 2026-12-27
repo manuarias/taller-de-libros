@@ -7,6 +7,12 @@ Impacto: **alto / medio / bajo**.
 
 Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion.md`.
 
+## Estado
+
+- **Hechas**: M1, M2, M3, E1 (feature `odd/tasks/confiabilidad-y-geometria.md`); M14 y M16 (CI y licencia).
+- **Bloqueada**: M15 (falta conectar el repo en Cloudflare Pages desde la cuenta; pasos en `docs/publicacion.md`).
+- **Candidatas**: el resto.
+
 ## 1. Antes de publicar la app
 
 | ID | Mejora | Detalle | Esf. | Impacto |

@@ -35,8 +35,13 @@ body{min-height:100vh;display:flex;flex-direction:column;align-items:center;just
 .cta:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .cta:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .foot{margin:34px 0 0;font:11px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.made{margin-top:8px}
+.heart{color:var(--red);font-family:var(--ui);font-size:13px;line-height:1;display:inline-block;animation:beat 2.6s ease-in-out infinite}
+.name{color:var(--ink);letter-spacing:.14em}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.28)}24%{transform:scale(1)}36%{transform:scale(1.18)}48%{transform:scale(1)}}
 @keyframes sway{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(-4deg) translateY(-7px)}}
-@media (prefers-reduced-motion:reduce){.sheet.front{animation:none}}
+@media (prefers-reduced-motion:reduce){.sheet.front{animation:none}.heart{animation:none}}
 </style>
 </head>
 <body>
@@ -53,5 +58,7 @@ body{min-height:100vh;display:flex;flex-direction:column;align-items:center;just
 <p class="sub">La dirección que buscaste no existe: puede que el link esté mal escrito, que la hoja haya volado en la guillotina o que todavía no la hayamos impreso.</p>
 <a class="cta" href="/">Volver al taller</a>
 <p class="foot">taller-de-libros.tinku.ar · error 404</p>
+<!-- futuro link al portfolio: envolver "tinku" en <a href="..."> -->
+<p class="foot made">Hecho con <span class="heart" aria-hidden="true">♥</span><span class="sr-only">amor</span> por <span class="name">tinku</span></p>
 </body>
 </html>

@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 concurrency:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - name: Sync develop
+      - name: Open back-merge PR when content differs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -29,9 +29,8 @@ jobs:
             echo "develop ya contiene main; nada que hacer."
             exit 0
           fi
-          if git merge-base --is-ancestor origin/develop origin/main && git diff --quiet origin/main origin/develop; then
-            git push origin origin/main:refs/heads/develop
-            echo "develop avanzó por fast-forward a $(git rev-parse --short origin/main) (mismo contenido: merge de release)."
+          if git diff --quiet origin/main origin/develop; then
+            echo "main y develop tienen el mismo contenido (merge de release): no hay nada que sincronizar."
             exit 0
           fi
           existing=$(gh pr list --base develop --head main --state open --json number --jq '.[0].number // empty')
@@ -41,4 +40,4 @@ jobs:
           fi
           gh pr create --base develop --head main \
             --title "chore: back-merge main into develop" \
-            --body "Sincroniza develop con lo que se mergeó a main (hotfix o cambio de contenido). Mergear con merge commit; si hay conflictos con trabajo nuevo en develop, resolverlos acá antes de mergear."
+            --body "Sincroniza develop con los cambios de contenido que se mergearon a main (típicamente un hotfix). Mergear con merge commit; si hay conflicto con trabajo nuevo en develop, resolverlo acá antes de mergear."

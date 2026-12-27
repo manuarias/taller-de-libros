@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Taller de Libros · demo animado A5 → A4</title>
+<style>
+:root{
+  --bg:#08050d; --ink:#f7f0e6; --muted:#a695b4; --dim:#8f7e9f;
+  --pink:#ff3b7f; --pink2:#ff2d6f; --violet:#7c3aed; --green:#4df28c;
+  --paper:#f4eee2; --dark:#17121f;
+  --ui:"Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --serif:"Didot","Bodoni 72",Georgia,serif;
+  --mono:"SF Mono","Menlo",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+html.preview,html.preview body{width:100%;height:100%;background:#08050d}
+body{font-family:var(--ui);color:var(--ink)}
+.stage{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:
+  radial-gradient(820px 680px at 74% 4%,rgba(255,45,120,.28),transparent 64%),
+  radial-gradient(760px 700px at 8% 82%,rgba(124,58,237,.24),transparent 66%),
+  linear-gradient(180deg,#0f0818 0%,#09050f 48%,#0b0612 100%)}
+.grid{position:absolute;inset:-80px;background-image:
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:72px 72px;mask-image:radial-gradient(ellipse at 50% 42%,#000 30%,transparent 78%)}
+.glow{position:absolute;border-radius:50%;filter:blur(18px);pointer-events:none}
+.g1{width:760px;height:760px;left:-240px;top:-260px;background:radial-gradient(circle,rgba(255,45,120,.38),transparent 64%)}
+.g2{width:820px;height:820px;right:-300px;top:900px;background:radial-gradient(circle,rgba(124,58,237,.3),transparent 64%)}
+.g3{width:520px;height:520px;left:220px;bottom:-240px;background:radial-gradient(circle,rgba(255,59,127,.16),transparent 65%)}
+.spark{position:absolute;border-radius:50%;background:#ff8ab4;filter:blur(.4px);pointer-events:none}
+
+.hdr{position:absolute;left:68px;right:68px;top:58px;display:flex;align-items:center;justify-content:space-between;font:600 14px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:#d9c9e5}
+.brand{display:flex;align-items:center;gap:10px}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--pink);box-shadow:0 0 14px var(--pink)}
+.hmeta{display:flex;align-items:center;gap:9px;color:#a695b4}
+.hmeta i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(77,242,140,.8)}
+
+.caps{position:absolute;left:68px;right:68px;top:122px;height:114px}
+.cap{position:absolute;left:0;top:0;width:100%;white-space:nowrap;font-family:var(--ui);font-weight:800;font-size:var(--fs,84px);line-height:.9;letter-spacing:-.045em;text-transform:uppercase;color:var(--ink);opacity:0;will-change:transform,opacity,filter;text-shadow:0 10px 40px rgba(0,0,0,.45)}
+.cap em{font-style:normal;color:var(--pink)}
+.cap .arrow{display:inline-block;transform:translateY(-4px)}
+
+/* app window */
+.appwin{position:absolute;left:60px;top:310px;width:960px;height:1040px;border-radius:34px;overflow:hidden;background:linear-gradient(180deg,rgba(27,20,40,.97),rgba(14,10,22,.985));border:1.5px solid rgba(255,255,255,.12);box-shadow:0 46px 100px rgba(0,0,0,.62),0 0 0 1px rgba(255,59,127,.06),0 0 90px rgba(255,45,120,.12);opacity:0;transform-origin:50% 45%}
+.winbar{height:60px;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.018)}
+.lights{display:flex;gap:7px}
+.lights i{width:11px;height:11px;border-radius:50%;background:#ff3b7f;opacity:.85}
+.lights i:nth-child(2){background:#8a5cf6}
+.lights i:nth-child(3){background:#f4c95d}
+.winbar b{font-family:var(--serif);font-weight:400;font-size:23px;letter-spacing:.01em}
+.winpill{margin-left:auto;font:600 10px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#d2c2df;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.03)}
+.winpill.hot{color:#07150d;background:var(--green);border-color:var(--green);box-shadow:0 0 22px rgba(77,242,140,.45)}
+.stats{height:84px;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.012)}
+.stat{display:flex;flex-direction:column;justify-content:center;padding-left:26px;border-right:1px solid rgba(255,255,255,.07)}
+.stat:last-child{border-right:0}
+.stat b{font-family:var(--serif);font-weight:400;font-size:33px;line-height:1;letter-spacing:.01em;color:#fbf5ec}
+.stat span{font:10px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#a08faf;margin-top:5px}
+.body{display:flex;height:calc(100% - 144px)}
+
+/* sidebar */
+.side{width:286px;flex:none;border-right:1px solid rgba(255,255,255,.08);padding:18px 16px 16px;display:flex;flex-direction:column;background:rgba(10,7,16,.35)}
+.slabel{display:flex;justify-content:space-between;align-items:center;font:600 9.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#b7a5c6;margin-bottom:10px}
+.slabel span:last-child{color:#7f6b90}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.thumb{position:relative;aspect-ratio:1.1;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.14);opacity:0;box-shadow:0 5px 14px rgba(0,0,0,.25)}
+.thumb i{position:absolute;display:block}
+.t1{background:linear-gradient(145deg,#e35335,#f2e8cf)} .t1 i{width:60%;aspect-ratio:1;border-radius:50%;left:20%;top:13%;background:#1c1915}
+.t2{background:#22465a} .t2 i{width:76%;height:34%;left:12%;bottom:12%;border-radius:8px;background:#e9c46a}
+.t3{background:#f3eee4} .t3 i{width:64%;height:64%;left:18%;top:18%;border-radius:50%;background:#b8443a;box-shadow:28px 22px 0 -12px #274c77}
+.t4{background:#12655f} .t4 i{width:78%;height:54%;left:11%;bottom:12%;border-radius:50% 50% 8px 8px;background:#f1d8a7}
+.t5{background:#6b3f79} .t5 i{width:56%;height:56%;left:22%;top:20%;border-radius:10px;transform:rotate(14deg);background:#f0a58f}
+.t6{background:#133d63} .t6 i{width:70%;height:70%;left:15%;top:15%;border-radius:50%;background:#f6c453;box-shadow:inset 0 0 0 10px #133d63}
+.t7{background:#762b31} .t7 i{width:100%;height:48%;left:0;bottom:0;background:#f2e8cf;clip-path:polygon(0 100%,0 58%,22% 30%,42% 64%,62% 18%,82% 58%,100% 32%,100% 100%)}
+.t8{background:#1e1b28} .t8 i{width:66%;aspect-ratio:1;border-radius:50%;left:17%;top:17%;background:linear-gradient(135deg,#ff7a59,#ffcf6b)}
+.t9{background:#d8cfc0} .t9 i{width:58%;height:58%;left:21%;top:21%;border-radius:50%;background:#1d5c63;box-shadow:22px -14px 0 -8px #e76f51}
+.slabel.mt{margin-top:22px}
+.seg{position:relative;display:flex;flex-direction:column;gap:4px}
+.segind{position:absolute;left:0;top:0;width:100%;height:44px;border-radius:11px;background:linear-gradient(90deg,#ff2f78,#e21f67);box-shadow:0 8px 22px rgba(255,47,120,.35);z-index:1}
+.segbtn{position:relative;z-index:2;height:44px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.025);color:#d8cbe2;font:600 12px var(--ui);text-align:left;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:default}
+.segbtn em{font:400 9px var(--mono);font-style:normal;letter-spacing:.04em;opacity:.62;text-transform:uppercase}
+.mininote{display:flex;align-items:center;gap:7px;font:10px var(--mono);letter-spacing:.02em;color:#9a88a9;margin-top:14px}
+.mininote i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(77,242,140,.7)}
+.prep{margin-top:auto;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(90deg,#ff2f78,#d51d63);color:#1c0712;font:800 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 10px 26px rgba(255,45,120,.28)}
+.sidecard{margin-top:16px;border:1px solid rgba(255,255,255,.085);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.022)}
+.scrow{display:flex;justify-content:space-between;align-items:center;padding:10px 11px;border-bottom:1px solid rgba(255,255,255,.06);font:600 8.5px var(--mono);letter-spacing:.11em;text-transform:uppercase;color:#8f7e9f}
+.scrow:last-child{border-bottom:0}
+.scrow b{color:#eadff1;font-weight:600;font-size:9.5px;letter-spacing:.06em}
+
+/* main preview */
+.main{flex:1;min-width:0;padding:18px 24px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.sheetrow{width:586px;display:flex;justify-content:space-between;align-items:center}
+.sheetlab{font:600 10px var(--mono);letter-spacing:.16em;color:#d8c9e5;text-transform:uppercase}
+.sheetpill{font:600 9.5px var(--mono);letter-spacing:.08em;color:#b9a8c7;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:5px 9px;background:rgba(255,255,255,.03);text-transform:uppercase}
+.sheetpill.hot{color:#1c0712;background:var(--pink);border-color:var(--pink);box-shadow:0 0 18px rgba(255,59,127,.35)}
+.sheetstage{position:relative;width:580px;height:410px;flex:none;margin-top:2px}
+.singleView,.spreadView{position:absolute;inset:0}
+.a5{position:absolute;overflow:hidden;background:var(--paper);box-shadow:0 16px 34px rgba(0,0,0,.45)}
+.a5.cover{left:0;top:0;width:100%;height:100%;background:#f2e8d5}
+.singleView{left:50%;top:0;width:289px;height:408px;margin-left:-144.5px;transform-origin:50% 50%}
+.singleView .a5{position:absolute;inset:0;width:100%;height:100%}
+.spreadView{opacity:0;transform-origin:50% 50%}
+.paperbg{position:absolute;left:0;top:0;width:580px;height:410px;background:var(--paper);box-shadow:0 18px 38px rgba(0,0,0,.48)}
+.spreadView .a5{top:1px;height:408px;width:289px}
+.spreadView .a5.back{left:1px}
+.spreadView .a5.cover{left:290px}
+.pgbadge{position:absolute;left:9px;top:9px;z-index:4;background:var(--pink);color:#1c0712;font:800 9px var(--mono);letter-spacing:.04em;padding:3px 6px;border-radius:3px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.coverart{position:absolute;inset:0;background:#f2e8d5;overflow:hidden}
+.coverart .sun{position:absolute;width:58%;aspect-ratio:1;border-radius:50%;background:#e04b2d;left:-7%;top:11%;box-shadow:26px 20px 0 -16px rgba(28,25,21,.16)}
+.coverart .hills{position:absolute;left:0;right:0;bottom:23%;height:31%;background:#1d1826;clip-path:polygon(0 100%,0 62%,16% 33%,32% 66%,50% 22%,70% 62%,87% 38%,100% 62%,100% 100%)}
+.coverart .hills2{position:absolute;left:0;right:0;bottom:23%;height:20%;background:#32263f;clip-path:polygon(0 100%,0 50%,22% 72%,40% 36%,58% 70%,78% 44%,100% 74%,100% 100%)}
+.coverart .ct{position:absolute;left:8%;right:8%;bottom:4%;background:#17121f;color:#f7efe2;padding:13px 12px 10px;border-radius:2px;box-shadow:0 10px 22px rgba(0,0,0,.25)}
+.coverart .ct b{display:block;font-family:var(--serif);font-weight:400;font-size:27px;line-height:.95;letter-spacing:-.02em}
+.coverart .ct span{display:block;margin-top:8px;font:600 7.5px var(--mono);letter-spacing:.18em;color:#c5b3a0;text-transform:uppercase}
+.back{
+  background:radial-gradient(circle at 32% 24%,#2c1f3d,#17121f 72%)}
+.back::before{content:'';position:absolute;left:50%;top:47%;width:210px;height:210px;border-radius:50%;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.07);box-shadow:0 0 0 30px rgba(255,255,255,.02),0 0 0 60px rgba(255,255,255,.012)}
+.back .backmark{position:absolute;left:0;right:0;bottom:15px;text-align:center;font:600 7px var(--mono);letter-spacing:.22em;color:rgba(247,240,230,.5);text-transform:uppercase}
+.foldline{position:absolute;left:290px;top:1px;width:1px;height:408px;border-left:1px dashed var(--pink);opacity:0;z-index:3}
+.foldline i{position:absolute;top:8px;left:6px;background:var(--pink);color:#1c0712;font:800 7px var(--mono);letter-spacing:.08em;padding:2px 4px;border-radius:2px;white-space:nowrap;font-style:normal}
+.corner{position:absolute;width:26px;height:26px;border:2px solid var(--pink);opacity:0;z-index:5}
+.corner.tl{left:-10px;top:-10px;border-right:0;border-bottom:0}
+.corner.tr{right:-10px;top:-10px;border-left:0;border-bottom:0}
+.corner.bl{left:-10px;bottom:-10px;border-right:0;border-top:0}
+.corner.br{right:-10px;bottom:-10px;border-left:0;border-top:0}
+
+/* guide */
+.guide{width:586px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.032);border-radius:18px;padding:12px 14px 10px;display:flex;flex-direction:column;gap:8px;opacity:.48;transform-origin:50% 50%}
+.guide.on{opacity:1;border-color:rgba(255,59,127,.46);box-shadow:0 0 0 1px rgba(255,59,127,.18),0 0 30px rgba(255,59,127,.12);background:rgba(255,255,255,.045)}
+.ghead{display:flex;justify-content:space-between;align-items:center;font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#c9b8d6}
+.ghead span:last-child{color:#ff7ba6}
+.flip{display:flex;align-items:center;justify-content:center;gap:20px;padding:4px 0 2px}
+.msbox{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mslab{font:600 8px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#b3a2c2}
+.miniSheet{position:relative;width:160px;height:113px;background:var(--paper);border:1.5px solid rgba(0,0,0,.35);display:flex;overflow:hidden;box-shadow:0 9px 18px rgba(0,0,0,.35)}
+.miniSheet.back{background:#e8ddcb}
+.miniSheet .msnums{display:flex;width:100%;height:100%}
+.miniSheet .msnums i{flex:1;display:flex;align-items:center;justify-content:center;font:normal 27px var(--serif);color:#1c1915;border-right:1px dashed var(--pink);font-style:normal}
+.miniSheet .msnums i:last-child{border-right:0}
+.miniSheet .msarrow{position:absolute;top:5px;left:50%;transform:translateX(-50%);font:700 7px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:#c92563;white-space:nowrap}
+.flipmid{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.flipmid .circ{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--pink);display:flex;align-items:center;justify-content:center;font-size:22px;color:#ff7ba6;background:rgba(255,59,127,.09);box-shadow:0 0 18px rgba(255,59,127,.2)}
+.flipmid small{font:500 8.5px var(--ui);color:#a695b4;line-height:1.25}
+.pbtns{display:flex;gap:9px}
+.pbtn{flex:1;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.055);color:#f3e9dd;font:700 11.5px var(--ui);letter-spacing:.045em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px}
+.pbtn .chk{width:17px;height:17px;border-radius:50%;border:1px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-size:10px;opacity:.35;flex:none}
+.pbtn.hover{background:rgba(255,59,127,.16);border-color:rgba(255,59,127,.6)}
+.pbtn.done{border-color:rgba(77,242,140,.65);background:rgba(77,242,140,.12);color:#b4f9d1}
+.pbtn.done .chk{background:var(--green);border-color:var(--green);color:#07150d;opacity:1}
+.ghint{font:500 9.5px var(--ui);color:#8f7e9f;text-align:center;letter-spacing:.02em}
+
+/* checklist */
+.checklist{position:absolute;left:68px;right:68px;top:1388px}
+.clhead{display:flex;justify-content:space-between;align-items:center;font:600 10px var(--mono);letter-spacing:.17em;text-transform:uppercase;color:#a695b4;margin-bottom:11px}
+.clhead span:last-child{color:#7d6a8e}
+.crow{height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.085);background:rgba(255,255,255,.035);display:flex;align-items:center;gap:13px;padding:0 16px;margin-bottom:8px;color:#d9cde4}
+.crow .ridx{font:600 10px var(--mono);letter-spacing:.08em;color:#7e6c90;width:20px}
+.crow .rlab{font:500 15px var(--ui);letter-spacing:.005em}
+.crow .rstat{margin-left:auto;font:700 10px var(--mono);letter-spacing:.1em;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.1);color:#8d7a9c;text-transform:uppercase;white-space:nowrap}
+.crow .rdot{width:7px;height:7px;border-radius:50%;background:#6d5b7e;flex:none}
+.crow.done{border-color:rgba(77,242,140,.42);background:rgba(77,242,140,.065);color:#f2fbf5;box-shadow:0 0 24px rgba(77,242,140,.06)}
+.crow.done .rdot{background:var(--green);box-shadow:0 0 9px rgba(77,242,140,.8)}
+.crow.done .rstat{color:#07150d;background:var(--green);border-color:var(--green);box-shadow:0 0 16px rgba(77,242,140,.3)}
+
+/* footer */
+.foot{position:absolute;left:68px;right:68px;bottom:58px;display:flex;align-items:center;gap:16px;font:600 9.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#8f7e9f}
+.prog{flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.11);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3b7f,#ff7ba6);border-radius:99px;box-shadow:0 0 12px rgba(255,59,127,.6)}
+
+/* cursor */
+.cursor{position:absolute;left:0;top:0;width:30px;height:30px;z-index:80;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));will-change:transform}
+.cursor svg{width:30px;height:30px;display:block;overflow:visible}
+.cursor .ripple{position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;border:2px solid #ff5a92;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+.cursorTip{position:absolute;left:0;top:0;width:30px;height:30px;transform-origin:4px 4px}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="grid" id="grid"></div>
+  <div class="glow g1" id="glow1"></div>
+  <div class="glow g2" id="glow2"></div>
+  <div class="glow g3" id="glow3"></div>
+
+  <header class="hdr">
+    <div class="brand"><i></i>TALLER DE LIBROS</div>
+    <div class="hmeta"><i></i>MI IMPRESORA · A5 → A4</div>
+  </header>
+
+  <div class="caps" id="caps">
+    <div class="cap" data-s="0.10" data-e="1.12" style="--fs:106px">A5 <em>→</em> A4</div>
+    <div class="cap" data-s="1.18" data-e="2.44" style="--fs:82px">2 PÁGINAS <em>POR CARA</em></div>
+    <div class="cap" data-s="2.50" data-e="3.70" style="--fs:84px"><em>100 %</em> TAMAÑO REAL</div>
+    <div class="cap" data-s="3.76" data-e="4.92" style="--fs:96px">GIRÁ <em>LA HOJA</em></div>
+    <div class="cap" data-s="4.98" data-e="6.04" style="--fs:96px">HOJA <em>POR HOJA</em></div>
+    <div class="cap" data-s="6.10" data-e="7.8" style="--fs:77px">LISTO PARA <em>IMPRIMIR</em></div>
+  </div>
+
+  <div class="appwin" id="appwin">
+    <div class="winbar">
+      <span class="lights"><i></i><i></i><i></i></span>
+      <b>Taller de Libros</b>
+      <span class="winpill" id="winpill">MI IMPRESORA</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stP">0</b><span>páginas</span></div>
+      <div class="stat"><b id="stH">0</b><span>hojas A4</span></div>
+      <div class="stat"><b id="stC">0</b><span>caras</span></div>
+      <div class="stat"><b>148×210</b><span>mm al corte</span></div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <div class="slabel"><span>1 · IMÁGENES</span><span>9</span></div>
+        <div class="thumbs" id="thumbs">
+          <div class="thumb t1"><i></i></div>
+          <div class="thumb t2"><i></i></div>
+          <div class="thumb t3"><i></i></div>
+          <div class="thumb t4"><i></i></div>
+          <div class="thumb t5"><i></i></div>
+          <div class="thumb t6"><i></i></div>
+          <div class="thumb t7"><i></i></div>
+          <div class="thumb t8"><i></i></div>
+          <div class="thumb t9"><i></i></div>
+        </div>
+        <div class="slabel mt"><span>5 · ARMADO DE HOJAS</span><span>2 POR CARA</span></div>
+        <div class="seg" id="seg">
+          <div class="segind" id="segind"></div>
+          <button class="segbtn" data-key="single"><span>1 página por hoja</span><em>recortar</em></button>
+          <button class="segbtn" data-key="booklet"><span>Cuadernillo</span><em>doblar</em></button>
+          <button class="segbtn" data-key="stack"><span>Cortar y apilar</span><em>apilar</em></button>
+        </div>
+        <div class="mininote"><i></i>A4 apaisado · 100 % · A5 real</div>
+        <div class="sidecard">
+          <div class="scrow"><span>Salida</span><b>A4 apaisado</b></div>
+          <div class="scrow"><span>Escala</span><b>100 % real</b></div>
+          <div class="scrow"><span>Doble faz</span><b>borde corto</b></div>
+          <div class="scrow"><span>Armado</span><b>doblar y anidar</b></div>
+        </div>
+        <button class="prep" id="prepBtn">Preparar libro</button>
+      </aside>
+
+      <section class="main">
+        <div class="sheetrow">
+          <span class="sheetlab" id="sheetLab">1 PÁGINA POR HOJA</span>
+          <span class="sheetpill" id="sheetPill">A5 · 148×210 mm</span>
+        </div>
+        <div class="sheetstage">
+          <div class="singleView" id="singleView">
+            <div class="a5 cover">
+              <span class="pgbadge">pág. 1</span>
+              <div class="coverart">
+                <div class="sun"></div><div class="hills"></div><div class="hills2"></div>
+                <div class="ct"><b>Cuaderno<br>de imágenes</b><span>EDICIÓN A5</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="spreadView" id="spreadView">
+            <div class="paperbg"></div>
+            <div class="a5 back" id="pageLeft">
+              <span class="pgbadge">pág. 16</span>
+              <div class="backmark">TALLER DE LIBROS</div>
+            </div>
+            <div class="a5 cover" id="pageRight">
+              <span class="pgbadge">pág. 1</span>
+              <div class="coverart">
+                <div class="sun"></div><div class="hills"></div><div class="hills2"></div>
+                <div class="ct"><b>Cuaderno<br>de imágenes</b><span>EDICIÓN A5</span></div>
+              </div>
+            </div>
+            <div class="foldline" id="foldline"><i>PLIEGUE</i></div>
+          </div>
+          <div class="corner tl" id="cTL"></div>
+          <div class="corner tr" id="cTR"></div>
+          <div class="corner bl" id="cBL"></div>
+          <div class="corner br" id="cBR"></div>
+        </div>
+
+        <div class="guide" id="guide">
+          <div class="ghead"><span>GUÍA HOJA POR HOJA</span><span id="guideSheet">HOJA 1 DE 4</span></div>
+          <div class="flip">
+            <div class="msbox">
+              <span class="mslab">Cara A · afuera</span>
+              <div class="miniSheet" id="msA">
+                <div class="msnums"><i>16</i><i>1</i></div>
+                <span class="msarrow">▲ arriba</span>
+              </div>
+            </div>
+            <div class="flipmid">
+              <div class="circ" id="flipCirc">↻</div>
+              <small>girá de izquierda<br>a derecha</small>
+            </div>
+            <div class="msbox">
+              <span class="mslab">Cara B · adentro</span>
+              <div class="miniSheet back" id="msB">
+                <div class="msnums"><i>2</i><i>15</i></div>
+                <span class="msarrow">▲ mismo borde arriba</span>
+              </div>
+            </div>
+          </div>
+          <div class="pbtns">
+            <button class="pbtn" id="btnA"><span class="chk">✓</span><span class="btxt">Imprimir Cara A</span></button>
+            <button class="pbtn" id="btnB"><span class="chk">✓</span><span class="btxt">Imprimir Cara B</span></button>
+          </div>
+          <div class="ghint">Cada botón imprime una sola cara · doble faz manual</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="cursor" id="cursor">
+    <div class="cursorTip" id="cursorTip">
+      <svg viewBox="0 0 30 30" width="30" height="30"><path d="M4 3 L4 24 L10.5 18.4 L14.7 27 L18.3 25.3 L14.1 16.9 L22.2 16.5 Z" fill="#fff" stroke="#17121f" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    </div>
+    <span class="ripple" id="ripple"></span>
+  </div>
+
+  <div class="checklist" id="checklist">
+    <div class="clhead"><span>CHECKLIST DE IMPRESIÓN</span><span>ARMADO A5 → A4</span></div>
+    <div class="crow" data-done="1.30"><span class="rdot"></span><span class="ridx">01</span><span class="rlab">A5 148×210 mm sobre A4 297×210 mm</span><span class="rstat">···</span></div>
+    <div class="crow" data-done="1.78"><span class="rdot"></span><span class="ridx">02</span><span class="rlab">2 páginas por cara · cuadernillo</span><span class="rstat">···</span></div>
+    <div class="crow" data-done="2.95"><span class="rdot"></span><span class="ridx">03</span><span class="rlab">Escala 100 % · tamaño real sin escalar</span><span class="rstat">···</span></div>
+    <div class="crow" data-done="5.20"><span class="rdot"></span><span class="ridx">04</span><span class="rlab">Doble faz manual · guía hoja por hoja</span><span class="rstat">···</span></div>
+  </div>
+
+  <footer class="foot">
+    <span>TALLER DE LIBROS · DEMO</span>
+    <div class="prog"><i id="progFill"></i></div>
+    <span>7 SEGUNDOS</span>
+  </footer>
+</div>
+
+<script>
+const DURATION = 7.2;
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+const easeOutCubic = p => 1 - Math.pow(1-p,3);
+const easeInCubic = p => p*p*p;
+const easeInOutCubic = p => p < .5 ? 4*p*p*p : 1 - Math.pow(-2*p+2,3)/2;
+const easeOutBack = p => { const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(p-1,3) + c1*Math.pow(p-1,2); };
+const mix = (a,b,p) => a + (b-a)*p;
+
+const stage = document.getElementById('stage');
+const appwin = document.getElementById('appwin');
+const segind = document.getElementById('segind');
+const segBtns = [...document.querySelectorAll('.segbtn')];
+const thumbs = [...document.querySelectorAll('.thumb')];
+const caps = [...document.querySelectorAll('.cap')];
+const rows = [...document.querySelectorAll('.crow')];
+const sparks = [];
+const glows = [document.getElementById('glow1'), document.getElementById('glow2'), document.getElementById('glow3')];
+const grid = document.getElementById('grid');
+
+// deterministic floating sparks
+const sparkSpecs = [
+  [160,420,3,0.1],[820,330,2,0.45],[930,760,3,0.3],[140,980,2,0.7],[760,1120,2,0.2],
+  [390,250,2,0.55],[980,1180,3,0.85],[330,1320,2,0.4],[620,170,2,0.6],[90,700,2,0.15],
+];
+for (const [x,y,size,phase] of sparkSpecs){
+  const el = document.createElement('div');
+  el.className = 'spark';
+  el.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;`;
+  stage.insertBefore(el, stage.firstChild.nextSibling);
+  sparks.push({el, y, phase});
+}
+
+const singleView = document.getElementById('singleView');
+const spreadView = document.getElementById('spreadView');
+const foldline = document.getElementById('foldline');
+const sheetLab = document.getElementById('sheetLab');
+const sheetPill = document.getElementById('sheetPill');
+const winpill = document.getElementById('winpill');
+const guide = document.getElementById('guide');
+const msA = document.getElementById('msA');
+const msB = document.getElementById('msB');
+const flipCirc = document.getElementById('flipCirc');
+const btnA = document.getElementById('btnA');
+const btnB = document.getElementById('btnB');
+const btxtA = btnA.querySelector('.btxt');
+const btxtB = btnB.querySelector('.btxt');
+const chkA = btnA.querySelector('.chk');
+const chkB = btnB.querySelector('.chk');
+const stP = document.getElementById('stP');
+const stH = document.getElementById('stH');
+const stC = document.getElementById('stC');
+const corners = ['cTL','cTR','cBL','cBR'].map(id => document.getElementById(id));
+const cursor = document.getElementById('cursor');
+const cursorTip = document.getElementById('cursorTip');
+const ripple = document.getElementById('ripple');
+const progFill = document.getElementById('progFill');
+
+function stagePoint(el, dx=0, dy=0){
+  const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const sc = sr.width / 1080;
+  return { x: (r.left + r.width/2 - sr.left)/sc + dx, y: (r.top + r.height/2 - sr.top)/sc + dy };
+}
+
+function cursorState(t){
+  // target positions are measured from the real DOM every frame (app transform has settled by 0.8s)
+  const pBook = stagePoint(document.querySelector('.segbtn[data-key="booklet"]'), -24, 4);
+  const pA = stagePoint(btnA, -8, 6);
+  const pB = stagePoint(btnB, -8, 6);
+  const start = {x:965, y:1345};
+  const rest1 = {x:950, y:1310};
+  const rest2 = {x:950, y:1310};
+  const rest3 = {x:965, y:1338};
+  const keys = [
+    {t:0.72, x:start.x, y:start.y},
+    {t:0.98, x:pBook.x, y:pBook.y},
+    {t:1.42, x:pBook.x, y:pBook.y},
+    {t:1.82, x:rest1.x, y:rest1.y},
+    {t:3.30, x:rest1.x, y:rest1.y},
+    {t:3.66, x:pA.x, y:pA.y},
+    {t:4.22, x:pA.x, y:pA.y},
+    {t:4.70, x:pB.x, y:pB.y},
+    {t:5.36, x:pB.x, y:pB.y},
+    {t:5.78, x:rest3.x, y:rest3.y},
+    {t:7.2, x:rest3.x, y:rest3.y},
+  ];
+  let x = keys[0].x, y = keys[0].y;
+  if (t >= keys[keys.length-1].t){ x=keys[keys.length-1].x; y=keys[keys.length-1].y; }
+  else {
+    for (let i=0;i<keys.length-1;i++){
+      const a=keys[i], b=keys[i+1];
+      if (t >= a.t && t <= b.t){
+        const p = easeInOutCubic(seg(t,a.t,b.t));
+        x = mix(a.x,b.x,p); y = mix(a.y,b.y,p); break;
+      }
+    }
+  }
+  return {x, y};
+}
+
+function renderAt(t){
+  // background drift
+  const pAll = clamp(t / DURATION);
+  grid.style.transform = `translate(${(t*2.2)%72}px, ${(t*3.4)%72}px)`;
+  glows[0].style.transform = `translate(${Math.sin(t*.35)*32}px, ${Math.cos(t*.28)*26}px) scale(${1+.06*Math.sin(t*.4)})`;
+  glows[1].style.transform = `translate(${Math.sin(t*.28+1)*38}px, ${Math.cos(t*.31)*28}px) scale(${1+.05*Math.cos(t*.33)})`;
+  glows[2].style.transform = `translate(${Math.cos(t*.25)*22}px, ${Math.sin(t*.3)*20}px)`;
+  sparks.forEach((s,i)=>{
+    const p = (t*.09 + s.phase) % 1;
+    s.el.style.transform = `translateY(${-26*p}px)`;
+    s.el.style.opacity = (0.1 + 0.3*Math.sin(p*Math.PI)).toFixed(3);
+  });
+
+  // intro
+  const pApp = easeOutCubic(seg(t,0.10,0.72));
+  appwin.style.opacity = pApp;
+  appwin.style.transform = `translateY(${(1-pApp)*42}px) scale(${.955 + .045*pApp})`;
+  document.querySelector('.hdr').style.opacity = easeOutCubic(seg(t,0,0.35));
+  document.querySelector('.checklist').style.opacity = easeOutCubic(seg(t,0.28,0.62));
+  document.querySelector('.foot').style.opacity = easeOutCubic(seg(t,0.2,0.55));
+
+  // kinetic captions
+  caps.forEach(cap=>{
+    const s = +cap.dataset.s, e = +cap.dataset.e;
+    const pIn = easeOutCubic(seg(t,s,s+0.17));
+    const pOut = seg(t,e-0.13,e);
+    const op = pIn * (1 - easeInCubic(pOut));
+    cap.style.opacity = op;
+    cap.style.transform = `translateY(${(1-pIn)*44 - pOut*30}px) rotate(${(1-pIn)*-1.4}deg) scale(${.94 + .06*pIn})`;
+    cap.style.filter = `blur(${(1-pIn)*9 + pOut*7}px)`;
+  });
+
+  // thumbnails pop in
+  thumbs.forEach((th,i)=>{
+    const s = 0.28 + i*0.045;
+    const p = easeOutCubic(seg(t,s,s+0.36));
+    const pop = easeOutBack(clamp(seg(t,s,s+0.34)));
+    th.style.opacity = p;
+    th.style.transform = `translateY(${(1-p)*14}px) scale(${.78 + .22*pop}) rotate(${(1-p)*(i%2?1.5:-1.5)}deg)`;
+  });
+
+  // choosing Cuadernillo
+  const pSel = easeInOutCubic(seg(t,1.06,1.30));
+  segind.style.top = (42*pSel)+'px';
+  segBtns.forEach((b,i)=>{
+    const activeColor = i===0 ? (pSel < .5) : i===1 ? (pSel >= .5 && pSel < 1.5) : false;
+    b.style.color = activeColor ? '#220916' : '#d8cbe2';
+  });
+
+  // sheet switches from single page to 2-up spread
+  const pExp = easeInOutCubic(seg(t,1.10,1.62));
+  singleView.style.opacity = 1 - clamp(pExp*1.8);
+  singleView.style.transform = `scale(${1 - .08*pExp}) translateY(${-6*pExp}px)`;
+  spreadView.style.opacity = clamp((pExp - .18)/.82);
+  spreadView.style.transform = `scale(${.93 + .07*easeOutCubic(pExp)})`;
+  foldline.style.opacity = clamp((pExp - .35)/.65);
+  foldline.querySelector('i').style.opacity = clamp((pExp - .55)/.45);
+  sheetLab.textContent = pExp > .55 ? 'HOJA 1 DE 4 · CARA A' : '1 PÁGINA POR HOJA';
+  if (t >= 2.5 && t <= 3.7) sheetPill.textContent = '148×210 mm · 100 %';
+  else if (pExp > .55) sheetPill.textContent = 'A4 APAISADO · 2 POR CARA';
+  else sheetPill.textContent = 'A5 · 148×210 mm';
+  sheetPill.classList.toggle('hot', t >= 2.5 && t <= 3.7);
+
+  // counters roll up
+  const pStats = easeOutCubic(seg(t,1.14,1.66));
+  stP.textContent = Math.round(16*pStats);
+  stH.textContent = Math.round(4*pStats);
+  stC.textContent = Math.round(8*pStats);
+
+  // exact-size highlight corners + glow
+  const pSize = easeOutCubic(seg(t,2.46,2.84));
+  const pSizeOut = seg(t,3.68,3.9);
+  const sizeVis = pSize * (1 - pSizeOut);
+  corners.forEach((c,i)=>{
+    c.style.opacity = sizeVis;
+    const dx = (i%2===0?-1:1)*(1-pSize)*14;
+    const dy = (i<2?-1:1)*(1-pSize)*14;
+    c.style.transform = `translate(${dx}px,${dy}px)`;
+  });
+  if (sizeVis > 0){
+    spreadView.style.filter = `drop-shadow(0 0 ${18*sizeVis}px rgba(255,59,127,${.42*sizeVis}))`;
+  } else {
+    spreadView.style.filter = 'none';
+  }
+
+  // guide active + flip diagram + print buttons
+  const pGuide = easeInOutCubic(seg(t,3.38,3.7));
+  guide.classList.toggle('on', pGuide > .45);
+  const pA = easeOutCubic(seg(t,3.86,4.06));
+  const pB = easeOutCubic(seg(t,5.10,5.30));
+  const pFlip = easeInOutCubic(seg(t,3.98,4.5));
+  const hoverA = t >= 3.6 && t < 3.9;
+  const hoverB = t >= 4.82 && t < 5.12;
+  btnA.classList.toggle('hover', hoverA);
+  btnB.classList.toggle('hover', hoverB);
+  btnA.classList.toggle('done', pA > .5);
+  btnB.classList.toggle('done', pB > .5);
+  chkA.style.opacity = pA > .5 ? 1 : .35;
+  chkB.style.opacity = pB > .5 ? 1 : .35;
+  const txtA = pA > .5 ? 'Cara A impresa' : 'Imprimir Cara A';
+  const txtB = pB > .5 ? 'Cara B impresa' : 'Imprimir Cara B';
+  if (btxtA.textContent !== txtA) btxtA.textContent = txtA;
+  if (btxtB.textContent !== txtB) btxtB.textContent = txtB;
+  flipCirc.style.transform = `rotate(${pFlip*180}deg) scale(${1 + .12*Math.sin(Math.PI*pFlip)})`;
+  flipCirc.style.boxShadow = `0 0 ${14 + 10*Math.sin(Math.PI*pFlip)}px rgba(255,59,127,.35)`;
+  const hiA = easeOutCubic(seg(t,3.72,3.98));
+  const hiB = easeInOutCubic(seg(t,4.4,4.72));
+  msA.style.boxShadow = `0 9px 18px rgba(0,0,0,.35), 0 0 0 ${2*hiA}px rgba(255,59,127,${.55*hiA}), 0 0 ${20*hiA}px rgba(255,59,127,${.25*hiA})`;
+  msB.style.boxShadow = `0 9px 18px rgba(0,0,0,.35), 0 0 0 ${2*hiB}px rgba(77,242,140,${.55*hiB}), 0 0 ${20*hiB}px rgba(77,242,140,${.22*hiB})`;
+  msA.style.transform = `scale(${1 + .025*hiA})`;
+  msB.style.transform = `scale(${1 + .025*hiB})`;
+
+  // final state
+  const pDone = easeOutCubic(seg(t,5.38,5.85));
+  winpill.textContent = pDone > .5 ? '✓ LISTO PARA IMPRIMIR' : 'MI IMPRESORA';
+  winpill.classList.toggle('hot', pDone > .5);
+
+  // checklist
+  rows.forEach(row=>{
+    const doneAt = +row.dataset.done;
+    const done = t >= doneAt;
+    row.classList.toggle('done', done);
+    const stat = row.querySelector('.rstat');
+    const p = clamp((t - doneAt + .10)/.22);
+    const pop = done ? easeOutBack(p) : 1;
+    stat.textContent = done ? '✓ OK' : '···';
+    stat.style.transform = `scale(${done ? .82 + .18*pop : 1})`;
+    stat.style.opacity = done ? clamp(.55 + .45*p) : .9;
+  });
+
+  // footer progress
+  progFill.style.width = (pAll*100).toFixed(2)+'%';
+
+  // cursor + click ripples
+  const cs = cursorState(t);
+  const clicks = [1.06, 3.86, 5.10];
+  let press = 1;
+  let rip = 0, ripP = 0;
+  for (const c of clicks){
+    const d = t - c;
+    if (d >= -.05 && d <= .07) press = Math.min(press, .90);
+    if (d >= 0 && d <= .42){
+      const p = d/.42;
+      if (p > ripP){ ripP = p; rip = 1; }
+    }
+  }
+  cursor.style.opacity = clamp(seg(t,0.72,0.84)) * (1 - seg(t,6.15,6.45));
+  cursor.style.transform = `translate(${cs.x - 4}px, ${cs.y - 4}px)`;
+  cursorTip.style.transform = `scale(${press})`;
+  if (rip){
+    ripple.style.opacity = (1-ripP)*.85;
+    ripple.style.transform = `translate(-50%,-50%) scale(${1 + ripP*2.6})`;
+  } else {
+    ripple.style.opacity = 0;
+  }
+}
+window.renderAt = renderAt;
+window.DURATION = DURATION;
+
+const params = new URLSearchParams(location.search);
+const renderMode = params.has('render');
+if (!renderMode){
+  document.documentElement.classList.add('preview');
+  // fit the 1080x1920 stage in any window and loop preview
+  const fit = () => {
+    const sc = Math.min(innerWidth/1080, innerHeight/1920);
+    stage.style.transformOrigin = 'top left';
+    stage.style.transform = `scale(${sc})`;
+    stage.style.left = ((innerWidth - 1080*sc)/2)+'px';
+    stage.style.top = ((innerHeight - 1920*sc)/2)+'px';
+  };
+  addEventListener('resize', fit);
+  fit();
+  let start = performance.now();
+  const loop = now => {
+    let t = ((now - start)/1000) % (DURATION + 1.1);
+    if (t > DURATION) t = DURATION;
+    renderAt(t);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+} else {
+  renderAt(0);
+}
+</script>
+</body>
+</html>

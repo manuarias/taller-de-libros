@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Storyboard · Taller de Libros horizontal</title>
+<style>
+:root{
+  --paper:#f2ece0; --paper2:#e9e1d1; --light:#fbf8f2; --ink:#1c1915; --muted:#7a7166;
+  --line:#cfc5b3; --red:#d2452b; --red-soft:#f3d3c9; --blue:#2c4a7a; --blue-soft:#e3ebf4;
+  --ui:"Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --serif:"Didot","Bodoni 72",Georgia,serif;
+  --mono:"SF Mono","Menlo",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#f2ece0}
+body{font-family:var(--ui);color:var(--ink)}
+.frame{position:absolute;left:0;top:0;width:1920px;height:1080px;display:none;overflow:hidden;background:
+  radial-gradient(820px 620px at 88% 0%,rgba(243,211,201,.9),transparent 62%),
+  radial-gradient(720px 620px at 4% 100%,rgba(227,235,244,.95),transparent 64%),
+  #f2ece0}
+.frame.on{display:block}
+.frame::before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(28,25,21,.13) 1.2px,transparent 1.3px);background-size:22px 22px;mask-image:radial-gradient(ellipse at 50% 45%,#000 42%,transparent 96%);pointer-events:none}
+.slate{position:absolute;left:68px;right:68px;top:34px;display:flex;align-items:center;justify-content:space-between;font:700 13px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);z-index:40}
+.slate .tag{color:var(--red)}
+.content{position:absolute;left:68px;right:68px;top:94px;bottom:92px;z-index:10}
+.vo{position:absolute;left:68px;right:68px;bottom:28px;border-top:1px solid var(--line);padding-top:11px;display:flex;gap:14px;align-items:baseline;z-index:40}
+.vo b{font:800 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--red);flex:none}
+.vo span{font:italic 18px var(--serif);color:#433b33;line-height:1.25}
+h1,h2,h3{margin:0}
+.eyebrow{font:800 13px var(--mono);letter-spacing:.17em;text-transform:uppercase;color:var(--red)}
+.big{font-weight:800;font-size:84px;line-height:.92;letter-spacing:-.045em;text-transform:uppercase}
+.big em{font-style:normal;color:var(--red)}
+.didot{font-family:var(--serif);font-weight:400;letter-spacing:-.02em}
+.mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em}
+.card{border:1.5px solid var(--ink);background:var(--light);box-shadow:6px 6px 0 rgba(28,25,21,.12)}
+.btn-red{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--red);color:var(--light);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font:800 15px var(--ui);letter-spacing:.07em;text-transform:uppercase;padding:14px 20px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--ink);background:var(--light);padding:7px 11px;font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.chip.red{background:var(--red);color:var(--light);border-color:var(--red)}
+.chip.blue{background:var(--blue);color:var(--light);border-color:var(--blue)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor}
+
+/* shared mini app pieces */
+.mini-app{border:1.5px solid var(--ink);background:var(--light);box-shadow:14px 16px 0 rgba(28,25,21,.12);overflow:hidden}
+.mini-bar{height:46px;background:var(--paper);border-bottom:1.5px solid var(--ink);display:flex;align-items:center;gap:12px;padding:0 16px}
+.mini-lights{display:flex;gap:5px}
+.mini-lights i{width:9px;height:9px;border-radius:50%;background:var(--red)}
+.mini-lights i:nth-child(2){background:var(--blue)}
+.mini-lights i:nth-child(3){background:var(--ink);opacity:.35}
+.mini-bar b{font-family:var(--serif);font-weight:400;font-size:21px}
+.mini-bar .pill{margin-left:auto;border:1px solid var(--ink);padding:5px 9px;font:700 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;background:var(--light)}
+
+/* frames */
+.f01-left{position:absolute;left:0;top:70px;width:820px}
+.f01-left .big{font-size:100px}
+.f01-left p{margin-top:28px;font:italic 28px var(--serif);color:#4b423a;line-height:1.2}
+.f01-right{position:absolute;right:20px;top:40px;width:860px;height:770px}
+.photo-card{position:absolute;border:1.5px solid var(--ink);background:var(--light);box-shadow:7px 7px 0 rgba(28,25,21,.13);overflow:hidden}
+.photo-card .art{position:absolute;inset:0}
+.a-sun{background:#f2ece0}.a-sun::before{content:'';position:absolute;width:56%;aspect-ratio:1;border-radius:50%;background:var(--red);left:8%;top:15%}
+.a-blue{background:var(--blue)}.a-blue::before{content:'';position:absolute;width:70%;height:30%;background:var(--light);left:15%;bottom:16%}
+.a-mount{background:var(--light)}.a-mount::before{content:'';position:absolute;inset:0;background:var(--ink);clip-path:polygon(0 100%,0 66%,18% 40%,36% 70%,55% 25%,74% 64%,90% 40%,100% 64%,100% 100%)}
+.a-pink{background:var(--red-soft)}.a-pink::before{content:'';position:absolute;width:64%;aspect-ratio:1;border-radius:50%;background:var(--red);left:18%;top:16%}
+.a-ink{background:var(--ink)}.a-ink::before{content:'';position:absolute;width:50%;aspect-ratio:1;border-radius:50%;background:var(--light);left:25%;top:22%}
+.a-blue2{background:var(--blue-soft)}.a-blue2::before{content:'';position:absolute;width:52%;aspect-ratio:1;border-radius:50%;background:var(--blue);left:24%;top:22%}
+.photo-card span{position:absolute;left:8px;top:8px;background:var(--red);color:var(--light);font:800 10px var(--mono);padding:3px 6px;z-index:3}
+.a4-desk{position:absolute;left:110px;top:150px;width:650px;height:462px;background:#fffdf8;border:2px solid var(--ink);box-shadow:18px 20px 0 rgba(28,25,21,.13);transform:rotate(-2deg);padding:8px;display:flex;gap:0}
+.a4-desk .p{flex:1;background:var(--paper);border:1px solid rgba(28,25,21,.35);position:relative;overflow:hidden}
+.a4-desk .p.back{background:radial-gradient(circle at 30% 22%,#2c251e,#1c1915 72%);color:var(--light)}
+.a4-desk .fold{position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--red);z-index:3}
+.a4-desk .fold span{position:absolute;top:10px;left:8px;background:var(--red);color:var(--light);font:800 10px var(--mono);padding:3px 6px;white-space:nowrap}
+.cover-mini{position:absolute;inset:0;background:var(--paper);overflow:hidden}
+.cover-mini .sun{position:absolute;width:58%;aspect-ratio:1;border-radius:50%;background:var(--red);left:-7%;top:10%}
+.cover-mini .hills{position:absolute;left:0;right:0;bottom:23%;height:31%;background:var(--ink);clip-path:polygon(0 100%,0 62%,16% 33%,32% 66%,50% 22%,70% 62%,87% 38%,100% 62%,100% 100%)}
+.cover-mini .hills2{position:absolute;left:0;right:0;bottom:23%;height:20%;background:var(--blue);clip-path:polygon(0 100%,0 50%,22% 72%,40% 36%,58% 70%,78% 44%,100% 74%,100% 100%)}
+.cover-mini .ct{position:absolute;left:7%;right:7%;bottom:4%;background:var(--ink);color:var(--light);padding:10px}
+.cover-mini .ct i{display:block;width:24px;height:3px;background:var(--red);margin-bottom:6px}
+.cover-mini .ct b{font:400 23px/.95 var(--serif)}
+.pg{position:absolute;left:9px;top:9px;background:var(--red);color:var(--light);font:800 10px var(--mono);padding:3px 6px;z-index:5}
+
+/* F02 problem cards */
+.f02-head{position:absolute;left:0;top:8px;width:100%;text-align:center}
+.f02-head .big{font-size:76px}
+.f02-cards{position:absolute;left:0;right:0;top:210px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.pcard{height:470px;padding:26px 28px;position:relative}
+.pcard .num{font:800 15px var(--mono);color:var(--red);letter-spacing:.14em}
+.pcard h3{font:800 31px/1 var(--ui);letter-spacing:-.03em;text-transform:uppercase;margin-top:12px}
+.pcard p{font:18px/1.35 var(--ui);color:#5d5349;margin-top:12px}
+.pcard .icon{position:absolute;left:28px;right:28px;bottom:24px;height:220px;display:flex;align-items:center;justify-content:center}
+.waste{position:relative;width:300px;height:212px;background:#fffdf8;border:1.5px solid var(--ink)}
+.waste::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(210,69,43,.22) 0 7px,transparent 7px 15px)}
+.waste .a5-single{position:absolute;left:50%;top:50%;width:126px;height:178px;margin:-89px 0 0 -63px;background:var(--paper);border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:400 28px var(--serif)}
+.waste small{position:absolute;right:10px;bottom:8px;background:var(--red);color:var(--light);font:800 9px var(--mono);padding:3px 5px;letter-spacing:.08em}
+.facepairs{display:flex;gap:14px;align-items:center;position:relative}
+.facepairs .m{width:118px;height:164px;background:#fffdf8;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:400 30px var(--serif);flex-direction:column;gap:6px}
+.facepairs .m small{font:800 9px var(--mono);letter-spacing:.1em;color:var(--muted)}
+.facepairs .arrows{font:800 60px var(--serif);color:var(--red);line-height:.7;text-align:center}
+.facepairs .q{position:absolute;font:800 48px var(--red);top:-18px;left:50%;transform:translateX(-50%)}
+.messy{position:relative;width:260px;height:210px}
+.messy .sh{position:absolute;width:150px;height:194px;background:#fffdf8;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:400 46px var(--serif);box-shadow:3px 3px 0 rgba(28,25,21,.12)}
+.messy .sh:nth-child(1){left:12px;top:14px;transform:rotate(-9deg)}
+.messy .sh:nth-child(2){left:52px;top:4px;transform:rotate(5deg)}
+.messy .sh:nth-child(3){left:88px;top:16px;transform:rotate(-4deg)}
+.f02-stamp{position:absolute;right:0;bottom:14px;background:var(--ink);color:var(--light);padding:12px 18px;font:800 16px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.f02-stamp em{font-style:normal;color:#ff9b84}
+
+/* F03 app intro */
+.f03-left{position:absolute;left:0;top:120px;width:480px}
+.f03-brand{font-family:var(--serif);font-size:74px;line-height:.9;letter-spacing:-.03em}
+.f03-brand em{font-style:italic;color:var(--red)}
+.f03-left p{font:italic 24px/1.3 var(--serif);color:#4b423a;margin-top:20px}
+.steps{margin-top:34px;display:flex;flex-direction:column;gap:10px}
+.step{display:flex;align-items:center;gap:12px;font:800 17px var(--ui);letter-spacing:.02em;text-transform:uppercase}
+.step i{width:32px;height:32px;background:var(--red);color:var(--light);border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:800 14px var(--mono);font-style:normal}
+.f03-mock{position:absolute;right:0;top:36px;width:1240px;height:700px}
+.f03-mock .mini-bar{height:48px}
+.f03-mock .stats{height:72px;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.f03-mock .stat{padding-left:22px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line)}
+.f03-mock .stat:last-child{border-right:0}
+.f03-mock .stat b{font:400 29px var(--serif)}
+.f03-mock .stat span{font:700 8px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.f03-mock .body{display:flex;height:578px}
+.f03-mock .side{width:300px;border-right:1.5px solid var(--ink);background:var(--paper);padding:16px}
+.slabel{font:800 9px var(--mono);letter-spacing:.14em;text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:8px}
+.slabel span:last-child{color:var(--red)}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.tgrid .tc{aspect-ratio:1.1;border:1px solid var(--line);position:relative;overflow:hidden;background:var(--light)}
+.tgrid .tc::before{content:'';position:absolute;inset:22%;border-radius:50%;background:var(--red)}
+.tgrid .tc:nth-child(2)::before,.tgrid .tc:nth-child(5)::before,.tgrid .tc:nth-child(8)::before{background:var(--blue);border-radius:4px;inset:26% 16%}
+.tgrid .tc:nth-child(3)::before{background:var(--ink)}
+.tgrid .tc:nth-child(4)::before{background:var(--blue-soft);border-radius:4px;inset:14%}
+.tgrid .tc:nth-child(6)::before{background:var(--red-soft)}
+.tgrid .tc:nth-child(7)::before{background:var(--blue);border-radius:50%}
+.tgrid .tc:nth-child(9)::before{background:var(--ink);border-radius:4px;inset:28%}
+.fake-seg{margin-top:14px;display:flex;flex-direction:column;gap:5px}
+.fake-seg div{height:36px;border:1px solid var(--line);background:var(--light);display:flex;align-items:center;padding:0 10px;font:700 11px var(--ui);justify-content:space-between}
+.fake-seg div.on{background:var(--red);color:var(--light);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.fake-seg div em{font:600 8px var(--mono);font-style:normal;text-transform:uppercase}
+.f03-mock .main{flex:1;background:var(--light);padding:18px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.sheetrow{width:100%;display:flex;justify-content:space-between;font:700 9px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.sheetrow span:last-child{border:1px solid var(--ink);padding:4px 7px;background:var(--paper)}
+.sheet-mock{width:680px;height:420px;background:#fffdf8;border:1.5px solid var(--ink);box-shadow:8px 10px 0 rgba(28,25,21,.12);display:flex;position:relative;padding:6px;gap:2px}
+.sheet-mock .page{flex:1;position:relative;overflow:hidden;border:1px solid rgba(28,25,21,.25)}
+.sheet-mock .page.left{background:radial-gradient(circle at 30% 22%,#2c251e,#1c1915 72%);color:var(--light)}
+.sheet-mock .page.left::before{content:'';position:absolute;left:50%;top:47%;width:170px;height:170px;border-radius:50%;border:1px solid rgba(242,236,224,.16);transform:translate(-50%,-50%);box-shadow:0 0 0 26px rgba(242,236,224,.035)}
+.sheet-mock .fold{position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--red);z-index:4}
+.sheet-mock .fold span{position:absolute;top:8px;left:8px;background:var(--red);color:var(--light);font:800 8px var(--mono);padding:3px 5px;white-space:nowrap}
+
+/* F04 photos */
+.f04-head h2{font-weight:800;font-size:78px;line-height:.92;letter-spacing:-.045em;text-transform:uppercase}
+.f04-head h2 em{font-style:normal;color:var(--red)}
+.f04-left{position:absolute;left:0;top:210px;width:670px;padding:26px}
+.f04-left .slabel{font-size:12px}
+.f04-left .tgrid{grid-template-columns:repeat(4,1fr);gap:12px}
+.f04-left .tgrid .tc{aspect-ratio:1.05}
+.f04-note{position:absolute;right:-30px;top:200px;width:250px;background:var(--ink);color:var(--light);padding:16px;font:700 14px/1.3 var(--ui);box-shadow:6px 6px 0 rgba(28,25,21,.15);transform:rotate(2deg)}
+.f04-note b{display:block;color:#ff9b84;font:800 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.f04-right{position:absolute;right:0;top:200px;width:1060px;display:flex;flex-direction:column;gap:20px}
+.f04-right .lbl{display:flex;gap:12px;align-items:center}
+.f04-right .lbl i{width:34px;height:34px;background:var(--red);color:var(--light);border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:800 14px var(--mono);font-style:normal}
+.f04-right .lbl b{font:800 20px var(--ui);text-transform:uppercase;letter-spacing:.02em}
+.f04-right p{font:18px/1.4 var(--ui);color:#5d5349}
+.flowline{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.cursor-arrow{position:absolute;z-index:20;filter:drop-shadow(0 3px 3px rgba(28,25,21,.25))}
+.cursor-arrow svg{width:44px;height:44px;display:block}
+.warn-dot{position:absolute;right:-9px;top:-9px;width:26px;height:26px;border-radius:50%;background:var(--red);border:2px solid var(--light);color:var(--light);font:800 15px var(--ui);display:flex;align-items:center;justify-content:center;z-index:4}
+
+/* F05 design */
+.f05-head{display:flex;align-items:baseline;justify-content:space-between}
+.f05-head h2{font-weight:800;font-size:78px;line-height:.92;letter-spacing:-.045em;text-transform:uppercase}
+.f05-head h2 em{font-style:normal;color:var(--red)}
+.f05-layouts{position:absolute;left:0;top:200px;display:grid;grid-template-columns:repeat(5,1fr);gap:16px;width:1040px}
+.layout{border:1.5px solid var(--ink);background:#fffdf8;height:250px;padding:8px;position:relative;display:flex;flex-direction:column;gap:6px}
+.layout .gridwrap{flex:1;display:grid;gap:6px}
+.layout .ph{background:var(--paper2);border:1px solid rgba(28,25,21,.18);position:relative;overflow:hidden}
+.layout .ph::before{content:'';position:absolute;inset:24% 26%;border-radius:50%;background:var(--red)}
+.layout:nth-child(2) .ph::before{background:var(--blue)}
+.layout:nth-child(3) .ph::before{background:var(--ink);border-radius:4px;inset:30% 14%}
+.layout:nth-child(4) .ph::before{background:var(--red-soft);border-radius:4px;inset:18%}
+.layout:nth-child(5) .ph::before{background:var(--blue);border-radius:4px;inset:18%}
+.layout .name{font:800 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between}
+.layout .name span:last-child{color:var(--red)}
+.f05-right{position:absolute;right:0;top:200px;width:660px;display:flex;flex-direction:column;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.f05-card{padding:20px 22px}
+.f05-card .covertitle{font-family:var(--serif);font-size:42px;line-height:.94}
+.f05-card .covertitle em{font-style:italic;color:var(--red)}
+.f05-card p{font:16px/1.4 var(--ui);color:#5d5349;margin-top:8px}
+.epigraph{display:inline-block;border-bottom:2px solid var(--red);font:italic 21px var(--serif);padding-bottom:3px}
+
+/* F06 imposition */
+.f06-head{display:flex;align-items:baseline;justify-content:space-between}
+.f06-head h2{font-weight:800;font-size:74px;line-height:.92;letter-spacing:-.045em;text-transform:uppercase}
+.f06-head h2 em{font-style:normal;color:var(--red)}
+.f06-sheet{position:absolute;left:0;top:170px;width:1000px}
+.f06-labels{display:flex;justify-content:space-between;margin-bottom:8px;font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.f06-paper{position:relative;width:1000px;height:460px;background:#fffdf8;border:1.5px solid var(--ink);box-shadow:12px 14px 0 rgba(28,25,21,.12);padding:8px;display:flex;gap:2px}
+.f06-paper .p{flex:1;position:relative;overflow:hidden;border:1px solid rgba(28,25,21,.25)}
+.f06-paper .p.back{background:radial-gradient(circle at 30% 22%,#2c251e,#1c1915 72%);color:var(--light)}
+.f06-paper .p.back::before{content:'';position:absolute;left:50%;top:46%;width:250px;height:250px;border-radius:50%;border:1px solid rgba(242,236,224,.16);transform:translate(-50%,-50%);box-shadow:0 0 0 38px rgba(242,236,224,.035)}
+.f06-paper .fold{position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--red);z-index:5}
+.f06-paper .fold span{position:absolute;top:10px;left:10px;background:var(--red);color:var(--light);font:800 10px var(--mono);padding:3px 6px}
+.f06-side{position:absolute;right:0;top:165px;width:700px;display:flex;flex-direction:column;gap:14px}
+.mode{border:1.5px solid var(--ink);background:var(--light);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mode.on{background:var(--red);color:var(--light);box-shadow:4px 4px 0 var(--ink)}
+.mode b{font:800 18px var(--ui);text-transform:uppercase;letter-spacing:.01em}
+.mode span{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.82}
+.mode.on span{opacity:1}
+.f06-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.f06-stats .stat{border:1.5px solid var(--ink);background:var(--light);padding:10px 12px}
+.f06-stats .stat b{display:block;font:400 34px var(--serif)}
+.f06-stats .stat span{font:700 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.f06-note{border-left:4px solid var(--red);padding:8px 12px;font:16px/1.35 var(--ui);background:rgba(255,253,248,.65)}
+.f06-note b{font-weight:800}
+
+/* F07 guide */
+.f07-head h2{font-weight:800;font-size:74px;line-height:.92;letter-spacing:-.045em;text-transform:uppercase}
+.f07-head h2 em{font-style:normal;color:var(--red)}
+.f07-wiz{position:absolute;left:0;top:170px;width:940px;padding:22px}
+.wiztop{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px}
+.wiztop b{font:800 18px var(--ui);text-transform:uppercase;letter-spacing:.02em}
+.wiztop span{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
+.wizsteps{display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1.5px solid var(--ink);background:var(--light);padding:12px 14px}
+.wrow .tag{background:var(--ink);color:var(--light);font:800 10px var(--mono);letter-spacing:.1em;padding:4px 7px;text-transform:uppercase;margin-right:8px}
+.wrow b{font:400 28px var(--serif)}
+.wrow small{font:600 12px var(--ui);color:var(--muted);margin-left:8px}
+.wrow .pbtn{background:var(--red);color:var(--light);border:1.5px solid var(--ink);padding:10px 14px;font:800 13px var(--ui);text-transform:uppercase;letter-spacing:.04em;box-shadow:3px 3px 0 var(--ink)}
+.wrow.done{border-color:var(--blue);background:var(--blue-soft)}
+.wrow.done .pbtn{background:var(--blue);border-color:var(--blue);box-shadow:none}
+.flipdiag{display:flex;align-items:center;justify-content:center;gap:18px;border:1px dashed var(--line);padding:14px;background:var(--paper)}
+.flipdiag .mini{width:170px;height:112px;background:#fffdf8;border:1.5px solid var(--ink);display:flex;position:relative;box-shadow:3px 3px 0 rgba(28,25,21,.14)}
+.flipdiag .mini i{flex:1;display:flex;align-items:center;justify-content:center;font:400 32px var(--serif);border-right:1px dashed var(--red);font-style:normal}
+.flipdiag .mini i:last-child{border-right:0}
+.flipdiag .finfo{text-align:center}
+.flipdiag .finfo .rot{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--red);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 5px;background:var(--light)}
+.flipdiag .finfo small{font:700 12px var(--ui);color:var(--muted);line-height:1.3;display:block}
+.f07-arm{position:absolute;right:0;top:170px;width:760px;display:flex;flex-direction:column;gap:16px}
+.armcard{padding:18px 20px}
+.armcard h3{font:800 19px var(--ui);text-transform:uppercase;letter-spacing:.02em}
+.armcard p{font:15px/1.4 var(--ui);color:#5d5349;margin-top:5px}
+.armvis{display:flex;align-items:center;gap:12px;margin-top:14px}
+.folded{width:104px;height:134px;position:relative;flex:none}
+.folded .leaf{position:absolute;width:86px;height:116px;background:#fffdf8;border:1.5px solid var(--ink);box-shadow:2px 2px 0 rgba(28,25,21,.12)}
+.folded .leaf:nth-child(1){left:0;top:0;background:var(--ink)}
+.folded .leaf:nth-child(2){left:6px;top:6px;background:var(--paper)}
+.folded .leaf:nth-child(3){left:12px;top:12px;background:#fffdf8}
+.folded span{position:absolute;right:-6px;bottom:-6px;font:700 8px var(--mono);background:var(--red);color:var(--light);padding:2px 4px;text-transform:uppercase;white-space:nowrap}
+.armvis .txt small{display:block;font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
+.armvis .txt b{font:700 14px/1.35 var(--ui)}
+.cutstack{display:flex;gap:8px;align-items:flex-end}
+.cutstack .half{width:78px;height:104px;background:#fffdf8;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:400 26px var(--serif);box-shadow:2px 2px 0 rgba(28,25,21,.12)}
+.cutstack .half.dark{background:var(--ink);color:var(--light)}
+
+/* F08 close */
+.f08-brand{position:absolute;left:0;top:10px;font-family:var(--serif);font-size:124px;line-height:.88;letter-spacing:-.035em}
+.f08-brand em{font-style:italic;color:var(--red)}
+.f08-sub{position:absolute;left:0;top:172px;font:italic 31px var(--serif);color:#4b423a}
+.f08-cards{position:absolute;left:0;top:270px;display:flex;flex-direction:column;gap:14px;width:900px}
+.f08-card{display:flex;align-items:center;gap:16px;border:1.5px solid var(--ink);background:var(--light);padding:16px 18px;box-shadow:4px 4px 0 rgba(28,25,21,.12)}
+.f08-card i{width:42px;height:42px;background:var(--red);color:var(--light);border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:800 18px var(--mono);font-style:normal;flex:none}
+.f08-card b{font:800 23px var(--ui);text-transform:uppercase;letter-spacing:.01em}
+.f08-card span{font:16px var(--ui);color:#5d5349}
+.f08-cta{position:absolute;left:0;bottom:8px;display:flex;align-items:center;gap:16px}
+.f08-cta .url{font:700 14px var(--mono);letter-spacing:.06em;color:var(--muted);border-bottom:1px dashed var(--muted);padding-bottom:2px}
+.f08-book{position:absolute;right:20px;top:120px;width:700px;height:620px}
+.booksheet{position:absolute;right:40px;top:40px;width:620px;height:438px;background:#fffdf8;border:2px solid var(--ink);box-shadow:18px 20px 0 rgba(28,25,21,.13);padding:8px;display:flex;gap:2px;transform:rotate(-2deg)}
+.booksheet .p{flex:1;position:relative;overflow:hidden;border:1px solid rgba(28,25,21,.25)}
+.booksheet .p.back{background:radial-gradient(circle at 30% 22%,#2c251e,#1c1915 72%)}
+.booksheet .fold{position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--red)}
+.booksheet .fold span{position:absolute;top:10px;left:8px;background:var(--red);color:var(--light);font:800 10px var(--mono);padding:3px 6px;white-space:nowrap}
+.f08-stamp{position:absolute;right:0;bottom:38px;background:var(--ink);color:var(--light);padding:14px 20px;font:800 17px var(--mono);letter-spacing:.1em;text-transform:uppercase;transform:rotate(-2deg)}
+.f08-note{position:absolute;right:24px;bottom:100px;font:italic 22px var(--serif);color:#4b423a}
+</style>
+</head>
+<body>
+
+<!-- F01 HOOK -->
+<section class="frame" data-frame="1">
+  <div class="slate"><span class="tag">Storyboard · 01/08 · Hook · 0:00–0:06</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f01-left">
+      <div class="eyebrow">Un libro casero en A5</div>
+      <h1 class="big" style="margin-top:22px">Tus fotos.<br>Un libro <em>A5.</em><br>Una impresora <em>A4.</em></h1>
+      <p>¿Cómo lo imprimís sin perder el orden?</p>
+    </div>
+    <div class="f01-right">
+      <div class="photo-card" style="left:0;top:20px;width:170px;height:190px;transform:rotate(-8deg)"><div class="art a-sun"></div></div>
+      <div class="photo-card" style="left:540px;top:0;width:190px;height:160px;transform:rotate(6deg)"><div class="art a-blue2"></div></div>
+      <div class="photo-card" style="left:40px;bottom:20px;width:190px;height:170px;transform:rotate(4deg)"><div class="art a-mount"></div></div>
+      <div class="photo-card" style="left:590px;bottom:20px;width:170px;height:200px;transform:rotate(-5deg)"><div class="art a-ink"></div></div>
+      <div class="a4-desk">
+        <div class="p back"><span class="pg">pág. 16</span></div>
+        <div class="p">
+          <span class="pg">pág. 1</span>
+          <div class="cover-mini">
+            <div class="sun"></div><div class="hills"></div><div class="hills2"></div>
+            <div class="ct"><i></i><b>Cuaderno<br>de imágenes</b></div>
+          </div>
+        </div>
+        <div class="fold"><span>PLIEGUE</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Tus fotos. Un libro A5. Una impresora A4. ¿Cómo lo imprimís sin perder el orden?</span></div>
+</section>
+
+<!-- F02 PROBLEM -->
+<section class="frame" data-frame="2">
+  <div class="slate"><span class="tag">Storyboard · 02/08 · El problema · 0:06–0:19</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f02-head">
+      <div class="eyebrow">Por qué imprimir un libro en casa se complica</div>
+      <h1 class="big" style="margin-top:14px">El problema no es la foto. <em>Es la imposición.</em></h1>
+    </div>
+    <div class="f02-cards">
+      <div class="pcard card">
+        <div class="num">01 · DESPERDICIO</div>
+        <h3>Una página por hoja</h3>
+        <p>Desperdiciás más de la mitad de cada A4.</p>
+        <div class="icon"><div class="waste"><div class="a5-single">1</div><small>PAPEL PERDIDO</small></div></div>
+      </div>
+      <div class="pcard card">
+        <div class="num">02 · DOBLE FAZ</div>
+        <h3>¿Qué va del otro lado?</h3>
+        <p>¿Se gira por el borde corto o el largo? ¿Queda derecho o invertido?</p>
+        <div class="icon">
+          <div class="facepairs">
+            <div class="m"><small>CARA A</small>16 | 1</div>
+            <div class="arrows">⇄<div class="q">?</div></div>
+            <div class="m"><small>CARA B</small>2 | 15</div>
+          </div>
+        </div>
+      </div>
+      <div class="pcard card">
+        <div class="num">03 · ORDEN</div>
+        <h3>Páginas mezcladas</h3>
+        <p>Al doblar o apilar, una hoja fuera de lugar rompe toda la lectura.</p>
+        <div class="icon">
+          <div class="messy"><div class="sh">5</div><div class="sh">2</div><div class="sh">7</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="f02-stamp">No sabés si está bien hasta que ya imprimiste <em>todo</em></div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Si imprimís una página por hoja, desperdiciás papel. Si va doble faz, ¿qué página cae del otro lado? ¿Se dobla o se corta? ¿Cómo se apila para que quede en orden?</span></div>
+</section>
+
+<!-- F03 APP INTRO -->
+<section class="frame" data-frame="3">
+  <div class="slate"><span class="tag">Storyboard · 03/08 · Presentación · 0:19–0:30</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f03-left">
+      <div class="eyebrow">La solución</div>
+      <div class="f03-brand" style="margin-top:16px">Taller de<br><em>Libros</em></div>
+      <p>De tus imágenes a un PDF listo para imprimir, con la imposición y el armado ya resueltos.</p>
+      <div class="steps">
+        <div class="step"><i>1</i> Cargá tus fotos</div>
+        <div class="step"><i>2</i> Elegí formato y tapa</div>
+        <div class="step"><i>3</i> Prepará e imprimí</div>
+      </div>
+      <div class="chips" style="margin-top:24px"><span class="chip">En tu navegador</span><span class="chip">Sin instalar nada</span></div>
+    </div>
+    <div class="f03-mock mini-app">
+      <div class="mini-bar"><span class="mini-lights"><i></i><i></i><i></i></span><b>Taller de Libros</b><span class="pill">MI IMPRESORA</span></div>
+      <div class="stats">
+        <div class="stat"><b>16</b><span>páginas</span></div>
+        <div class="stat"><b>4</b><span>hojas A4</span></div>
+        <div class="stat"><b>8</b><span>caras</span></div>
+        <div class="stat"><b>148×210</b><span>mm al corte</span></div>
+      </div>
+      <div class="body">
+        <div class="side">
+          <div class="slabel"><span>1 · IMÁGENES</span><span>9</span></div>
+          <div class="tgrid">
+            <div class="tc"></div><div class="tc"></div><div class="tc"></div>
+            <div class="tc"></div><div class="tc"></div><div class="tc"></div>
+            <div class="tc"></div><div class="tc"></div><div class="tc"></div>
+          </div>
+          <div class="slabel" style="margin-top:16px"><span>5 · ARMADO DE HOJAS</span><span>2 POR CARA</span></div>
+          <div class="fake-seg"><div><span>1 página por hoja</span><em>Recortar</em></div><div class="on"><span>Cuadernillo</span><em>Doblar</em></div><div><span>Cortar y apilar</span><em>Apilar</em></div></div>
+        </div>
+        <div class="main">
+          <div class="sheetrow"><span>HOJA 1 DE 4 · CARA A</span><span>A4 APAISADO · 2 POR CARA</span></div>
+          <div class="sheet-mock">
+            <div class="page left"></div>
+            <div class="page">
+              <div class="cover-mini"><div class="sun"></div><div class="hills"></div><div class="hills2"></div><div class="ct"><i></i><b>Cuaderno<br>de imágenes</b></div></div>
+            </div>
+            <div class="fold"><span>PLIEGUE</span></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px"><span class="chip red">100 % · tamaño real</span><span class="chip">A5 148×210 mm en A4 297×210 mm</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Para eso hice Taller de Libros: una app en el navegador que convierte tus imágenes en un PDF listo para imprimir, con la imposición y el armado ya resueltos.</span></div>
+</section>
+
+<!-- F04 FOTOS -->
+<section class="frame" data-frame="4">
+  <div class="slate"><span class="tag">Storyboard · 04/08 · Demo: fotos · 0:30–0:40</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f04-head"><div class="eyebrow">Demo · 1 de 3</div><h2 style="margin-top:12px">Primero, <em>las fotos.</em></h2></div>
+    <div class="f04-left card">
+      <div class="slabel"><span>1 · IMÁGENES</span><span>9</span></div>
+      <div class="tgrid">
+        <div class="tc"></div><div class="tc"></div><div class="tc"></div><div class="tc"></div>
+        <div class="tc"></div><div class="tc"></div><div class="tc" style="outline:2px solid var(--red);outline-offset:2px"><span class="warn-dot">!</span></div><div class="tc"></div>
+        <div class="tc"></div>
+      </div>
+      <div class="cursor-arrow" style="left:360px;top:180px"><svg viewBox="0 0 30 30"><path d="M4 3 L4 24 L10.5 18.4 L14.7 27 L18.3 25.3 L14.1 16.9 L22.2 16.5 Z" fill="#1c1915" stroke="#fbf8f2" stroke-width="1.8"/></svg></div>
+      <div class="f04-note"><b>Aviso automático</b>Si una foto no tiene resolución suficiente para el tamaño elegido, la app lo marca antes de imprimir.</div>
+    </div>
+    <div class="f04-right">
+      <div class="lbl"><i>1</i><b>Soltás las fotos</b></div>
+      <p>Arrastrás archivos o los elegís desde el explorador. Las miniaturas muestran el orden real del libro.</p>
+      <div class="lbl"><i>2</i><b>Ordenás arrastrando</b></div>
+      <p>Cambiás el orden de las páginas antes de armar. También podés ordenar por nombre o invertir la secuencia.</p>
+      <div class="lbl"><i>3</i><b>La app te cuida la impresión</b></div>
+      <p>Resolución baja, tamaño de página y cantidad de fotos por página se validan en el momento.</p>
+      <div class="flowline" style="margin-top:8px"><span class="chip">JPG · PNG · WebP</span><span class="chip">Arrastrar y soltar</span><span class="chip red">Aviso de baja resolución</span></div>
+    </div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Empezás soltando tus fotos. Las ordenás arrastrando y la app te avisa si alguna tiene baja resolución.</span></div>
+</section>
+
+<!-- F05 DISEÑO -->
+<section class="frame" data-frame="5">
+  <div class="slate"><span class="tag">Storyboard · 05/08 · Demo: diseño · 0:40–0:50</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f05-head"><div><div class="eyebrow">Demo · 2 de 3</div><h2 style="margin-top:12px">Después, <em>el diseño.</em></h2></div><span class="chip">A5 · papel A4 · 2 por cara</span></div>
+    <div class="f05-layouts">
+      <div class="layout"><div class="name"><span>A sangre</span><span>Full</span></div><div class="gridwrap"><div class="ph"></div></div></div>
+      <div class="layout"><div class="name"><span>1 foto</span><span>Single</span></div><div class="gridwrap"><div class="ph"></div></div></div>
+      <div class="layout"><div class="name"><span>2 fotos</span><span>Dúo</span></div><div class="gridwrap" style="grid-template-rows:1fr 1fr"><div class="ph"></div><div class="ph"></div></div></div>
+      <div class="layout"><div class="name"><span>4 fotos</span><span>Cuad</span></div><div class="gridwrap" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div></div>
+      <div class="layout"><div class="name"><span>6 fotos</span><span>Six</span></div><div class="gridwrap" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div></div>
+    </div>
+    <div class="f05-right">
+      <div class="chips"><span class="chip">Márgenes</span><span class="chip">Sangrado</span><span class="chip">Encuadre: entera / recortar</span><span class="chip">Fondo de página</span><span class="chip red">Epígrafes editables</span></div>
+      <div class="f05-card card">
+        <div class="eyebrow">Tapa y portadilla</div>
+        <div class="covertitle" style="margin-top:8px">Cuaderno <em>de imágenes</em></div>
+        <p>Título, subtítulo, autoría, tipografía, color de tapa, foto a sangre o enmarcada.</p>
+      </div>
+      <div class="f05-card card" style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+        <div><div class="eyebrow">Epígrafe editable</div><div style="margin-top:10px"><span class="epigraph">Lámina 1 — Plaza de noche</span></div></div>
+        <span class="chip blue">Números de página</span>
+      </div>
+    </div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Elegís A5, papel A4, márgenes y sangrado. Podés usar una foto a sangre, dos, cuatro o seis por página; cambiar el encuadre, editar los epígrafes y sumar tapa, portadilla y números de página.</span></div>
+</section>
+
+<!-- F06 IMPOSICIÓN -->
+<section class="frame" data-frame="6">
+  <div class="slate"><span class="tag">Storyboard · 06/08 · La imposición · 0:50–1:06</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f06-head"><div><div class="eyebrow">Demo · 3 de 3 · La parte clave</div><h2 style="margin-top:12px">A5 en A4, <em>en orden.</em></h2></div><span class="chip red">2 páginas por cara · 100 %</span></div>
+    <div class="f06-sheet">
+      <div class="f06-labels"><span>HOJA 1 DE 4 · CARA A (AFUERA)</span><span>A4 APAISADO 297×210 mm</span></div>
+      <div class="f06-paper">
+        <div class="p back"><span class="pg">pág. 16</span></div>
+        <div class="p"><span class="pg">pág. 1</span><div class="cover-mini"><div class="sun"></div><div class="hills"></div><div class="hills2"></div><div class="ct"><i></i><b>Cuaderno<br>de imágenes</b></div></div></div>
+        <div class="fold"><span>PLIEGUE · 148×210 mm por página</span></div>
+      </div>
+    </div>
+    <div class="f06-side">
+      <div class="mode on"><div><b>Cuadernillo</b><br><span>2 A5 por cara · se pliega y se anida</span></div><span>● ELEGIDO</span></div>
+      <div class="mode"><div><b>Cortar y apilar</b><br><span>2 A5 por cara · se corta y se apila</span></div><span>○ OPCIÓN</span></div>
+      <div class="f06-stats">
+        <div class="stat"><b>16</b><span>páginas</span></div>
+        <div class="stat"><b>4</b><span>hojas A4</span></div>
+        <div class="stat"><b>8</b><span>caras</span></div>
+      </div>
+      <div class="f06-note"><b>Cara A:</b> 16 · 1 &nbsp;→&nbsp; <b>Cara B:</b> 2 · 15<br>La app muestra qué páginas van en cada cara y arma el PDF a tamaño real.</div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="btn-red">Preparar libro</span><span class="chip">Guardar PDF</span></div>
+    </div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Ahora, la parte clave: el armado. En Cuadernillo, cada A4 lleva dos A5 por cara, se pliega y se anida. En Cortar y apilar, se corta y se apila en orden. La app muestra qué páginas van en la Cara A y la Cara B, y arma el PDF a tamaño real.</span></div>
+</section>
+
+<!-- F07 GUÍA -->
+<section class="frame" data-frame="7">
+  <div class="slate"><span class="tag">Storyboard · 07/08 · Imprimir y armar · 1:06–1:22</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f07-head"><div class="eyebrow">Sin adivinar</div><h2 style="margin-top:12px">Hoja por <em>hoja.</em></h2></div>
+    <div class="f07-wiz card">
+      <div class="wiztop"><b>Guía hoja por hoja</b><span>Hoja 1 de 4 · doble faz manual</span></div>
+      <div class="wizsteps">
+        <div class="wrow">
+          <div><span class="tag">Cara A</span><b>16 | 1</b><small>exterior (afuera)</small></div>
+          <span class="pbtn">Imprimir Cara A</span>
+        </div>
+        <div class="flipdiag">
+          <div class="mini"><i>16</i><i>1</i></div>
+          <div class="finfo"><div class="rot">↻</div><small>girá de izquierda<br>a derecha</small></div>
+          <div class="mini"><i>2</i><i>15</i></div>
+        </div>
+        <div class="wrow done">
+          <div><span class="tag">Cara B</span><b>2 | 15</b><small>interior (adentro)</small></div>
+          <span class="pbtn">Cara B impresa</span>
+        </div>
+      </div>
+    </div>
+    <div class="f07-arm">
+      <div class="armcard card">
+        <h3>Cuadernillo · doblar y anidar</h3>
+        <p>Plegás cada hoja por la mitad, con las páginas hacia afuera, y anidás en orden: Hoja 1 afuera de todo, la última en el centro. Dos grampas al lomo.</p>
+        <div class="armvis">
+          <div class="folded"><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><span>1 afuera → 4 centro</span></div>
+          <div class="txt"><small>Orden de armado</small><b>Hoja 1 envuelve a la 2,<br>la 2 a la 3, la 3 a la 4.</b></div>
+        </div>
+      </div>
+      <div class="armcard card">
+        <h3>Cortar y apilar · alternativa</h3>
+        <p>Cortás cada A4 al medio y apilás las hojas A5 en orden. La mitad izquierda de la Hoja 1 (1-2) va arriba de la derecha (3-4).</p>
+        <div class="armvis">
+          <div class="cutstack"><div class="half">1<br>2</div><div class="half dark">3<br>4</div><div style="font:800 26px var(--red)">…</div></div>
+          <div class="txt"><small>Hojas resultantes</small><b>1-2 · 3-4 · 5-6 · 7-8</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Después, la guía hoja por hoja te acompaña en la doble faz manual: te dice qué cara imprimir, cómo girar la hoja y cómo cargarla de nuevo. Y al final te muestra el orden para doblar y anidar, o cortar y apilar. Sin adivinar.</span></div>
+</section>
+
+<!-- F08 CIERRE -->
+<section class="frame" data-frame="8">
+  <div class="slate"><span class="tag">Storyboard · 08/08 · Cierre · 1:22–1:30</span><span>Taller de Libros · Horizontal 16:9</span></div>
+  <div class="content">
+    <div class="f08-brand">Taller de <em>Libros</em></div>
+    <div class="f08-sub">A5 en A4, sin vueltas.</div>
+    <div class="f08-cards">
+      <div class="f08-card"><i>1</i><div><b>Cargá tus fotos</b> <span>· orden, tapa y diseño interior</span></div></div>
+      <div class="f08-card"><i>2</i><div><b>Prepará el PDF</b> <span>· A5 en A4, doble faz, 100 %</span></div></div>
+      <div class="f08-card"><i>3</i><div><b>Imprimí y armá</b> <span>· la guía te dice cara, giro y orden</span></div></div>
+    </div>
+    <div class="f08-cta"><span class="btn-red">Probalo con tus fotos</span><span class="url">[URL pendiente]</span></div>
+    <div class="f08-book">
+      <div class="booksheet">
+        <div class="p back"><span class="pg">pág. 16</span></div>
+        <div class="p"><span class="pg">pág. 1</span><div class="cover-mini"><div class="sun"></div><div class="hills"></div><div class="hills2"></div><div class="ct"><i></i><b>Cuaderno<br>de imágenes</b></div></div></div>
+        <div class="fold"><span>PLIEGUE</span></div>
+      </div>
+      <div class="f08-note">doblás · apilás · abrochás</div>
+      <div class="f08-stamp">A5 → A4 · 2 por cara · en orden</div>
+    </div>
+  </div>
+  <div class="vo"><b>Voz</b><span>Elegís las fotos. La app resuelve la imposición. Y vos solo doblás, apilás y abrochás. Taller de Libros: A5 en A4, sin vueltas.</span></div>
+</section>
+
+<script>
+const frames = [...document.querySelectorAll('.frame')];
+window.showFrame = i => {
+  frames.forEach((f, k) => f.classList.toggle('on', k === i - 1));
+  return frames.length;
+};
+window.showFrame(1);
+</script>
+</body>
+</html>

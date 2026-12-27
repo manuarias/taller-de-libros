@@ -1,0 +1,6 @@
+.DS_Store
+
+# Generated video media: reproducible from the scripts in video/; publish finals via Releases/YouTube
+video/**/*.mp4
+video/**/*.png
+video/**/*.wav

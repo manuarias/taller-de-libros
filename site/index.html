@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller de Libros · de imágenes a imprenta</title>
+<style id="page-rule">@page { size: 148mm 210mm; margin: 0 }</style>
+<style>
+:root{
+  --paper:#f2ece0; --paper2:#e9e1d1; --ink:#1c1915; --muted:#7a7166; --line:#cfc5b3;
+  --red:#d2452b; --red-soft:#f3d3c9; --blue:#2c4a7a;
+  --display:"Didot","Bodoni 72","Bodoni MT",Georgia,serif;
+  --body:"Iowan Old Style","Palatino","Book Antiqua",Georgia,serif;
+  --ui:"Avenir Next","Futura","Gill Sans","Helvetica Neue",sans-serif;
+  --mono:"SF Mono","Menlo",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--ui)}
+body{background-image:radial-gradient(rgba(28,25,21,.05) 1px,transparent 1px);background-size:14px 14px}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:100vh}
+aside{border-right:1.5px solid var(--ink);background:var(--paper);height:100vh;overflow:auto;position:sticky;top:0;padding:0 0 70px}
+.brand{padding:22px 22px 18px;border-bottom:1.5px solid var(--ink)}
+.brand h1{font-family:var(--display);font-weight:400;font-size:38px;line-height:.95;margin:0;letter-spacing:-.5px}
+.brand h1 em{color:var(--red);font-style:italic}
+.brand p{margin:8px 0 0;font-family:var(--body);font-style:italic;color:var(--muted);font-size:14px}
+section.box{padding:18px 22px;border-bottom:1px solid var(--line)}
+.box h2{font-family:var(--ui);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 12px;display:flex;gap:10px;align-items:baseline}
+.box h2 b{font-family:var(--display);font-size:22px;color:var(--red);font-weight:400;letter-spacing:0}
+label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select,input[type=text],input[type=number]{width:100%;font:14px var(--ui);padding:7px 9px;border:1.5px solid var(--ink);background:#fbf8f2;border-radius:0;color:var(--ink)}
+input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2px;background:#fbf8f2}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;cursor:pointer}
+.chk input{accent-color:var(--red);width:16px;height:16px}
+.seg{display:flex;border:1.5px solid var(--ink)}
+.seg button{flex:1;border:0;background:#fbf8f2;font:12px var(--ui);padding:8px 4px;cursor:pointer;border-right:1px solid var(--ink);color:var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.seg button svg{display:block;margin:0 auto 3px}
+.drop{border:1.5px dashed var(--ink);padding:18px;text-align:center;cursor:pointer;background:#fbf8f2;transition:.15s}
+.drop.over{background:var(--red-soft);border-color:var(--red)}
+.drop strong{font-family:var(--display);font-size:20px;font-weight:400;display:block}
+.drop span{font-size:12px;color:var(--muted)}
+.mini{font-size:12px;display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.mini a{color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.mini a.red{color:var(--red)}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.th{position:relative;aspect-ratio:1;background:var(--paper2);cursor:grab;border:1.5px solid transparent}
+.th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.th.drag-l{border-left:3px solid var(--red)} .th.drag-r{border-right:3px solid var(--red)}
+.th .n{position:absolute;left:3px;top:3px;font:10px var(--mono);background:var(--paper);padding:0 3px}
+.th .x{position:absolute;right:2px;top:2px;width:18px;height:18px;border:0;background:var(--ink);color:var(--paper);font-size:12px;line-height:18px;padding:0;cursor:pointer;opacity:0}
+.th:hover .x{opacity:1}
+.th .tag{position:absolute;left:0;right:0;bottom:0;background:var(--red);color:#fff;font-size:9px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:2px}
+.th .warn{position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--paper)}
+.btn{display:block;width:100%;font:600 14px var(--ui);letter-spacing:.06em;text-transform:uppercase;padding:14px;border:1.5px solid var(--ink);background:var(--red);color:#fff;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:.1s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.note{font-family:var(--body);font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 0}
+.note b{color:var(--ink)}
+
+main{min-width:0;padding:0 0 80px}
+.top{position:sticky;top:0;z-index:5;background:rgba(242,236,224,.94);backdrop-filter:blur(6px);border-bottom:1.5px solid var(--ink);display:flex;align-items:center;gap:22px;padding:14px 28px;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column}
+.stat b{font-family:var(--display);font-weight:400;font-size:30px;line-height:1}
+.stat span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.stat.alert b{color:var(--red)}
+.top .sp{flex:1}
+.zoom{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.zoom input{accent-color:var(--ink);width:120px}
+.spreads{display:flex;flex-wrap:wrap;gap:44px 54px;padding:40px 28px;justify-content:center;align-items:flex-end}
+.spread{display:flex;flex-direction:column;align-items:center;gap:10px;animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.spread .pp{display:flex;gap:2px;box-shadow:10px 12px 0 -2px rgba(28,25,21,.12)}
+.spread .pp .ghost{visibility:hidden}
+.spread .lab{font:11px var(--mono);color:var(--muted);letter-spacing:.08em}
+.empty{max-width:520px;margin:80px auto;text-align:center;padding:0 20px}
+.empty h3{font-family:var(--display);font-weight:400;font-size:52px;line-height:1;margin:0 0 14px}
+.empty h3 em{color:var(--red)}
+.empty p{font-family:var(--body);font-size:17px;color:var(--muted);line-height:1.5}
+.empty .stack{position:relative;height:170px;margin:30px auto 10px;width:260px}
+.empty .stack i{position:absolute;width:110px;height:150px;border:1.5px solid var(--ink);background:#fbf8f2;left:75px;top:10px}
+.empty .stack i:nth-child(1){transform:rotate(-12deg) translateX(-60px);background:var(--red-soft)}
+.empty .stack i:nth-child(2){transform:rotate(9deg) translateX(60px);background:#d9e1ee}
+.empty .stack i:nth-child(3){background:#fbf8f2}
+.empty .btn{display:inline-block;width:auto;padding:12px 22px;margin:6px}
+.btn.ghostbtn{background:#fbf8f2;color:var(--ink)}
+
+/* book pages (mm based, shared by preview and print) */
+.page{position:relative;overflow:hidden;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slot{position:absolute;overflow:hidden}
+.slot img{width:100%;height:100%;display:block}
+.cap{position:absolute;font-family:var(--body);font-style:italic;text-align:center;line-height:1.2;outline:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cap[contenteditable]:hover,.cap[contenteditable]:focus{background:rgba(210,69,43,.08);white-space:normal}
+.pnum{position:absolute;left:0;right:0;text-align:center;font-family:var(--body)}
+.g-trim,.g-margin{position:absolute;pointer-events:none}
+.g-trim{outline:.25mm dashed var(--red)}
+.g-margin{outline:.2mm dotted var(--blue);opacity:.55}
+.lowres{position:absolute;left:1.5mm;top:1.5mm;background:var(--red);color:#fff;font:bold 2.6mm var(--ui);padding:.6mm 1.4mm;letter-spacing:.05em}
+.ctitle{position:absolute;display:flex;flex-direction:column;justify-content:flex-end}
+.ctitle h1{margin:0;font-weight:400;line-height:.95}
+.ctitle h2{margin:0;font-weight:400;font-style:italic}
+.ctitle .au{letter-spacing:.2em;text-transform:uppercase}
+
+/* view tabs */
+.tabs{display:flex;border:1.5px solid var(--ink)}
+.tabs button{border:0;border-right:1px solid var(--ink);background:#fbf8f2;font:11px var(--ui);letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;cursor:pointer;color:var(--ink)}
+.tabs button:last-child{border-right:0}
+.tabs button.on{background:var(--ink);color:var(--paper)}
+
+/* imposed sheets view */
+.sheetview-wrap{padding:34px 28px 10px}
+.sheetview-head{max-width:980px;margin:0 auto 18px;font-family:var(--body);font-size:14px;line-height:1.5;color:var(--muted)}
+.sheetview-head b{color:var(--ink)}
+.sheets-wrap{display:flex;flex-direction:column;gap:28px;max-width:980px;margin:0 auto}
+.sheetcard{border:1px solid var(--line);background:#fbf8f2;padding:14px 16px 16px}
+.sheethead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.sheethead b{font-family:var(--display);font-weight:400;font-size:24px;line-height:1}
+.sheethead span{font:12px var(--ui);color:var(--muted)}
+.faces{display:flex;flex-wrap:wrap;gap:22px 26px;align-items:flex-start}
+.facebox{display:flex;flex-direction:column;gap:6px}
+.facelabel{font:11px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.facelabel b{color:var(--ink);font-weight:600}
+.face{position:relative;background:#fff;box-shadow:4px 5px 0 rgba(28,25,21,.12);overflow:hidden;flex:none}
+.imposed{position:absolute;transform-origin:0 0}
+.imposed .page{position:absolute}
+.pbadge{position:absolute;z-index:3;background:var(--red);color:#fff;font:600 7px var(--mono);letter-spacing:.04em;padding:2px 4px;pointer-events:none;opacity:.92}
+.foldline{position:absolute;top:0;height:100%;border-left:.3mm dashed var(--red);opacity:.65;pointer-events:none;z-index:2}
+.foldtag{position:absolute;top:2mm;transform:translateX(-50%);background:var(--paper);color:var(--red);font:7px var(--ui);letter-spacing:.08em;text-transform:uppercase;padding:1px 3px;z-index:3;white-space:nowrap}
+.missingface{width:150px;min-height:100px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;font:11px var(--ui);color:var(--muted);text-align:center;padding:10px}
+
+/* printing and assembly guide */
+.guide{max-width:980px;margin:34px auto 10px;padding:0;display:flex;flex-direction:column;gap:18px}
+.gcard{border:1.5px solid var(--ink);background:#fbf8f2;padding:18px 20px}
+.gcard h2{font-family:var(--ui);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 12px;display:flex;gap:10px;align-items:baseline}
+.gcard h2 b{font-family:var(--display);font-size:22px;color:var(--red);font-weight:400;letter-spacing:0}
+.gcard h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 8px}
+.gcard p,.gcard li{font-family:var(--body);font-size:14px;line-height:1.5}
+.gcard ul.checks{list-style:none;margin:0;padding:0}
+.gcard ul.checks li{padding:4px 0 4px 22px;position:relative}
+.gcard ul.checks li::before{content:'✓';position:absolute;left:0;color:var(--red);font-family:var(--ui);font-weight:700}
+.gcard .note{font-family:var(--body);font-size:13px;line-height:1.45;color:var(--muted);margin:10px 0 0}
+.gcard .note.warn{background:var(--red-soft);border-left:3px solid var(--red);padding:8px 10px;color:var(--ink)}
+.gcard ol.steps{margin:0;padding-left:22px}
+.gcard ol.steps li{padding:3px 0}
+.wiznav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.wiznav b{font-family:var(--display);font-weight:400;font-size:21px}
+.miniBtn{font:11px var(--ui);letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--ink);background:#fff;color:var(--ink);padding:6px 9px;cursor:pointer}
+.miniBtn:disabled{opacity:.35;cursor:default}
+.wizrole{font-family:var(--body);font-size:13px;color:var(--muted);margin:0 0 10px}
+.wizstep{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid var(--line);background:#fff;padding:10px 12px}
+.wizstep.done{border-color:var(--ink);background:#f4f0e6}
+.wizstep .wiztag{font:600 10px var(--ui);letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:2px 5px;margin-right:6px}
+.wizstep .wizsub{font:12px var(--ui);color:var(--muted);margin-left:4px}
+.pbtn{font:600 12px var(--ui);letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--ink);background:var(--red);color:#fff;padding:9px 12px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.pbtn:disabled{background:var(--line);border-color:var(--line);color:var(--muted);box-shadow:none;cursor:default}
+.flipdiagram{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:14px 0 6px;padding:12px;background:var(--paper);border:1px dashed var(--line)}
+.fstep{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fslab{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.minisheet{position:relative;width:160px;background:#fff;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.minisheet.back{background:var(--paper2)}
+.minisheet .msarrow{position:absolute;top:4px;left:50%;transform:translateX(-50%);font:8px var(--mono);letter-spacing:.06em;color:var(--red);text-transform:uppercase;white-space:nowrap}
+.minisheet .msrow{display:flex;width:100%;height:100%}
+.minisheet .msrow i{flex:1;display:flex;align-items:center;justify-content:center;font:normal 26px var(--display);color:var(--ink);border-right:1px dashed var(--red)}
+.minisheet .msrow i:last-child{border-right:0}
+.fliparrow{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--red);text-align:center}
+.fliparrow .fcirc{font-size:34px;line-height:1}
+.fliparrow small{font:10px var(--ui);line-height:1.25;color:var(--muted);letter-spacing:.03em}
+.flipsteps{margin:8px 0 14px;padding-left:22px}
+.flipsteps li{font-family:var(--body);font-size:14px;line-height:1.45;padding:2px 0}
+.wiznote{font-family:var(--body);font-size:13px;margin:10px 0 0;color:var(--ink)}
+.tablewrap{max-height:340px;overflow:auto;margin-top:10px;border:1px solid var(--line);background:#fff}
+.tablewrap table{width:100%;border-collapse:collapse;font:12px var(--ui)}
+.tablewrap th,.tablewrap td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tablewrap th{position:sticky;top:0;background:var(--paper2);font-size:10px;letter-spacing:.1em;text-transform:uppercase;z-index:1}
+.tablewrap td b{font-family:var(--display);font-weight:400;font-size:16px}
+
+#print{display:none}
+@media (max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1.5px solid var(--ink)}}
+@media print{
+  html,body{background:none!important}
+  .app{display:none!important}
+  #print{display:block}
+  .sheet{page-break-after:always;break-after:page;page-break-inside:avoid;display:flex;overflow:hidden;position:relative;margin-bottom:-.3mm}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">
+    <h1>Taller de <em>Libros</em></h1>
+    <p>Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.</p>
+  </div>
+
+  <section class="box">
+    <h2><b>1</b> Imágenes</h2>
+    <div class="drop" id="drop">
+      <strong>Soltá tus imágenes acá</strong>
+      <span>o hacé clic para elegirlas · JPG, PNG, WebP</span>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+    </div>
+    <div class="mini">
+      <a id="sortName">Ordenar por nombre</a>
+      <a id="reverse">Invertir orden</a>
+      <a id="clear" class="red">Vaciar</a>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+
+  <section class="box">
+    <h2><b>2</b> Formato</h2>
+    <label class="f">Tamaño de página</label>
+    <select data-k="size">
+      <option value="a5">A5 · 148 × 210 mm</option>
+      <option value="a4">A4 · 210 × 297 mm</option>
+      <option value="letter">Carta · 216 × 279 mm</option>
+      <option value="trade">Trade 6 × 9 in · 152 × 229 mm</option>
+      <option value="sq21">Cuadrado · 210 × 210 mm</option>
+      <option value="sq20">Cuadrado · 200 × 200 mm</option>
+      <option value="sq15">Cuadrado chico · 150 × 150 mm</option>
+    </select>
+    <label class="f">Orientación</label>
+    <div class="seg" data-seg="orient">
+      <button data-v="portrait">Vertical</button>
+      <button data-v="landscape">Apaisado</button>
+    </div>
+    <div class="row">
+      <div><label class="f">Márgenes (mm)</label><input type="number" data-k="margin" min="0" max="60" step="1"></div>
+      <div><label class="f">Sangrado (mm)</label><input type="number" data-k="bleed" min="0" max="10" step="0.5"></div>
+    </div>
+    <label class="chk" id="pad4Row"><input type="checkbox" data-k="pad4"> Completar a múltiplo de 4 páginas</label>
+    <p class="note" style="margin:8px 0 0">El armado de hojas (1 por hoja, cuadernillo o cortar y apilar) se elige en <b>Imprimir</b>. En cuadernillo o cortar y apilar las páginas se completan solas a múltiplo de 4.</p>
+  </section>
+
+  <section class="box">
+    <h2><b>3</b> Diseño interior</h2>
+    <label class="f">Imágenes por página</label>
+    <div class="seg" data-seg="layout">
+      <button data-v="full" title="A sangre"><svg width="22" height="26"><rect x="1" y="1" width="20" height="24" fill="currentColor"/></svg>A sangre</button>
+      <button data-v="single"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="5" width="14" height="14" fill="currentColor"/></svg>1</button>
+      <button data-v="duo"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="4" width="14" height="8" fill="currentColor"/><rect x="4" y="14" width="14" height="8" fill="currentColor"/></svg>2</button>
+      <button data-v="quad"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="4" width="6.5" height="8" fill="currentColor"/><rect x="11.5" y="4" width="6.5" height="8" fill="currentColor"/><rect x="4" y="14" width="6.5" height="8" fill="currentColor"/><rect x="11.5" y="14" width="6.5" height="8" fill="currentColor"/></svg>4</button>
+      <button data-v="six"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><g fill="currentColor"><rect x="4" y="4" width="6.5" height="5"/><rect x="11.5" y="4" width="6.5" height="5"/><rect x="4" y="10.5" width="6.5" height="5"/><rect x="11.5" y="10.5" width="6.5" height="5"/><rect x="4" y="17" width="6.5" height="5"/><rect x="11.5" y="17" width="6.5" height="5"/></g></svg>6</button>
+    </div>
+    <label class="f">Encuadre</label>
+    <div class="seg" data-seg="fit">
+      <button data-v="contain">Imagen entera</button>
+      <button data-v="cover">Recortar y llenar</button>
+    </div>
+    <div class="row">
+      <div><label class="f">Espacio entre fotos (mm)</label><input type="number" data-k="gap" min="0" max="30" step="1"></div>
+      <div><label class="f">Fondo de página</label><input type="color" data-k="pageBg"></div>
+    </div>
+    <label class="chk"><input type="checkbox" data-k="captions"> Epígrafes (editables en la vista previa)</label>
+    <label class="chk"><input type="checkbox" data-k="pageNumbers"> Números de página</label>
+    <label class="chk"><input type="checkbox" data-k="guides"> Mostrar guías de corte y margen</label>
+  </section>
+
+  <section class="box">
+    <h2><b>4</b> Tapa y portadilla</h2>
+    <label class="chk"><input type="checkbox" data-k="cover"> Incluir tapa y contratapa</label>
+    <label class="chk"><input type="checkbox" data-k="coverFromFirst"> Usar la primera imagen como tapa</label>
+    <label class="f">Estilo de tapa</label>
+    <div class="seg" data-seg="coverStyle">
+      <button data-v="full">Foto a sangre</button>
+      <button data-v="framed">Foto enmarcada</button>
+    </div>
+    <label class="f">Título</label><input type="text" data-k="title">
+    <label class="f">Subtítulo</label><input type="text" data-k="subtitle">
+    <label class="f">Autor/a</label><input type="text" data-k="author">
+    <div class="row">
+      <div><label class="f">Tipografía</label>
+        <select data-k="font"><option value="display">Didot</option><option value="body">Iowan</option><option value="ui">Futura</option></select></div>
+      <div><label class="f">Color de tapa</label><input type="color" data-k="coverBg"></div>
+    </div>
+    <label class="chk"><input type="checkbox" data-k="titlePage"> Portadilla interior con el título</label>
+    <label class="chk"><input type="checkbox" data-k="endpapers"> Guardas en blanco tras la tapa</label>
+  </section>
+
+  <section class="box">
+    <h2><b>5</b> Imprimir</h2>
+    <label class="f" style="margin-top:0">¿Dónde lo vas a imprimir?</label>
+    <div class="seg" data-seg="target">
+      <button data-v="home">Mi impresora</button>
+      <button data-v="press">Imprenta</button>
+    </div>
+    <div id="homeOpts">
+      <label class="f">Papel</label>
+      <select data-k="paper"><option value="a4">A4</option><option value="letter">Carta</option><option value="legal">Oficio / Legal</option><option value="a3">A3</option></select>
+      <label class="f">Margen mínimo de tu impresora (mm)</label>
+      <input type="number" data-k="minMargin" min="0" max="25" step="0.5">
+      <label class="chk" id="marksRow"><input type="checkbox" data-k="marks"> Marcas de corte para recortar</label>
+    </div>
+    <label class="f">Armado de hojas</label>
+    <select data-k="imposition" id="impSel">
+      <option value="single">1 página por hoja</option>
+      <option value="booklet">Cuadernillo: doblar y abrochar (2 por cara)</option>
+      <option value="stack">Cortar y apilar: 2 por cara</option>
+    </select>
+    <p class="note" id="impNote"></p>
+    <label class="f">Calidad del PDF</label>
+    <div class="seg" data-seg="dpi" style="margin-bottom:14px">
+      <button data-v="300">300 ppp · imprenta</button>
+      <button data-v="150">150 ppp · liviano</button>
+    </div>
+    <button class="btn" id="pdfBtn">Preparar libro</button>
+    <div id="ready" style="display:none;margin-top:16px">
+      <p class="note" id="readyInfo" style="margin:0 0 12px"></p>
+      <div class="row">
+        <a class="btn" id="saveBtn" style="text-align:center;text-decoration:none;font-size:12px;padding:12px 6px">Guardar PDF</a>
+        <button class="btn ghostbtn" id="printReady" style="font-size:12px;padding:12px 6px">Imprimir</button>
+      </div>
+      <div class="mini"><a id="openBtn">Abrir el PDF en otra pestaña</a></div>
+    </div>
+    <p class="note" id="pdfLink" style="display:none"></p>
+    <p class="note" id="printNote"></p>
+  </section>
+</aside>
+
+<main>
+  <div class="top" id="top"></div>
+  <div id="preview"></div>
+  <div id="sheetView" style="display:none"></div>
+</main>
+</div>
+<div id="print"></div>
+
+<script>
+const MM = 3.7795275591;
+const SIZES = {a5:[148,210],a4:[210,297],letter:[215.9,279.4],trade:[152.4,228.6],sq21:[210,210],sq20:[200,200],sq15:[150,150]};
+const PAPERS = {a4:[210,297],letter:[215.9,279.4],legal:[215.9,355.6],a3:[297,420]};
+const MARK_GAP = 1, MARK_LEN = 4;
+/* where each book side lands on the home printer paper: centered, scaled down only if needed */
+function paperLayout(wmm, hmm, b){
+  const [a,c] = PAPERS[s.paper];
+  const extra = s.marks ? Math.max(0, MARK_GAP + MARK_LEN - b) : 0;
+  const fit = (pw,ph) => Math.min(1, (pw-2*s.minMargin-2*extra)/wmm, (ph-2*s.minMargin-2*extra)/hmm);
+  const sp = fit(a,c), sl = fit(c,a);
+  const L = sl > sp + 1e-6 ? {w:c,h:a,k:sl} : {w:a,h:c,k:sp};
+  L.x = (L.w - wmm*L.k)/2; L.y = (L.h - hmm*L.k)/2;
+  return L;
+}
+const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
+  pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
+  title:'Cuaderno de imágenes',subtitle:'',author:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
+const stored = JSON.parse(localStorage.getItem('taller-libros')||'{}');
+let s = Object.assign({}, DEF, stored);
+if (!stored.imposition) s.imposition = stored.booklet ? 'booklet' : 'single';
+if (!['single','booklet','stack'].includes(s.imposition)) s.imposition = 'single';
+delete s.booklet;
+let images = [];
+const $ = q => document.querySelector(q);
+const save = () => localStorage.setItem('taller-libros', JSON.stringify(s));
+const fontVar = () => `var(--${s.font})`;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function geom(){
+  let [W,H] = SIZES[s.size];
+  if (W !== H && (s.orient === 'landscape') !== (W > H)) [W,H] = [H,W];
+  return {W,H};
+}
+function grid(layout,W,H){
+  return {full:[1,1],single:[1,1],duo:W>H?[2,1]:[1,2],quad:[2,2],six:W>H?[3,2]:[2,3]}[layout];
+}
+const isTwoUp = () => s.imposition === 'booklet' || s.imposition === 'stack';
+
+/* imposition:start */
+/* 0-based page indices for each physical sheet and side */
+function imposePages(N, mode){
+  const sheets = [];
+  if (mode === 'single'){
+    for (let i=0;i<N;i+=2) sheets.push({A:[i], B: i+1<N ? [i+1] : null});
+    return sheets;
+  }
+  if (N % 4) throw new Error('La imposición de 2 por cara necesita un múltiplo de 4 páginas.');
+  for (let i=0;i<N/4;i++){
+    if (mode === 'booklet') sheets.push({A:[N-1-2*i, 2*i], B:[2*i+1, N-2-2*i]});
+    else if (mode === 'stack') sheets.push({A:[4*i, 4*i+2], B:[4*i+3, 4*i+1]});
+  }
+  return sheets;
+}
+/* two pages side by side (2W x H) at 100% on the chosen paper, in either orientation */
+function twoUpFrame(W, H, paper){
+  const w = 2*W, h = H, [pw0, ph0] = paper;
+  if (w <= pw0 + 0.75 && h <= ph0 + 0.75) return {w, h, pw:pw0, ph:ph0};
+  if (w <= ph0 + 0.75 && h <= pw0 + 0.75) return {w, h, pw:ph0, ph:pw0};
+  return null;
+}
+/* imposition:end */
+function twoUpInfo(){
+  const {W,H} = geom();
+  const f = twoUpFrame(W, H, PAPERS[s.paper]);
+  return f ? Object.assign({fits:true, W, H}, f) : {fits:false, W, H};
+}
+function validateState(){
+  const before = s.imposition;
+  if (!['single','booklet','stack'].includes(s.imposition)) s.imposition = 'single';
+  if (s.target === 'home' && s.imposition !== 'single' && !twoUpInfo().fits) s.imposition = 'single';
+  if (before !== s.imposition) save();
+}
+
+/* ---------- page sequence ---------- */
+function buildPages(){
+  const {W,H} = geom();
+  const pages = [];
+  let pool = [...images], coverImg = null;
+  if (s.cover){
+    if (s.coverFromFirst && pool.length) coverImg = pool.shift();
+    pages.push({type:'cover', img:coverImg});
+    if (s.endpapers) pages.push({type:'blank'});
+  }
+  if (s.titlePage) pages.push({type:'title'});
+  const [c,r] = grid(s.layout,W,H), per = c*r;
+  for (let i=0;i<pool.length;i+=per) pages.push({type:'content', imgs:pool.slice(i,i+per)});
+  const tail = [];
+  if (s.cover){ if (s.endpapers) tail.push({type:'blank'}); tail.push({type:'back'}); }
+  if (isTwoUp() || s.pad4){
+    while ((pages.length + tail.length) % 4) pages.push({type:'blank'});
+  }
+  return pages.concat(tail);
+}
+
+/* geometry of the printed output: paper size for home, imposed/content size for press */
+function layoutInfo(pages){
+  const {W,H} = geom();
+  const two = isTwoUp(), home = s.target === 'home';
+  const b = two ? 0 : (home ? (s.marks ? s.bleed : 0) : s.bleed);
+  const contentW = two ? 2*W : W + 2*b, contentH = two ? H : H + 2*b;
+  let L = null;
+  if (home){
+    if (two){
+      const info = twoUpInfo();
+      if (!info.fits) return {invalid:true, W, H, two, home, b, contentW, contentH};
+      L = {w:info.pw, h:info.ph, k:1, x:(info.pw-contentW)/2, y:(info.ph-contentH)/2};
+    } else {
+      L = paperLayout(contentW, contentH, b);
+    }
+  }
+  const outW = home ? L.w : contentW, outH = home ? L.h : contentH;
+  const sheets = imposePages(pages.length, s.imposition);
+  return {invalid:false, W, H, two, home, b, contentW, contentH, L, outW, outH, sheets};
+}
+/* how one printed face sits on its paper/PDF page, shared by preview and wizard */
+function faceInfo(model){
+  if (model.two){
+    return {fw:model.outW, fh:model.outH, x:model.L?model.L.x:0, y:model.L?model.L.y:0, k:1, w:2*model.W, h:model.H};
+  }
+  if (model.home){
+    return {fw:model.L.w, fh:model.L.h, x:model.L.x, y:model.L.y, k:model.L.k, w:model.contentW, h:model.contentH};
+  }
+  return {fw:model.contentW, fh:model.contentH, x:0, y:0, k:1, w:model.contentW, h:model.contentH};
+}
+const paperName = k => ({a4:'A4',letter:'Carta',legal:'Oficio',a3:'A3'}[k] || k);
+const fmtMm = v => +(+v).toFixed(1);
+
+/* effective resolution of an image inside a slot */
+function dpi(im, wmm, hmm, fit){
+  const k = fit === 'cover' ? Math.max(wmm/im.w, hmm/im.h) : Math.min(wmm/im.w, hmm/im.h);
+  return Math.round(25.4 / k);
+}
+
+/* ---------- page renderer (all in mm) ---------- */
+function box(cls, x, y, w, h){
+  const d = document.createElement('div'); d.className = cls;
+  Object.assign(d.style,{left:x+'mm',top:y+'mm',width:w+'mm',height:h+'mm'});
+  return d;
+}
+function imgEl(im, fit){
+  const i = document.createElement('img'); i.src = im.src; i.style.objectFit = fit; i.decoding='async'; return i;
+}
+function renderPage(p, num, b, preview){
+  const {W,H} = geom(), m = s.margin, PW = W+2*b, PH = H+2*b;
+  const el = document.createElement('div'); el.className = 'page';
+  el.style.width = PW+'mm'; el.style.height = PH+'mm';
+  const dark = p.type==='cover'||p.type==='back';
+  el.style.background = dark ? s.coverBg : s.pageBg;
+  const lowres = [];
+
+  if (p.type==='cover'){
+    const light = isLight(s.coverBg);
+    if (p.img && s.coverStyle==='full'){
+      const sl = box('slot',0,0,PW,PH); sl.appendChild(imgEl(p.img,'cover')); el.appendChild(sl);
+      const shade = box('slot',0,PH*.45,PW,PH*.55);
+      shade.style.background='linear-gradient(transparent,rgba(0,0,0,.55))'; el.appendChild(shade);
+      lowres.push([sl, dpi(p.img,PW,PH,'cover')]);
+      el.appendChild(coverText(b+m, b+m, W-2*m, H-2*m, '#fff'));
+    } else if (p.img){
+      const ih = (H-2*m)*0.66;
+      const sl = box('slot',b+m,b+m,W-2*m,ih); sl.appendChild(imgEl(p.img,'cover')); el.appendChild(sl);
+      lowres.push([sl, dpi(p.img,W-2*m,ih,'cover')]);
+      el.appendChild(coverText(b+m, b+m+ih+m*.6, W-2*m, H-2*m-ih-m*.6, light?'#1c1915':'#fff', true));
+    } else {
+      el.appendChild(coverText(b+m, b+m, W-2*m, H-2*m, light?'#1c1915':'#fff'));
+    }
+  }
+  else if (p.type==='back'){
+    if (s.author){
+      const t = box('pnum',0,b+H-m-4,PW,5); t.style.fontSize='2.8mm'; t.style.letterSpacing='.25em';
+      t.style.textTransform='uppercase'; t.style.color = isLight(s.coverBg)?'#1c1915':'rgba(255,255,255,.75)';
+      t.style.fontFamily = fontVar(); t.textContent = s.author; el.appendChild(t);
+    }
+  }
+  else if (p.type==='title'){
+    const t = box('ctitle', b+m, b+m, W-2*m, H-2*m);
+    t.style.justifyContent='center'; t.style.alignItems='center'; t.style.textAlign='center'; t.style.color='#1c1915';
+    t.innerHTML = `<h1 style="font-family:${fontVar()};font-size:${W*.075}mm">${esc(s.title)}</h1>`+
+      (s.subtitle?`<h2 style="font-family:var(--body);font-size:${W*.032}mm;margin-top:${W*.025}mm">${esc(s.subtitle)}</h2>`:'')+
+      `<div style="width:${W*.08}mm;height:.4mm;background:#d2452b;margin:${W*.05}mm 0"></div>`+
+      (s.author?`<div class="au" style="font-family:${fontVar()};font-size:${W*.02}mm">${esc(s.author)}</div>`:'');
+    el.appendChild(t);
+  }
+  else if (p.type==='content'){
+    if (s.layout==='full'){
+      const im = p.imgs[0], sl = box('slot',0,0,PW,PH);
+      sl.appendChild(imgEl(im,'cover')); el.appendChild(sl);
+      lowres.push([sl, dpi(im,PW,PH,'cover')]);
+    } else {
+      const [cols,rows] = grid(s.layout,W,H), g = s.gap, capH = s.captions ? Math.max(5, W*.035) : 0;
+      const cw = W-2*m, ch = H-2*m;
+      const sw = (cw-g*(cols-1))/cols, sh = (ch-g*(rows-1))/rows;
+      p.imgs.forEach((im,i)=>{
+        const x = b+m+(i%cols)*(sw+g), y = b+m+Math.floor(i/cols)*(sh+g);
+        const sl = box('slot',x,y,sw,sh-capH); sl.appendChild(imgEl(im,s.fit)); el.appendChild(sl);
+        lowres.push([sl, dpi(im,sw,sh-capH,s.fit)]);
+        if (s.captions){
+          const cp = box('cap',x,y+sh-capH+capH*.25,sw,capH*.75);
+          cp.style.fontSize = Math.min(3.4, W*.02)+'mm'; cp.textContent = im.caption;
+          if (preview){
+            cp.contentEditable = 'true'; cp.spellcheck = false;
+            cp.oninput = () => { im.caption = cp.textContent; invalidate(); };
+          }
+          el.appendChild(cp);
+        }
+      });
+    }
+  }
+
+  if (s.pageNumbers && p.type==='content'){
+    const fs = Math.min(3.2, W*.02), pos = Math.max(m/2 - fs/2, 2.5);
+    const n = box('pnum',0,b+H-pos-fs,PW,fs*1.3); n.style.fontSize=fs+'mm';
+    n.style.color = s.layout==='full' ? '#fff' : (isLight(s.pageBg)?'#1c1915':'#fff');
+    if (s.layout==='full') n.style.textShadow='0 0 1mm rgba(0,0,0,.6)';
+    n.textContent = num; el.appendChild(n);
+  }
+  if (preview){
+    lowres.forEach(([sl,d])=>{ if (d<150){ const w=document.createElement('div'); w.className='lowres'; w.textContent=`⚠ ${d} ppp`; sl.appendChild(w);} });
+    if (s.guides){
+      if (b>0) el.appendChild(box('g-trim',b,b,W,H));
+      if (p.type!=='blank' && p.type!=='back') el.appendChild(box('g-margin',b+m,b+m,W-2*m,H-2*m));
+    }
+  }
+  el._low = lowres.filter(x=>x[1]<150).length;
+  return el;
+}
+function coverText(x,y,w,h,color,top){
+  const {W} = geom();
+  const t = box('ctitle',x,y,w,h); t.style.color = color;
+  if (top) t.style.justifyContent='flex-start';
+  t.innerHTML = `<h1 style="font-family:${fontVar()};font-size:${W*.1}mm">${esc(s.title)}</h1>`+
+    (s.subtitle?`<h2 style="font-family:var(--body);font-size:${W*.038}mm;margin-top:${W*.02}mm">${esc(s.subtitle)}</h2>`:'')+
+    (s.author?`<div class="au" style="font-family:${fontVar()};font-size:${W*.022}mm;margin-top:${W*.04}mm">${esc(s.author)}</div>`:'');
+  return t;
+}
+function isLight(hex){
+  const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, bl=n&255;
+  return (r*299+g*587+bl*114)/1000 > 150;
+}
+
+/* ---------- views ---------- */
+let viewMode = 'pages';
+function renderEmpty(el){
+  el.innerHTML = `<div class="empty"><div class="stack"><i></i><i></i><i></i></div>
+    <h3>Tu libro empieza <em>con una imagen</em></h3>
+    <p>Arrastrá fotos, ilustraciones o escaneos a la izquierda. Las vas a ver acomodadas en páginas reales, con sangrado, márgenes y tapa, listas para mandar a imprimir.</p>
+    <button class="btn" onclick="$('#file').click()">Elegir imágenes</button>
+    <button class="btn ghostbtn" onclick="samples()">Probar con ejemplos</button></div>`;
+}
+function renderPages(pages, lowRef){
+  const pv = $('#preview');
+  const b = isTwoUp() ? 0 : s.bleed, {H} = geom();
+  const z = (420*s.zoom)/((H+2*b)*MM);
+  const wrap = document.createElement('div'); wrap.className='spreads';
+  const spreads = [[null,0]];
+  for (let i=1;i<pages.length;i+=2) spreads.push([i, i+1<pages.length?i+1:null]);
+  spreads.forEach((sp,k)=>{
+    const d = document.createElement('div'); d.className='spread'; d.style.animationDelay = Math.min(k*40,600)+'ms';
+    const pp = document.createElement('div'); pp.className='pp'; pp.style.zoom = z;
+    sp.forEach(i=>{
+      if (i===null){ const g = renderPage({type:'blank'},0,b,false); g.classList.add('ghost'); pp.appendChild(g); return; }
+      const el = renderPage(pages[i], i+1, b, true); lowRef.n += el._low; pp.appendChild(el);
+    });
+    const lab = document.createElement('div'); lab.className='lab';
+    lab.textContent = sp.filter(i=>i!==null).map(i=>label(pages[i],i)).join('  ·  ');
+    d.append(pp,lab); wrap.appendChild(d);
+  });
+  pv.innerHTML=''; pv.appendChild(wrap);
+}
+function label(p,i){ return ({cover:'TAPA',back:'CONTRATAPA',title:`${i+1} PORTADILLA`,blank:`${i+1} BLANCO`}[p.type]) || String(i+1); }
+function renderMain(){
+  validateState();
+  const pages = buildPages();
+  const lowRef = {n:0};
+  if (!images.length){
+    const pv = $('#preview'), sv = $('#sheetView');
+    if (viewMode === 'sheets'){ renderEmpty(sv); sv.style.display='block'; pv.style.display='none'; }
+    else { renderEmpty(pv); pv.style.display='block'; sv.style.display='none'; }
+    renderStats([],0); return;
+  }
+  if (viewMode === 'sheets'){
+    renderSheetView(pages, lowRef);
+    $('#preview').style.display='none';
+    $('#sheetView').style.display='block';
+  } else {
+    renderPages(pages, lowRef);
+    $('#preview').style.display='block';
+    $('#sheetView').style.display='none';
+  }
+  renderStats(pages, lowRef.n);
+}
+
+function pgList(arr){ return arr.map(i=>'pág. '+(i+1)).join(' · '); }
+function pairPages(arr){ return arr.map(i=>i+1).join(' | '); }
+function faceName(f){
+  if (s.imposition==='booklet') return f==='A' ? 'exterior (afuera)' : 'interior (adentro)';
+  if (s.imposition==='stack') return f==='A' ? 'frentes' : 'dorsos (espejados)';
+  return f==='A' ? 'frente' : 'dorso';
+}
+function sheetRole(i, S){
+  if (S === 1 && s.imposition === 'booklet') return 'única hoja: afuera y centro';
+  if (s.imposition==='booklet') return i===0 ? 'va afuera de todo' : (i===S-1 ? `va en el centro (dentro de la hoja ${i})` : `va dentro de la hoja ${i}`);
+  if (s.imposition==='stack') return i===0 ? 'va arriba de todo el mazo' : `va debajo de la hoja ${i}`;
+  return 'una página por hoja';
+}
+function renderFace(pages, arr, model, lowRef, labelTxt){
+  const f = faceInfo(model);
+  const boxEl = document.createElement('div'); boxEl.className = 'facebox';
+  const lab = document.createElement('div'); lab.className = 'facelabel'; lab.textContent = labelTxt;
+  const face = document.createElement('div'); face.className='face';
+  face.style.width = f.fw+'mm'; face.style.height = f.fh+'mm';
+  face.style.zoom = (420*s.zoom)/(f.fw*MM);
+  const frame = document.createElement('div'); frame.className='imposed';
+  frame.style.left = f.x+'mm'; frame.style.top = f.y+'mm';
+  frame.style.width = f.w+'mm'; frame.style.height = f.h+'mm';
+  if (f.k !== 1) frame.style.transform = `scale(${f.k})`;
+  arr.forEach((pi,j)=>{
+    const p = renderPage(pages[pi], pi+1, model.b, false);
+    p.style.position='absolute';
+    p.style.left = (model.two ? j*model.W : 0)+'mm'; p.style.top='0mm';
+    frame.appendChild(p);
+    lowRef.n += p._low || 0;
+    const badge = document.createElement('div'); badge.className='pbadge';
+    badge.textContent = 'pág. ' + (pi+1);
+    badge.style.left = ((model.two ? j*model.W : 0) + 1.2)+'mm'; badge.style.top='1.2mm';
+    frame.appendChild(badge);
+  });
+  if (model.two){
+    const line = document.createElement('div'); line.className='foldline';
+    line.style.left = model.W+'mm';
+    frame.appendChild(line);
+  }
+  face.appendChild(frame);
+  boxEl.append(lab, face);
+  return boxEl;
+}
+function renderSheetView(pages, lowRef){
+  const root = $('#sheetView'); root.innerHTML='';
+  const model = layoutInfo(pages);
+  const wrap = document.createElement('div'); wrap.className='sheetview-wrap';
+  const head = document.createElement('p'); head.className='sheetview-head';
+  if (s.target==='press' && !model.two){
+    head.innerHTML = `Vista de las <b>${pages.length} páginas</b> que van a la imprenta, de ${fmtMm(model.outW)} × ${fmtMm(model.outH)} mm${s.bleed?' con sangrado':''}.`;
+    wrap.appendChild(head);
+    const cards = document.createElement('div'); cards.className='sheets-wrap';
+    pages.forEach((p,i)=>{
+      const card = document.createElement('div'); card.className='sheetcard';
+      const hd = document.createElement('div'); hd.className='sheethead';
+      hd.innerHTML = `<b>Página ${i+1} de ${pages.length}</b><span>${fmtMm(model.outW)} × ${fmtMm(model.outH)} mm</span>`;
+      const faces = document.createElement('div'); faces.className='faces';
+      faces.appendChild(renderFace(pages, [i], model, lowRef, `Página ${i+1}`));
+      card.append(hd, faces); cards.appendChild(card);
+    });
+    wrap.appendChild(cards);
+    root.appendChild(wrap); return;
+  }
+  const sheets = model.sheets, S = sheets.length;
+  head.innerHTML = `<b>${pages.length} páginas</b> de ${fmtMm(model.W)}×${fmtMm(model.H)} mm en <b>${S} hojas ${model.home?paperName(s.paper):''}</b> a doble faz (${model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0)} caras). ${s.imposition==='booklet'?'Cuadernillo: se pliega al medio y se anida.':s.imposition==='stack'?'Cortar y apilar: se corta al medio y se apila en orden.':'Una página por hoja.'}${model.two?' El total se completa a múltiplo de 4: las páginas en blanco ocupan su lugar.':''}`;
+  wrap.appendChild(head);
+  const cards = document.createElement('div'); cards.className='sheets-wrap';
+  sheets.forEach((sh,i)=>{
+    const card = document.createElement('div'); card.className='sheetcard';
+    const hd = document.createElement('div'); hd.className='sheethead';
+    hd.innerHTML = `<b>Hoja ${i+1} de ${S}</b><span>${sheetRole(i,S)}</span>`;
+    const faces = document.createElement('div'); faces.className='faces';
+    faces.appendChild(renderFace(pages, sh.A, model, lowRef, `Cara A · ${faceName('A')} · ${pgList(sh.A)}`));
+    if (sh.B) faces.appendChild(renderFace(pages, sh.B, model, lowRef, `Cara B · ${faceName('B')} · ${pgList(sh.B)}`));
+    else { const m = document.createElement('div'); m.className='missingface'; m.textContent='Sin dorso (última hoja)'; faces.appendChild(m); }
+    card.append(hd, faces); cards.appendChild(card);
+  });
+  wrap.appendChild(cards);
+  const legend = document.createElement('p'); legend.className='sheetview-head'; legend.style.marginTop='16px';
+  legend.innerHTML = `Las etiquetas rojas <b>pág. N</b> son solo de esta vista previa y no se imprimen. ${model.two?`La línea punteada del centro es el ${s.imposition==='booklet'?'pliegue':'corte'}.`:''}`;
+  wrap.appendChild(legend);
+  wrap.appendChild(renderGuide(pages, model));
+  root.appendChild(wrap);
+}
+
+function guideWarnings(model){
+  if (!(model.home && model.two)) return '';
+  const bleeds = s.layout==='full' || (s.cover && s.coverStyle==='full');
+  if (!bleeds && s.margin >= s.minMargin) return '';
+  return `<p class="note warn">Ojo: tu impresora no imprime los primeros <b>${s.minMargin} mm</b> del borde de la hoja. `+
+    (bleeds ? `Las páginas «a sangre» (fotos que llegan al borde) van a perder ese margen exterior. ` : '')+
+    (s.margin < s.minMargin ? `Los márgenes de página (${s.margin} mm) son menores que ese mínimo. ` : '')+
+    `Para que no se corte nada, usá márgenes de al menos ${s.minMargin} mm o dejá las fotos con marco.</p>`;
+}
+function flipDiagramHtml(sh, f){
+  const aspect = `${f.fw} / ${f.fh}`;
+  const row = arr => arr && arr.length ? arr.map(pi=>`<i>${pi+1}</i>`).join('') : '<i style="font-size:11px;color:#7a7166">sin dorso</i>';
+  return `<div class="flipdiagram">
+    <div class="fstep"><div class="fslab">Cara A</div>
+      <div class="minisheet" style="aspect-ratio:${aspect}"><div class="msarrow">▲ borde de arriba</div><div class="msrow">${row(sh.A)}</div></div></div>
+    <div class="fliparrow"><div class="fcirc">↻</div><small>girá de izquierda<br>a derecha</small></div>
+    <div class="fstep"><div class="fslab">Cara B</div>
+      <div class="minisheet back" style="aspect-ratio:${aspect}"><div class="msarrow">▲ mismo borde arriba</div><div class="msrow">${row(sh.B)}</div></div></div>
+  </div>`;
+}
+function renderGuide(pages, model){
+  const guide = document.createElement('div'); guide.className='guide';
+  const S = model.sheets.length, home = model.home, two = model.two;
+  const horiz = model.outW >= model.outH, flip = horiz ? 'borde corto' : 'borde largo';
+  let settings;
+  if (home){
+    const items = [
+      `Papel <b>${paperName(s.paper)}</b>, orientación <b>${horiz?'horizontal (apaisada)':'vertical'}</b>.`,
+      `Escala <b>100 % / Tamaño real</b> (no «Ajustar a la página»).`,
+      `Márgenes del diálogo: <b>Ninguno</b>.`,
+      `Doble faz automático: giro por <b>${flip}</b>${two?' (así las dos caras quedan derechas)':''}.`,
+      `Doble faz manual: seguí el paso a paso de abajo, hoja por hoja. Cada botón imprime una sola cara.`];
+    settings = `<ul class="checks">${items.map(t=>`<li>${t}</li>`).join('')}</ul>${guideWarnings(model)}`;
+  } else {
+    settings = `<ul class="checks"><li>El PDF ya trae <b>${S} hojas</b> (${model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0)} caras) impuestas como <b>${s.imposition==='booklet'?'cuadernillo para doblar y abrochar':'cortar y apilar'}</b>.</li><li>Escala <b>100 % / Tamaño real</b>; la orientación ya viene en el PDF.</li><li>Pedí doble faz con giro por <b>${flip}</b>.</li></ul>`;
+  }
+  let html = `<section class="gcard"><h2><b>1</b> ${home?'Ajustes de impresión':'Impresión en imprenta'}</h2>${settings}</section>`;
+  let step = 2;
+  if (home) html += `<section class="gcard"><h2><b>${step++}</b> Imprimir hoja por hoja (doble faz manual)</h2><div id="wizardBody"></div></section>`;
+  const asm = assemblyHtml(model);
+  html += `<section class="gcard"><h2><b>${step++}</b> Armado: ${s.imposition==='booklet'?'cuadernillo':s.imposition==='stack'?'cortar y apilar':'páginas recortadas'}</h2>${asm.html}${asm.table}${asm.note||''}</section>`;
+  guide.innerHTML = html;
+  if (home) renderWizardInto(guide.querySelector('#wizardBody'), pages, model);
+  return guide;
+}
+function assemblyHtml(model){
+  const sheets = model.sheets, S = sheets.length;
+  if (s.imposition==='booklet'){
+    const html = `<ol class="steps">
+      <li>Plegá cada hoja por la mitad, por la línea central, con las páginas impresas hacia afuera. La página 1 es la tapa y la última es la contratapa.</li>
+      <li>Anidá las hojas en orden: <b>Hoja 1 afuera de todo</b>, Hoja 2 dentro de la Hoja 1, Hoja 3 dentro de la 2, … y la última en el centro.</li>
+      <li>Abrí el cuadernillo por el centro y abrochá con dos grampas sobre el pliegue (lomo), una cerca de arriba y otra de abajo.</li>
+      <li>Comprobá el orden de lectura: 1, 2, 3, … hasta la última página.</li>
+    </ol>`;
+    const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>${pairPages(sh.A)}</td><td>${pairPages(sh.B)}</td><td>${i===0?(S===1?'Afuera y centro':'Afuera de todo'):(i===S-1?`Dentro de la hoja ${i} (centro)`:`Dentro de la hoja ${i}`)}</td></tr>`).join('');
+    const table = `<div class="tablewrap"><table><thead><tr><th>Hoja</th><th>Cara A (izq · der)</th><th>Cara B (izq · der)</th><th>Al anidar</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return {html, table, note:`<p class="note">Los números son el orden del libro (1 = tapa si la incluiste). Las caras se imprimen tal cual se ven acá: por eso la Cara B muestra las páginas en otro orden (es lo que va en el dorso).</p>`};
+  }
+  if (s.imposition==='stack'){
+    const size = `${fmtMm(model.W)}×${fmtMm(model.H)} mm`;
+    const html = `<ol class="steps">
+      <li>Cortá cada hoja por la mitad, por la línea central: te quedan 2 hojas de ${size} por cada hoja impresa.</li>
+      <li>Cada mitad es una hoja con dos páginas: en la <b>Hoja 1</b>, la mitad izquierda tiene las páginas 1 (frente) y 2 (dorso), y la derecha tiene 3 y 4. La Hoja 2 sigue con 5-6 y 7-8, y así.</li>
+      <li>Apilá de arriba hacia abajo: primero las dos mitades de la Hoja 1 (la mitad izquierda arriba de la derecha), después las de la Hoja 2, y así hasta la última.</li>
+      <li>Uní el borde izquierdo del mazo con anillos, broche, costura o encolado.</li>
+      <li>Comprobá el orden de lectura: 1, 2, 3, …</li>
+    </ol>`;
+    const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>${pairPages(sh.A)}</td><td>${pairPages(sh.B)}</td><td>págs. ${4*i+1}-${4*i+2} arriba de ${4*i+3}-${4*i+4}</td></tr>`).join('');
+    const table = `<div class="tablewrap"><table><thead><tr><th>Hoja</th><th>Cara A (izq · der)</th><th>Cara B (espejada)</th><th>Hojas resultantes (arriba → abajo)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return {html, table, note:`<p class="note">La Cara B se imprime espejada: al dar vuelta la hoja, cada página cae en el dorso de su mitad. Los números son el orden del libro (1 = tapa si la incluiste).</p>`};
+  }
+  const html = `<ol class="steps">
+    <li>Imprimí a doble faz: cada hoja lleva una página por cara (1 y 2, 3 y 4, …).</li>
+    <li>Recortá cada página por las marcas de corte (si no usás marcas, cortá por el borde de la página).</li>
+    <li>Apilá en orden: la hoja con las páginas 1-2 arriba, la de 3-4 abajo, etc. Uní el borde izquierdo.</li>
+  </ol>`;
+  const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>pág. ${sh.A[0]+1}</td><td>${sh.B?`pág. ${sh.B[0]+1}`:'—'}</td></tr>`).join('');
+  const table = `<div class="tablewrap"><table><thead><tr><th>Hoja</th><th>Cara A</th><th>Cara B</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return {html, table, note:`<p class="note">Los números son el orden del libro (1 = tapa si la incluiste).</p>`};
+}
+function renderWizardInto(root, pages, model){
+  if (!root) return;
+  const sheets = model.sheets, S = sheets.length;
+  wizSheet = Math.max(0, Math.min(wizSheet, S-1));
+  const sh = sheets[wizSheet];
+  const prog = wizProgress.get(wizSheet) || {a:false, b:false};
+  const map = prepared ? (preparedMap[wizSheet] || {}) : {};
+  const f = faceInfo(model);
+  const pair = arr => arr ? arr.map(pi=>'pág. '+(pi+1)).join('  |  ') : '';
+  const hasB = !!sh.B;
+  const done = prog.a && (!hasB || prog.b);
+  const role = sheetRole(wizSheet, S);
+  const nextTxt = wizSheet < S-1
+    ? (done ? `<b>✓ Hoja ${wizSheet+1} lista.</b> Pasá a la Hoja ${wizSheet+2}.` : `Cuando termines la Cara B, pasá a la Hoja ${wizSheet+2}.`)
+    : (done ? `<b>✓ Última hoja lista.</b> Ahora armá el libro con los pasos de abajo.` : 'Cuando termines la Cara B, ya tenés todas las hojas impresas.');
+  root.innerHTML = `
+    <div class="wiznav">
+      <button class="miniBtn" id="wizPrev" ${wizSheet===0?'disabled':''}>← Anterior</button>
+      <b>Hoja ${wizSheet+1} de ${S}</b>
+      <button class="miniBtn" id="wizNext" ${wizSheet===S-1?'disabled':''}>Siguiente →</button>
+    </div>
+    <p class="wizrole">${role}. ${s.imposition==='stack'?'Cada hoja se corta al medio después de imprimir.':s.imposition==='booklet'?'Cada hoja se pliega al medio después de imprimir.':''}</p>
+    <div class="wizstep ${prog.a?'done':''}">
+      <div><span class="wiztag">Cara A</span> <b>${pair(sh.A)}</b> <span class="wizsub">${faceName('A')}</span></div>
+      <button class="pbtn" id="wizPrintA" ${(!prepared || map.A==null)?'disabled':''}>${prog.a?'✓ Impresa · Imprimir de nuevo':'Imprimir Cara A'}</button>
+    </div>
+    ${flipDiagramHtml(sh, f)}
+    <ol class="flipsteps">
+      <li>Sacá la hoja de la impresora.</li>
+      <li>Con la Cara A mirándote derecha, <b>girala de izquierda a derecha</b> (como una página de libro), sin cambiar cuál borde queda arriba. No la gires de arriba hacia abajo.</li>
+      <li>Volvé a cargarla en la bandeja con ese mismo borde de arriba del mismo lado que la primera vez, y con la Cara B mirando hacia donde la impresora imprime (la Cara A miraba hacia ahí cuando se imprimió).</li>
+      <li>Imprimí la Cara B.</li>
+    </ol>
+    ${!prepared?`<p class="note warn">Primero tocá <b>Preparar libro</b> en la barra de la izquierda para habilitar los botones de impresión.</p>`:''}
+    <div class="wizstep ${prog.b?'done':''}">
+      <div><span class="wiztag">Cara B</span> ${hasB?`<b>${pair(sh.B)}</b> <span class="wizsub">${faceName('B')}</span>`:'<span class="wizsub">Esta hoja no lleva dorso.</span>'}</div>
+      <button class="pbtn" id="wizPrintB" ${(!prepared || map.B==null)?'disabled':''}>${prog.b?'✓ Impresa · Imprimir de nuevo':'Imprimir Cara B'}</button>
+    </div>
+    <p class="wiznote">${nextTxt}</p>
+    <p class="note">Control: al terminar, mirá las dos caras con el mismo borde arriba. Las páginas de la Cara B tienen que leerse derechas; si salen invertidas 180°, volvé a imprimir la Cara B girando la hoja 180° en la bandeja.</p>`;
+  const setProg = (key, val) => { const p = wizProgress.get(wizSheet) || {a:false,b:false}; p[key]=val; wizProgress.set(wizSheet,p); };
+  root.querySelector('#wizPrev').onclick = () => { wizSheet--; renderWizardInto(root, pages, model); };
+  root.querySelector('#wizNext').onclick = () => { wizSheet++; renderWizardInto(root, pages, model); };
+  root.querySelector('#wizPrintA').onclick = async () => {
+    if (!prepared || map.A==null) return;
+    await printOut([preparedOut[map.A]]);
+    setProg('a', true); renderWizardInto(root, pages, model);
+  };
+  root.querySelector('#wizPrintB').onclick = async () => {
+    if (!prepared || map.B==null) return;
+    await printOut([preparedOut[map.B]]);
+    setProg('b', true); renderWizardInto(root, pages, model);
+  };
+}
+
+function renderStats(pages, low){
+  const {W,H} = geom(), n = pages.length;
+  const sheetsCount = isTwoUp() ? Math.ceil(n/4) : Math.ceil(n/2);
+  const paper = s.target==='home' ? ` ${paperName(s.paper)}` : '';
+  const duplex = isTwoUp() || n % 2 === 0;
+  $('#top').innerHTML = `
+    <div class="stat"><b>${images.length}</b><span>imágenes</span></div>
+    <div class="stat"><b>${n}</b><span>páginas</span></div>
+    <div class="stat"><b>${sheetsCount}</b><span>hojas${paper}${duplex?' doble faz':' (última de un lado)'}</span></div>
+    <div class="stat"><b>${fmtMm(W)}×${fmtMm(H)}</b><span>mm al corte</span></div>
+    <div class="stat ${low?'alert':''}"><b>${low}</b><span>baja resolución</span></div>
+    <div class="sp"></div>
+    <div class="tabs">
+      <button data-view="pages" class="${viewMode==='pages'?'on':''}">Páginas</button>
+      <button data-view="sheets" class="${viewMode==='sheets'?'on':''}">Hojas para imprimir</button>
+    </div>
+    <label class="zoom">Zoom <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
+  $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); renderMain(); };
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { viewMode = b.dataset.view; renderMain(); });
+  $('#homeOpts').style.display = s.target==='home' ? 'block' : 'none';
+  const marksRow = $('#marksRow'); if (marksRow) marksRow.style.display = isTwoUp() ? 'none' : 'flex';
+  const pad4Row = $('#pad4Row'); if (pad4Row) pad4Row.style.display = isTwoUp() ? 'none' : 'flex';
+  const sel = $('#impSel');
+  if (sel){
+    sel.value = s.imposition;
+    const home = s.target==='home', info = twoUpInfo();
+    const can2 = !home || info.fits;
+    [...sel.options].forEach(o => { if (o.value !== 'single') o.disabled = !can2; });
+    let txt = s.imposition==='booklet' ? 'Dos páginas por cara: se pliega al medio y se anida.'
+      : s.imposition==='stack' ? 'Dos páginas por cara: se corta al medio y se apila en orden.'
+      : 'Una página por hoja, centrada en el papel.';
+    if (home && !info.fits) txt += ` Con ${fmtMm(W)}×${fmtMm(H)} mm en ${paperName(s.paper)} no entran dos páginas lado a lado: hace falta A4 o un papel más grande.`;
+    else if (home && isTwoUp()) txt += ` Entra a tamaño real en ${paperName(s.paper)} ${info.pw>=info.ph?'horizontal':'vertical'} (${fmtMm(info.w)}×${fmtMm(info.h)} mm).`;
+    else if (!home && isTwoUp()) txt += ` El PDF sale de ${fmtMm(2*W)}×${fmtMm(H)} mm por cara.`;
+    if (isTwoUp()) txt += ` Sin sangrado ni marcas: la línea central es el ${s.imposition==='booklet'?'pliegue':'corte'}.`;
+    $('#impNote').innerHTML = txt;
+  }
+  const note = $('#printNote');
+  if (!pages.length){ note.innerHTML = ''; return; }
+  const model = layoutInfo(pages);
+  if (model.invalid){ note.innerHTML = 'Con este tamaño de página y papel no se puede armar de a dos por cara.'; return; }
+  const pname = paperName(s.paper), horiz = model.outW >= model.outH;
+  const flip = horiz ? 'borde corto' : 'borde largo';
+  if (s.target === 'home'){
+    if (model.two){
+      note.innerHTML = `Cada hoja <b>${pname} ${horiz?'apaisada':'vertical'}</b> lleva <b>2 páginas de ${fmtMm(W)}×${fmtMm(H)} mm por cara</b> a <b>tamaño real</b>. `+
+        `En el diálogo: papel <b>${pname}</b>, escala <b>100 % / Tamaño real</b>, márgenes <b>Ninguno</b>; doble faz automático con <b>giro por ${flip}</b>. `+
+        `Para hacerlo hoja por hoja, seguí la guía en <b>Hojas para imprimir</b>.`;
+    } else {
+      const pct = Math.round(model.L.k*100);
+      note.innerHTML = `Cada página va <b>centrada en una hoja ${pname} ${horiz?'apaisada':'vertical'}</b>, `+
+        (pct >= 100 ? `a <b>tamaño real</b>` : `reducida al <b>${pct} %</b> para respetar el margen de ${s.minMargin} mm de tu impresora`)+`. `+
+        `En el diálogo: papel <b>${pname}</b>, escala <b>100 % / Tamaño real</b>, márgenes <b>Ninguno</b>; doble faz automático con <b>giro por ${flip}</b>.`+
+        `${s.marks?' Las marcas indican por dónde cortar.':''} La guía hoja por hoja está en <b>Hojas para imprimir</b>.`;
+    }
+    return;
+  }
+  if (model.two){
+    note.innerHTML = `El PDF trae <b>${model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0)} caras de ${fmtMm(model.outW)}×${fmtMm(model.outH)} mm</b> ya impuestas (${s.imposition==='booklet'?'cuadernillo para doblar y abrochar':'cortar y apilar'}), sin sangrado. Enviá ese archivo a la imprenta y pedí doble faz con giro por <b>${flip}</b>. La guía de armado está en <b>Hojas para imprimir</b>.`;
+  } else {
+    const sz = `${fmtMm(W+2*s.bleed)} × ${fmtMm(H+2*s.bleed)} mm`;
+    note.innerHTML = `Cada página mide <b>${sz}</b>${s.bleed?`, con ${s.bleed} mm de sangrado y la caja de corte marcada en el PDF`:''}. Ese archivo es el que se manda a la imprenta.`;
+  }
+}
+
+/* ---------- thumbnails ---------- */
+let dragId = null;
+function renderThumbs(){
+  const t = $('#thumbs'); t.innerHTML='';
+  const {W,H} = geom(), [c,r] = grid(s.layout,W,H);
+  images.forEach((im,i)=>{
+    const d = document.createElement('div'); d.className='th'; d.draggable = true; d.title = im.name;
+    d.innerHTML = `<img src="${im.src}"><span class="n">${i+1}</span><button class="x" title="Quitar">×</button>`+
+      (s.cover && s.coverFromFirst && i===0 ? '<div class="tag">Tapa</div>' : '');
+    const sw = (W-2*s.margin)/c, sh = (H-2*s.margin)/r;
+    if (dpi(im,sw,sh,s.fit)<150) d.insertAdjacentHTML('beforeend','<i class="warn" title="Resolución baja para imprimir"></i>');
+    d.querySelector('.x').onclick = e => { e.stopPropagation(); images.splice(i,1); refresh(); };
+    d.ondragstart = e => { dragId = im.id; e.dataTransfer.effectAllowed='move'; };
+    d.ondragover = e => { if (!dragId) return; e.preventDefault(); const after = e.offsetX > d.offsetWidth/2;
+      d.classList.toggle('drag-r',after); d.classList.toggle('drag-l',!after); };
+    d.ondragleave = () => d.classList.remove('drag-l','drag-r');
+    d.ondrop = e => { e.preventDefault(); e.stopPropagation(); if (!dragId) return;
+      const after = e.offsetX > d.offsetWidth/2, from = images.findIndex(x=>x.id===dragId);
+      const [mv] = images.splice(from,1); let to = images.findIndex(x=>x.id===im.id); if (after) to++;
+      images.splice(to,0,mv); dragId=null; refresh(); };
+    d.ondragend = () => dragId = null;
+    t.appendChild(d);
+  });
+}
+function refresh(){ validateState(); invalidate(); renderThumbs(); renderMain(); }
+
+/* ---------- loading images ---------- */
+let uid = 0;
+function loadImg(src,name){
+  return new Promise(res=>{ const i = new Image(); i.onload = () => res({id:++uid,src,name,el:i,w:i.naturalWidth,h:i.naturalHeight,
+    caption:name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')}); i.onerror = () => res(null); i.src = src; });
+}
+async function addFiles(files){
+  const list = [...files].filter(f=>f.type.startsWith('image/'));
+  const loaded = await Promise.all(list.map(f=>loadImg(URL.createObjectURL(f), f.name)));
+  images.push(...loaded.filter(Boolean)); refresh();
+}
+async function samples(){
+  const pal = [['#d2452b','#f2ece0','#1c1915'],['#2c4a7a','#e9c46a','#f2ece0'],['#264653','#e76f51','#f4a261'],['#1c1915','#c9b79c','#d2452b'],
+    ['#6d597a','#eaac8b','#f2ece0'],['#2a9d8f','#f2ece0','#1c1915'],['#bc4749','#f2e8cf','#386641'],['#003049','#fcbf49','#d62828'],['#f2ece0','#2c4a7a','#d2452b']];
+  const out = [];
+  for (let k=0;k<pal.length;k++){
+    const land = k%3===1, cv = document.createElement('canvas'); cv.width = land?2700:2100; cv.height = land?1800:2800;
+    const x = cv.getContext('2d'), [a,bb,c] = pal[k], w=cv.width, h=cv.height;
+    x.fillStyle=bb; x.fillRect(0,0,w,h);
+    x.fillStyle=a; x.beginPath(); x.arc(w*(.3+.4*((k*37)%10)/10), h*.42, Math.min(w,h)*.32, 0, 7); x.fill();
+    x.fillStyle=c; x.fillRect(0,h*.72,w,h*.28);
+    x.globalAlpha=.85; x.fillStyle=a; for (let j=0;j<7;j++) x.fillRect(w*.08+j*w*.12, h*.72-h*.04*(j%3+1), w*.06, h*.04*(j%3+1));
+    x.globalAlpha=1; x.fillStyle=c; x.font=`italic ${h*.05}px Didot, Georgia`; x.fillText(`Lámina ${k+1}`, w*.07, h*.1);
+    const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
+    out.push(await loadImg(URL.createObjectURL(blob), `Lámina ${k+1}.jpg`));
+  }
+  images.push(...out); refresh();
+}
+
+/* ---------- print (uses the same rendered page images as the PDF) ---------- */
+function buildPrint(out){
+  const root = $('#print'); root.innerHTML='';
+  out.forEach(p=>{
+    const sh = document.createElement('div'); sh.className='sheet';
+    sh.style.width = p.wmm+'mm'; sh.style.height = p.hmm+'mm';
+    const im = document.createElement('img'); im.src = p.dataUrl;
+    im.style.cssText = 'width:100%;height:100%;display:block';
+    sh.appendChild(im); root.appendChild(sh);
+  });
+  $('#page-rule').textContent = `@page { size: ${+out[0].wmm.toFixed(2)}mm ${+out[0].hmm.toFixed(2)}mm; margin: 0 }`;
+}
+async function printOut(list){
+  if (!list || !list.length) return;
+  buildPrint(list);
+  await Promise.all([...document.querySelectorAll('#print img')].map(i=>i.decode().catch(()=>{})));
+  window.print();
+}
+$('#printReady').onclick = () => { if (prepared) printOut(preparedOut); };
+
+/* ---------- PDF directo (canvas → JPEG → PDF) ---------- */
+const FONTS = {display:'Didot, "Bodoni 72", "Bodoni MT", Georgia, serif',
+  body:'"Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif',
+  ui:'"Avenir Next", Futura, "Gill Sans", "Helvetica Neue", sans-serif'};
+
+function cDrawImg(ctx, im, x, y, w, h, fit){
+  const k = fit==='cover' ? Math.max(w/im.w, h/im.h) : Math.min(w/im.w, h/im.h);
+  const dw = im.w*k, dh = im.h*k;
+  ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  ctx.drawImage(im.el, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+  ctx.restore();
+}
+function wrapLines(ctx, text, maxW){
+  const words = String(text).split(/\s+/).filter(Boolean), lines = [];
+  let cur = '';
+  words.forEach(w=>{ const t = cur ? cur+' '+w : w;
+    if (ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; });
+  if (cur) lines.push(cur);
+  return lines;
+}
+/* blocks: [{text, font, size, lh, gap, rule}] laid out in a box, aligned bottom/top/center */
+function cTextBlock(ctx, blocks, x, y, w, h, color, valign, halign){
+  const laid = blocks.filter(b=>b.rule || b.text).map(b=>{
+    if (b.rule) return {...b, lines:[], hgt:b.size};
+    ctx.font = b.font; return {...b, lines:wrapLines(ctx,b.text,w), hgt:0};
+  });
+  laid.forEach(b=>{ if (!b.rule) b.hgt = b.lines.length*b.size*b.lh; });
+  const total = laid.reduce((a,b)=>a+b.hgt+(b.gap||0),0);
+  let cy = valign==='bottom' ? y+h-total : valign==='center' ? y+(h-total)/2 : y;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = halign;
+  const tx = halign==='center' ? x+w/2 : x;
+  laid.forEach(b=>{
+    cy += b.gap||0;
+    if (b.rule){ ctx.fillStyle='#d2452b'; ctx.fillRect(x+w/2-b.w/2, cy+b.size/2-.2, b.w, .4); cy += b.hgt; return; }
+    ctx.font = b.font; ctx.fillStyle = color;
+    b.lines.forEach(l=>{ ctx.fillText(l, tx, cy + b.size*0.82); cy += b.size*b.lh; });
+  });
+}
+function fitText(ctx, text, maxW){
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text; while (t.length && ctx.measureText(t+'…').width > maxW) t = t.slice(0,-1);
+  return t+'…';
+}
+/* draws one page at (ox,oy) in mm; ctx already scaled to px per mm */
+function cDrawPage(ctx, p, num, b, ox){
+  const {W,H} = geom(), m = s.margin, PW = W+2*b, PH = H+2*b, F = FONTS[s.font];
+  ctx.save(); ctx.translate(ox,0);
+  ctx.beginPath(); ctx.rect(0,0,PW,PH); ctx.clip();
+  const dark = p.type==='cover'||p.type==='back';
+  ctx.fillStyle = dark ? s.coverBg : s.pageBg; ctx.fillRect(0,0,PW,PH);
+  const up = t => String(t).toUpperCase();
+
+  if (p.type==='cover'){
+    const light = isLight(s.coverBg);
+    const blocks = top => [
+      {text:s.title, font:`${W*.1}px ${F}`, size:W*.1, lh:.95},
+      {text:s.subtitle, font:`italic ${W*.038}px ${FONTS.body}`, size:W*.038, lh:1.2, gap:W*.02},
+      {text:up(s.author), font:`${W*.022}px ${F}`, size:W*.022, lh:1.3, gap:W*.04}];
+    if (p.img && s.coverStyle==='full'){
+      cDrawImg(ctx,p.img,0,0,PW,PH,'cover');
+      const g = ctx.createLinearGradient(0,PH*.45,0,PH);
+      g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.55)');
+      ctx.fillStyle = g; ctx.fillRect(0,PH*.45,PW,PH*.55);
+      cTextBlock(ctx, blocks(), b+m, b+m, W-2*m, H-2*m, '#fff', 'bottom', 'left');
+    } else if (p.img){
+      const ih = (H-2*m)*0.66;
+      cDrawImg(ctx,p.img,b+m,b+m,W-2*m,ih,'cover');
+      cTextBlock(ctx, blocks(), b+m, b+m+ih+m*.6, W-2*m, H-2*m-ih-m*.6, light?'#1c1915':'#fff', 'top', 'left');
+    } else {
+      cTextBlock(ctx, blocks(), b+m, b+m, W-2*m, H-2*m, light?'#1c1915':'#fff', 'bottom', 'left');
+    }
+  }
+  else if (p.type==='back' && s.author){
+    ctx.font = `2.8px ${F}`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle = isLight(s.coverBg) ? '#1c1915' : 'rgba(255,255,255,.75)';
+    ctx.fillText(up(s.author), PW/2, b+H-m);
+  }
+  else if (p.type==='title'){
+    cTextBlock(ctx, [
+      {text:s.title, font:`${W*.075}px ${F}`, size:W*.075, lh:.95},
+      {text:s.subtitle, font:`italic ${W*.032}px ${FONTS.body}`, size:W*.032, lh:1.2, gap:W*.025},
+      {rule:true, w:W*.08, size:.4, gap:W*.05},
+      {text:up(s.author), font:`${W*.02}px ${F}`, size:W*.02, lh:1.3, gap:W*.05}
+    ], b+m, b+m, W-2*m, H-2*m, '#1c1915', 'center', 'center');
+  }
+  else if (p.type==='content'){
+    if (s.layout==='full') cDrawImg(ctx,p.imgs[0],0,0,PW,PH,'cover');
+    else {
+      const [cols,rows] = grid(s.layout,W,H), g = s.gap, capH = s.captions ? Math.max(5, W*.035) : 0;
+      const sw = (W-2*m-g*(cols-1))/cols, sh = (H-2*m-g*(rows-1))/rows;
+      p.imgs.forEach((im,i)=>{
+        const x = b+m+(i%cols)*(sw+g), y = b+m+Math.floor(i/cols)*(sh+g);
+        cDrawImg(ctx,im,x,y,sw,sh-capH,s.fit);
+        if (s.captions && im.caption){
+          const fs = Math.min(3.4, W*.02);
+          ctx.font = `italic ${fs}px ${FONTS.body}`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+          ctx.fillStyle = isLight(s.pageBg) ? '#1c1915' : '#fff';
+          ctx.fillText(fitText(ctx, im.caption, sw), x+sw/2, y+sh-capH+capH*.25+fs);
+        }
+      });
+    }
+  }
+  if (s.pageNumbers && p.type==='content'){
+    const fs = Math.min(3.2, W*.02), pos = Math.max(m/2 - fs/2, 2.5);
+    ctx.font = `${fs}px ${FONTS.body}`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle = s.layout==='full' ? '#fff' : (isLight(s.pageBg)?'#1c1915':'#fff');
+    if (s.layout==='full'){ ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=1; }
+    ctx.fillText(String(num), PW/2, b+H-pos);
+  }
+  ctx.restore();
+}
+
+/* minimal PDF writer: one full-page JPEG per page */
+function buildPDF(pgs){
+  const parts = [], offs = []; let len = 0;
+  const push = x => { parts.push(x); len += typeof x === 'string' ? x.length : x.length; };
+  const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
+  const pt = mm => +(mm*72/25.4).toFixed(3);
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const n = pgs.length, kids = pgs.map((_,i)=>`${3+i*3} 0 R`).join(' ');
+  obj(1, ()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, ()=>push(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+  pgs.forEach((p,i)=>{
+    const po = 3+i*3, co = po+1, io = po+2, w = pt(p.wmm), h = pt(p.hmm), t = pt(p.trim);
+    obj(po, ()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /BleedBox [0 0 ${w} ${h}] `+
+      `/TrimBox [${t} ${t} ${+(w-t).toFixed(3)} ${+(h-t).toFixed(3)}] /Resources << /XObject << /Im0 ${io} 0 R >> >> /Contents ${co} 0 R >>`));
+    const cs = `q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`;
+    obj(co, ()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(io, ()=>{ push(`<< /Type /XObject /Subtype /Image /Width ${p.px} /Height ${p.py} /ColorSpace /DeviceRGB `+
+      `/BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`); push(p.jpeg); push('\nendstream'); });
+  });
+  const xref = len, total = 3+n*3;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for (let i=1;i<total;i++) x += String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  // header bytes are latin1; encode strings byte-for-byte
+  return new Blob(parts.map(p => typeof p === 'string' ? Uint8Array.from(p, c=>c.charCodeAt(0)) : p), {type:'application/pdf'});
+}
+
+let pdfUrl = null, pdfName = 'libro.pdf', prepared = false;
+let preparedOut = [], preparedMap = [], wizSheet = 0, wizProgress = new Map();
+/* crop marks around the trim box, outside the bleed */
+function drawMarks(ctx, L, wmm, hmm, b){
+  const k = L.k, x0 = L.x + b*k, y0 = L.y + b*k, x1 = L.x + (wmm-b)*k, y1 = L.y + (hmm-b)*k;
+  const o = b*k + MARK_GAP, len = MARK_LEN;
+  ctx.strokeStyle = '#000'; ctx.lineWidth = .15; ctx.beginPath();
+  [[x0,y0,-1,-1],[x1,y0,1,-1],[x0,y1,-1,1],[x1,y1,1,1]].forEach(([x,y,dx,dy])=>{
+    ctx.moveTo(x+dx*o, y); ctx.lineTo(x+dx*(o+len), y);
+    ctx.moveTo(x, y+dy*o); ctx.lineTo(x, y+dy*(o+len));
+  });
+  ctx.stroke();
+}
+const toDataUrl = blob => new Promise(r=>{ const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+function invalidate(){
+  prepared = false; preparedOut = []; preparedMap = []; wizSheet = 0; wizProgress = new Map();
+  $('#ready').style.display='none'; $('#print').innerHTML='';
+  $('#pdfBtn').textContent = 'Preparar libro';
+}
+$('#pdfBtn').onclick = async () => {
+  if (!images.length) { $('#file').click(); return; }
+  validateState();
+  const btn = $('#pdfBtn'); btn.disabled = true; invalidate();
+  $('#pdfLink').style.display='none';
+  try {
+    const pages = buildPages();
+    const model = layoutInfo(pages);
+    if (model.invalid) throw new Error('La página no entra dos veces en el papel elegido.');
+    const k = (+s.dpi)/25.4;
+    const sides = [], map = [];
+    model.sheets.forEach(sh=>{
+      const entry = {A: sides.length}; sides.push(sh.A);
+      entry.B = null;
+      if (sh.B){ entry.B = sides.length; sides.push(sh.B); }
+      map.push(entry);
+    });
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(model.outW*k); cv.height = Math.round(model.outH*k);
+    const ctx = cv.getContext('2d');
+    const out = [];
+    for (let i=0;i<sides.length;i++){
+      btn.textContent = `Preparando ${i+1} / ${sides.length}…`;
+      ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.setTransform(cv.width/model.outW,0,0,cv.height/model.outH,0,0);
+      if (model.home){
+        ctx.save();
+        ctx.translate(model.L.x, model.L.y);
+        ctx.scale(model.L.k, model.L.k);
+        sides[i].forEach((pi,j)=>cDrawPage(ctx, pages[pi], pi+1, model.b, model.two ? j*model.W : 0));
+        ctx.restore();
+        if (s.marks && !model.two) drawMarks(ctx, model.L, model.contentW, model.contentH, model.b);
+      } else {
+        sides[i].forEach((pi,j)=>cDrawPage(ctx, pages[pi], pi+1, model.b, model.two ? j*model.W : 0));
+      }
+      const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.93));
+      out.push({wmm:model.outW, hmm:model.outH, trim: model.home ? 0 : (model.two ? 0 : model.b),
+        jpeg:new Uint8Array(await blob.arrayBuffer()), dataUrl:await toDataUrl(blob),
+        px:cv.width, py:cv.height});
+      await new Promise(r=>setTimeout(r,0));
+    }
+    const pdf = buildPDF(out);
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(pdf);
+    const suffix = s.imposition==='booklet' ? ' (cuadernillo)' : s.imposition==='stack' ? ' (cortar y apilar)' : '';
+    pdfName = (s.title||'libro').replace(/[\\/:*?"<>|]+/g,'').trim() + suffix + '.pdf';
+    const sb = $("#saveBtn"); sb.href = pdfUrl; sb.download = pdfName;
+    preparedOut = out; preparedMap = map; wizSheet = 0; wizProgress = new Map();
+    prepared = true;
+    const pctTxt = model.home && !model.two ? `, páginas al ${Math.round(model.L.k*100)} % dentro de la hoja` : '';
+    $('#readyInfo').innerHTML = `<b>Listo:</b> ${out.length} caras en ${model.sheets.length} ${model.home?`hojas ${paperName(s.paper)}`:'hojas'}, ${(pdf.size/1048576).toFixed(1)} MB`+
+      (model.home ? (model.two ? ', 2 páginas por cara a tamaño real' : pctTxt) : '')+
+      `. Imprimí al <b>100 %</b>, sin "Ajustar a la página".`;
+    $('#ready').style.display='block';
+    btn.textContent = 'Volver a preparar';
+    viewMode = 'sheets';
+    renderMain();
+  } catch(e){
+    $('#pdfLink').style.display='block'; $('#pdfLink').textContent = 'No se pudo preparar el libro: ' + e.message;
+    btn.textContent = 'Preparar libro';
+  }
+  btn.disabled = false;
+};
+$('#openBtn').onclick = () => {
+  if (!pdfUrl) return;
+  const w = window.open(pdfUrl, '_blank');
+  if (!w){ $('#pdfLink').style.display='block';
+    $('#pdfLink').textContent = 'El navegador bloqueó la pestaña nueva. Probá con Imprimir y elegí "Guardar como PDF" como destino.'; }
+};
+
+/* ---------- controls ---------- */
+document.querySelectorAll('[data-k]').forEach(inp=>{
+  const k = inp.dataset.k;
+  if (inp.type==='checkbox') inp.checked = s[k]; else inp.value = s[k];
+  inp.addEventListener('input', ()=>{
+    s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? Math.max(0, +inp.value||0) : inp.value;
+    save(); refresh();
+  });
+});
+document.querySelectorAll('[data-seg]').forEach(seg=>{
+  const k = seg.dataset.seg;
+  const sync = () => seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===s[k]));
+  seg.querySelectorAll('button').forEach(b=>b.onclick = () => { s[k]=b.dataset.v; sync(); save(); refresh(); });
+  sync();
+});
+const drop = $('#drop');
+drop.onclick = () => $('#file').click();
+$('#file').onchange = e => { addFiles(e.target.files); e.target.value=''; };
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev, e=>{
+  if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ e.preventDefault(); drop.classList.add('over'); }
+}));
+document.addEventListener('dragleave', e=>{ if (!e.relatedTarget) drop.classList.remove('over'); });
+document.addEventListener('drop', e=>{
+  drop.classList.remove('over');
+  if (e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files); }
+});
+$('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); };
+$('#reverse').onclick = () => { images.reverse(); refresh(); };
+$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images=[]; refresh(); } };
+
+refresh();
+</script>
+</body>
+</html>

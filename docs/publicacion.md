@@ -40,8 +40,8 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 **Cloudflare Pages (plan Free) + subdominio de `tinku.ar`.** El VPS no aparece en ningún lado: ni en DNS, ni en tráfico, ni en firewall.
 
 - Free: tráfico y requests ilimitados para estáticos, 500 builds/mes (Direct Upload no es build), hasta 20.000 archivos y 25 MiB por archivo, dominio propio con TLS automático, sin tarjeta.
-- **Pasos**
-  1. Pages → *Direct Upload* → subir la carpeta `site/` (incluye `index.html` y `_headers`).
+- **Pasos (deploy automático conectado al repo público, M15)**
+  1. Pages → *Create project* → *Connect to Git* → repo `manuarias/taller-de-libros` → build command vacío, output directory `site/` (incluye `index.html` y `_headers`). Cada push a `main` deploya. Alternativa manual: *Direct Upload* de la carpeta `site/`.
   2. Pages → *Custom domains* → agregar `libros.tinku.ar` (o el subdominio que se prefiera).
   3. DNS:
      - Si `tinku.ar` está en Cloudflare: Pages crea el CNAME y el certificado solo.
@@ -57,14 +57,20 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 - Gotchas de Oracle: abrir 80/443 en el Security List del VCN **y** en el firewall de la instancia (las imágenes traen iptables/firewalld bloqueando); reservar la IP pública; activar parches automáticos (`unattended-upgrades` / `dnf-automatic`).
 - En nginx/Caddy los headers de `site/_headers` hay que replicarlos en la configuración del server.
 
-## Pendiente antes de publicar (hardening)
+## Hardening (estado)
 
-- [ ] Envolver el `JSON.parse` de `localStorage` en `try/catch` con fallback a `{}`.
-- [ ] Avisar cuando `addFiles` descarta archivos no soportados o corruptos.
-- [ ] Favicon (SVG inline), `meta description`, Open Graph y `<noscript>`.
-- [ ] `for=`/`id` en los `<label>`.
-- [ ] Tope superior en los inputs numéricos.
-- [ ] Safari/iOS: bajar a 150 ppp o validar el tamaño del canvas.
-- [ ] Revocar los `URL.createObjectURL` al quitar imágenes y no retener el `dataUrl` cuando ya no hace falta.
-- [ ] (Opcional) fuentes embebidas para que el PDF sea igual en todas las plataformas.
-- [ ] (Opcional) sacar los `onclick` inline y endurecer la CSP con hash.
+Hecho en `odd/tasks/confiabilidad-y-geometria.md` (M1, M2, M3):
+
+- [x] Envolver el `JSON.parse` de `localStorage` en `try/catch` con fallback a `{}`.
+- [x] Avisar cuando `addFiles` descarta archivos no soportados o corruptos.
+- [x] Tope superior en los inputs numéricos (según `min`/`max` del campo).
+- [x] Safari/iOS: tope de canvas de 16.777.216 px con reducción automática de ppp informada y error claro.
+- [x] Revocar los `URL.createObjectURL` al quitar imágenes y no retener el `dataUrl` (blob URLs para imprimir, revocadas en `invalidate`).
+- [x] Persistencia del proyecto en IndexedDB (imágenes, orden y epígrafes).
+
+Pendiente (fuera de esa feature):
+
+- [ ] Favicon (SVG inline), `meta description`, Open Graph y `<noscript>` (M5).
+- [ ] `for=`/`id` en los `<label>` (M5).
+- [ ] (Opcional) fuentes embebidas para que el PDF sea igual en todas las plataformas (M7).
+- [ ] (Opcional) sacar los `onclick` inline y endurecer la CSP con hash (M18).

@@ -1,0 +1,10 @@
+{
+  // Static-assets Worker for Cloudflare Workers Builds (Git-connected).
+  // Deploy command: `npx wrangler deploy` — Preview command: `npx wrangler versions upload`
+  // `site/_headers` is applied natively because it lives inside the assets directory.
+  "name": "taller-de-libros",
+  "compatibility_date": "2026-12-27",
+  "assets": {
+    "directory": "./site"
+  }
+}

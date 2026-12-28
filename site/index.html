@@ -39,6 +39,7 @@ aside{border-right:1.5px solid var(--ink);background:var(--paper);height:100vh;o
 .credit{flex:none;border-top:1px solid var(--line);background:var(--paper);padding:12px 22px;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center}
 .credit .heart{color:var(--red);font-family:var(--ui);font-size:13px;line-height:1;display:inline-block;animation:beat 2.6s ease-in-out infinite}
 .credit .name{color:var(--ink);letter-spacing:.14em}
+.credit .priv{display:block;margin-bottom:6px;font:italic 12px var(--body);letter-spacing:0;text-transform:none;color:var(--muted)}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .noscript{margin:0;padding:10px 22px;background:var(--red-soft);border-bottom:1.5px solid var(--ink);font-size:13px}
 @keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.28)}24%{transform:scale(1)}36%{transform:scale(1.18)}48%{transform:scale(1)}}
@@ -72,8 +73,15 @@ input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2
 .th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .th.drag-l{border-left:3px solid var(--red)} .th.drag-r{border-right:3px solid var(--red)}
 .th .n{position:absolute;left:3px;top:3px;font:10px var(--mono);background:var(--paper);padding:0 3px}
-.th .x{position:absolute;right:2px;top:2px;width:18px;height:18px;border:0;background:var(--ink);color:var(--paper);font-size:12px;line-height:18px;padding:0;cursor:pointer;opacity:0}
-.th:hover .x{opacity:1}
+.th .x,.th .mv{position:absolute;right:2px;width:16px;height:16px;border:0;background:var(--ink);color:var(--paper);font:11px/16px var(--ui);padding:0;cursor:pointer;opacity:0;pointer-events:none}
+.th .x{top:2px}
+.th .mv.up{top:20px}
+.th .mv.dn{top:38px}
+.th:hover .x,.th:hover .mv,.th:focus-within .x,.th:focus-within .mv{opacity:1;pointer-events:auto}
+@media (hover:none){.th .x,.th .mv{opacity:1;pointer-events:auto}}
+.th .mv[disabled]{pointer-events:none;cursor:default}
+.th:hover .mv[disabled],.th:focus-within .mv[disabled]{opacity:.35}
+@media (hover:none){.th .mv[disabled]{opacity:.35}}
 .th .tag{position:absolute;left:0;right:0;bottom:0;background:var(--red);color:#fff;font-size:9px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:2px}
 .th .warn{position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--paper)}
 .btn{display:block;width:100%;font:600 14px var(--ui);letter-spacing:.06em;text-transform:uppercase;padding:14px;border:1.5px solid var(--ink);background:var(--red);color:#fff;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:.1s}
@@ -200,7 +208,8 @@ main{min-width:0;padding:0 0 80px}
 .tablewrap td b{font-family:var(--display);font-weight:400;font-size:16px}
 
 #print{display:none}
-@media (max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:block;overflow:visible;border-right:0;border-bottom:1.5px solid var(--ink)}.side-scroll{overflow:visible}}
+.jump{display:none;margin-top:10px;font:600 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:block;overflow:visible;border-right:0;border-bottom:1.5px solid var(--ink)}.side-scroll{overflow:visible}.jump{display:inline-block}.top{position:static;padding:12px 16px;gap:10px 18px}.spreads{padding:20px 8px 8px;gap:26px 18px}.sheetview-wrap{padding:20px 8px 8px}}
 @media (prefers-reduced-motion:reduce){.credit .heart{animation:none}}
 @media print{
   html,body{background:none!important}
@@ -219,6 +228,7 @@ main{min-width:0;padding:0 0 80px}
   <div class="brand">
     <h1>Taller de <em>Libros</em></h1>
     <p>Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.</p>
+    <a class="jump" href="#top">Ver vista previa ↓</a>
   </div>
 
   <section class="box">
@@ -346,7 +356,7 @@ main{min-width:0;padding:0 0 80px}
     <p class="note" id="printNote"></p>
   </section>
 </div>
-  <footer class="credit">Hecho con <span class="heart" aria-hidden="true">♥</span><span class="sr-only">amor</span> por <span class="name">tinku</span></footer>
+  <footer class="credit"><span class="priv">Las imágenes no salen de tu navegador</span>Hecho con <span class="heart" aria-hidden="true">♥</span><span class="sr-only">amor</span> por <span class="name">tinku</span></footer>
 </aside>
 
 <main>
@@ -801,8 +811,8 @@ function renderEmpty(el){
 }
 function renderPages(pages, lowRef){
   const pv = $('#preview');
-  const b = isTwoUp() ? 0 : s.bleed, {H} = geom();
-  const z = (420*s.zoom)/((H+2*b)*MM);
+  const b = isTwoUp() ? 0 : s.bleed, {W,H} = geom();
+  const z = fitZoom(420/((H+2*b)*MM), 2*(W+2*b)*MM+2, previewWidth()) * s.zoom;
   const wrap = document.createElement('div'); wrap.className='spreads';
   const spreads = [[null,0]];
   for (let i=1;i<pages.length;i+=2) spreads.push([i, i+1<pages.length?i+1:null]);
@@ -861,7 +871,7 @@ function renderFace(pages, arr, model, lowRef, labelTxt){
   const lab = document.createElement('div'); lab.className = 'facelabel'; lab.textContent = labelTxt;
   const face = document.createElement('div'); face.className='face';
   face.style.width = f.fw+'mm'; face.style.height = f.fh+'mm';
-  face.style.zoom = (420*s.zoom)/(f.fw*MM);
+  face.style.zoom = fitZoom(420/(f.fw*MM), f.fw*MM, previewWidth(32)) * s.zoom;
   const frame = document.createElement('div'); frame.className='imposed';
   frame.style.left = f.x+'mm'; frame.style.top = f.y+'mm';
   frame.style.width = f.w+'mm'; frame.style.height = f.h+'mm';
@@ -1128,6 +1138,26 @@ function renderStats(pages, low){
   }
 }
 
+/* reorder:start */
+function moveBy(list, i, delta){
+  const j = i + delta;
+  if (delta === 0 || i < 0 || i >= list.length || j < 0 || j >= list.length) return false;
+  const [it] = list.splice(i, 1);
+  list.splice(j, 0, it);
+  return true;
+}
+/* reorder:end */
+/* preview-fit:start */
+function fitZoom(z, unzoomedWidth, avail){
+  if (!(unzoomedWidth > 0) || !(avail > 0)) return z;
+  return unzoomedWidth * z > avail ? avail / unzoomedWidth : z;
+}
+/* preview-fit:end */
+function previewWidth(extra){
+  const cw = document.documentElement.clientWidth || innerWidth;
+  return cw - (cw <= 900 ? 16 : 360 + 56) - (extra || 0);
+}
+
 /* ---------- thumbnails ---------- */
 let dragId = null;
 function renderThumbs(){
@@ -1135,11 +1165,17 @@ function renderThumbs(){
   const {W,H} = geom(), [c,r] = grid(s.layout,W,H);
   images.forEach((im,i)=>{
     const d = document.createElement('div'); d.className='th'; d.draggable = true; d.title = im.name;
-    d.innerHTML = `<img src="${im.src}"><span class="n">${i+1}</span><button class="x" title="Quitar">×</button>`+
+    d.innerHTML = `<img src="${im.src}"><span class="n">${i+1}</span>`+
+      `<button class="x" title="Quitar" aria-label="Quitar">×</button>`+
+      `<button class="mv up" title="Mover antes" aria-label="Mover antes"${i===0?' disabled':''}>↑</button>`+
+      `<button class="mv dn" title="Mover después" aria-label="Mover después"${i===images.length-1?' disabled':''}>↓</button>`+
       (s.cover && s.coverFromFirst && i===0 ? '<div class="tag">Tapa</div>' : '');
     const sw = (W-2*s.margin)/c, sh = (H-2*s.margin)/r;
     if (dpi(im,sw,sh,s.fit)<150) d.insertAdjacentHTML('beforeend','<i class="warn" title="Resolución baja para imprimir"></i>');
     d.querySelector('.x').onclick = e => { e.stopPropagation(); const [gone] = images.splice(i,1); revokeImg(gone); refresh(); persistProject(); };
+    const mv = delta => { if (!moveBy(images, i, delta)) return; refresh(); persistProject(); };
+    d.querySelector('.up').onclick = e => { e.stopPropagation(); mv(-1); };
+    d.querySelector('.dn').onclick = e => { e.stopPropagation(); mv(1); };
     d.ondragstart = e => { dragId = im.id; e.dataTransfer.effectAllowed='move'; };
     d.ondragover = e => { if (!dragId) return; e.preventDefault(); const after = e.offsetX > d.offsetWidth/2;
       d.classList.toggle('drag-r',after); d.classList.toggle('drag-l',!after); };
@@ -1589,6 +1625,15 @@ document.addEventListener('drop', e=>{
 $('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); persistProject(); };
 $('#reverse').onclick = () => { images.reverse(); refresh(); persistProject(); };
 $('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); clearProjectStorage(); } };
+
+let lastClientW = document.documentElement.clientWidth, resizeTimer;
+addEventListener('resize', () => {
+  const w = document.documentElement.clientWidth;
+  if (w === lastClientW) return;
+  lastClientW = w;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(renderMain, 150);
+});
 
 refresh();
 project.ready = restoreProject().then(restored => { project.restored = true; if (restored) refresh(); }, () => { project.restored = true; });

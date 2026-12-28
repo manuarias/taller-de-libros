@@ -4,9 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taller de Libros · de imágenes a imprenta</title>
+<meta name="description" content="Armá un libro listo para imprenta desde tus imágenes: imposición, cuadernillo, cortar y apilar, tapa y PDF. Todo en tu navegador, sin subir archivos.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" href="favicon.ico" sizes="any">
 <meta name="theme-color" content="#f2ece0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Taller de Libros">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://taller-de-libros.tinku.ar/">
+<meta property="og:title" content="Taller de Libros · de imágenes a imprenta">
+<meta property="og:description" content="Armá un libro listo para imprenta desde tus imágenes: imposición, cuadernillo, cortar y apilar, tapa y PDF. Todo en tu navegador, sin subir archivos.">
+<meta property="og:image" content="https://taller-de-libros.tinku.ar/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Taller de Libros: de imágenes a imprenta">
+<meta name="twitter:card" content="summary_large_image">
 <style id="page-rule">@page { size: 148mm 210mm; margin: 0 }</style>
 <style>
 :root{
@@ -27,6 +40,7 @@ aside{border-right:1.5px solid var(--ink);background:var(--paper);height:100vh;o
 .credit .heart{color:var(--red);font-family:var(--ui);font-size:13px;line-height:1;display:inline-block;animation:beat 2.6s ease-in-out infinite}
 .credit .name{color:var(--ink);letter-spacing:.14em}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.noscript{margin:0;padding:10px 22px;background:var(--red-soft);border-bottom:1.5px solid var(--ink);font-size:13px}
 @keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.28)}24%{transform:scale(1)}36%{transform:scale(1.18)}48%{transform:scale(1)}}
 .brand{padding:22px 22px 18px;border-bottom:1.5px solid var(--ink)}
 .brand h1{font-family:var(--display);font-weight:400;font-size:38px;line-height:.95;margin:0;letter-spacing:-.5px}
@@ -35,7 +49,7 @@ aside{border-right:1.5px solid var(--ink);background:var(--paper);height:100vh;o
 section.box{padding:18px 22px;border-bottom:1px solid var(--line)}
 .box h2{font-family:var(--ui);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 12px;display:flex;gap:10px;align-items:baseline}
 .box h2 b{font-family:var(--display);font-size:22px;color:var(--red);font-weight:400;letter-spacing:0}
-label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+label.f,.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 select,input[type=text],input[type=number]{width:100%;font:14px var(--ui);padding:7px 9px;border:1.5px solid var(--ink);background:#fbf8f2;border-radius:0;color:var(--ink)}
 input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2px;background:#fbf8f2}
@@ -198,6 +212,7 @@ main{min-width:0;padding:0 0 80px}
 </style>
 </head>
 <body>
+<noscript><p class="noscript">Taller de Libros necesita JavaScript para funcionar: la vista previa, la imposición y el PDF se arman en tu navegador.</p></noscript>
 <div class="app">
 <aside>
 <div class="side-scroll">
@@ -224,8 +239,8 @@ main{min-width:0;padding:0 0 80px}
 
   <section class="box">
     <h2><b>2</b> Formato</h2>
-    <label class="f">Tamaño de página</label>
-    <select data-k="size">
+    <label class="f" for="k-size">Tamaño de página</label>
+    <select data-k="size" id="k-size">
       <option value="a5">A5 · 148 × 210 mm</option>
       <option value="a4">A4 · 210 × 297 mm</option>
       <option value="letter">Carta · 216 × 279 mm</option>
@@ -234,87 +249,87 @@ main{min-width:0;padding:0 0 80px}
       <option value="sq20">Cuadrado · 200 × 200 mm</option>
       <option value="sq15">Cuadrado chico · 150 × 150 mm</option>
     </select>
-    <label class="f">Orientación</label>
-    <div class="seg" data-seg="orient">
+    <span class="f" id="k-orient">Orientación</span>
+    <div class="seg" data-seg="orient" role="group" aria-labelledby="k-orient">
       <button data-v="portrait">Vertical</button>
       <button data-v="landscape">Apaisado</button>
     </div>
     <div class="row">
-      <div><label class="f">Márgenes (mm)</label><input type="number" data-k="margin" min="0" max="60" step="1"></div>
-      <div><label class="f">Sangrado (mm)</label><input type="number" data-k="bleed" min="0" max="10" step="0.5"></div>
+      <div><label class="f" for="k-margin">Márgenes (mm)</label><input type="number" data-k="margin" id="k-margin" min="0" max="60" step="1"></div>
+      <div><label class="f" for="k-bleed">Sangrado (mm)</label><input type="number" data-k="bleed" id="k-bleed" min="0" max="10" step="0.5"></div>
     </div>
-    <label class="chk" id="pad4Row"><input type="checkbox" data-k="pad4"> Completar a múltiplo de 4 páginas</label>
+    <label class="chk" id="pad4Row" for="k-pad4"><input type="checkbox" data-k="pad4" id="k-pad4"> Completar a múltiplo de 4 páginas</label>
     <p class="note" style="margin:8px 0 0">El armado de hojas (1 por hoja, cuadernillo o cortar y apilar) se elige en <b>Imprimir</b>. En cuadernillo o cortar y apilar las páginas se completan solas a múltiplo de 4.</p>
   </section>
 
   <section class="box">
     <h2><b>3</b> Diseño interior</h2>
-    <label class="f">Imágenes por página</label>
-    <div class="seg" data-seg="layout">
+    <span class="f" id="k-layout">Imágenes por página</span>
+    <div class="seg" data-seg="layout" role="group" aria-labelledby="k-layout">
       <button data-v="full" title="A sangre"><svg width="22" height="26"><rect x="1" y="1" width="20" height="24" fill="currentColor"/></svg>A sangre</button>
       <button data-v="single"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="5" width="14" height="14" fill="currentColor"/></svg>1</button>
       <button data-v="duo"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="4" width="14" height="8" fill="currentColor"/><rect x="4" y="14" width="14" height="8" fill="currentColor"/></svg>2</button>
       <button data-v="quad"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="4" width="6.5" height="8" fill="currentColor"/><rect x="11.5" y="4" width="6.5" height="8" fill="currentColor"/><rect x="4" y="14" width="6.5" height="8" fill="currentColor"/><rect x="11.5" y="14" width="6.5" height="8" fill="currentColor"/></svg>4</button>
       <button data-v="six"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><g fill="currentColor"><rect x="4" y="4" width="6.5" height="5"/><rect x="11.5" y="4" width="6.5" height="5"/><rect x="4" y="10.5" width="6.5" height="5"/><rect x="11.5" y="10.5" width="6.5" height="5"/><rect x="4" y="17" width="6.5" height="5"/><rect x="11.5" y="17" width="6.5" height="5"/></g></svg>6</button>
     </div>
-    <label class="f">Encuadre</label>
-    <div class="seg" data-seg="fit">
+    <span class="f" id="k-fit">Encuadre</span>
+    <div class="seg" data-seg="fit" role="group" aria-labelledby="k-fit">
       <button data-v="contain">Imagen entera</button>
       <button data-v="cover">Recortar y llenar</button>
     </div>
     <div class="row">
-      <div><label class="f">Espacio entre fotos (mm)</label><input type="number" data-k="gap" min="0" max="30" step="1"></div>
-      <div><label class="f">Fondo de página</label><input type="color" data-k="pageBg"></div>
+      <div><label class="f" for="k-gap">Espacio entre fotos (mm)</label><input type="number" data-k="gap" id="k-gap" min="0" max="30" step="1"></div>
+      <div><label class="f" for="k-pageBg">Fondo de página</label><input type="color" data-k="pageBg" id="k-pageBg"></div>
     </div>
-    <label class="chk"><input type="checkbox" data-k="captions"> Epígrafes (editables en la vista previa)</label>
-    <label class="chk"><input type="checkbox" data-k="pageNumbers"> Números de página</label>
-    <label class="chk"><input type="checkbox" data-k="guides"> Mostrar guías de corte y margen</label>
+    <label class="chk" for="k-captions"><input type="checkbox" data-k="captions" id="k-captions"> Epígrafes (editables en la vista previa)</label>
+    <label class="chk" for="k-pageNumbers"><input type="checkbox" data-k="pageNumbers" id="k-pageNumbers"> Números de página</label>
+    <label class="chk" for="k-guides"><input type="checkbox" data-k="guides" id="k-guides"> Mostrar guías de corte y margen</label>
   </section>
 
   <section class="box">
     <h2><b>4</b> Tapa y portadilla</h2>
-    <label class="chk"><input type="checkbox" data-k="cover"> Incluir tapa y contratapa</label>
-    <label class="chk"><input type="checkbox" data-k="coverFromFirst"> Usar la primera imagen como tapa</label>
-    <label class="f">Estilo de tapa</label>
-    <div class="seg" data-seg="coverStyle">
+    <label class="chk" for="k-cover"><input type="checkbox" data-k="cover" id="k-cover"> Incluir tapa y contratapa</label>
+    <label class="chk" for="k-coverFromFirst"><input type="checkbox" data-k="coverFromFirst" id="k-coverFromFirst"> Usar la primera imagen como tapa</label>
+    <span class="f" id="k-coverStyle">Estilo de tapa</span>
+    <div class="seg" data-seg="coverStyle" role="group" aria-labelledby="k-coverStyle">
       <button data-v="full">Foto a sangre</button>
       <button data-v="framed">Foto enmarcada</button>
     </div>
-    <label class="f">Título</label><input type="text" data-k="title">
-    <label class="f">Subtítulo</label><input type="text" data-k="subtitle">
-    <label class="f">Autor/a</label><input type="text" data-k="author">
+    <label class="f" for="k-title">Título</label><input type="text" data-k="title" id="k-title">
+    <label class="f" for="k-subtitle">Subtítulo</label><input type="text" data-k="subtitle" id="k-subtitle">
+    <label class="f" for="k-author">Autor/a</label><input type="text" data-k="author" id="k-author">
     <div class="row">
-      <div><label class="f">Tipografía</label>
-        <select data-k="font"><option value="display">Didot</option><option value="body">Iowan</option><option value="ui">Futura</option></select></div>
-      <div><label class="f">Color de tapa</label><input type="color" data-k="coverBg"></div>
+      <div><label class="f" for="k-font">Tipografía</label>
+        <select data-k="font" id="k-font"><option value="display">Didot</option><option value="body">Iowan</option><option value="ui">Futura</option></select></div>
+      <div><label class="f" for="k-coverBg">Color de tapa</label><input type="color" data-k="coverBg" id="k-coverBg"></div>
     </div>
-    <label class="chk"><input type="checkbox" data-k="titlePage"> Portadilla interior con el título</label>
-    <label class="chk"><input type="checkbox" data-k="endpapers"> Guardas en blanco tras la tapa</label>
+    <label class="chk" for="k-titlePage"><input type="checkbox" data-k="titlePage" id="k-titlePage"> Portadilla interior con el título</label>
+    <label class="chk" for="k-endpapers"><input type="checkbox" data-k="endpapers" id="k-endpapers"> Guardas en blanco tras la tapa</label>
   </section>
 
   <section class="box">
     <h2><b>5</b> Imprimir</h2>
-    <label class="f" style="margin-top:0">¿Dónde lo vas a imprimir?</label>
-    <div class="seg" data-seg="target">
+    <span class="f" id="k-target" style="margin-top:0">¿Dónde lo vas a imprimir?</span>
+    <div class="seg" data-seg="target" role="group" aria-labelledby="k-target">
       <button data-v="home">Mi impresora</button>
       <button data-v="press">Imprenta</button>
     </div>
     <div id="homeOpts">
-      <label class="f">Papel</label>
-      <select data-k="paper"><option value="a4">A4</option><option value="letter">Carta</option><option value="legal">Oficio / Legal</option><option value="a3">A3</option></select>
-      <label class="f">Margen mínimo de tu impresora (mm)</label>
-      <input type="number" data-k="minMargin" min="0" max="25" step="0.5">
-      <label class="chk" id="marksRow"><input type="checkbox" data-k="marks"> Marcas de corte para recortar</label>
+      <label class="f" for="k-paper">Papel</label>
+      <select data-k="paper" id="k-paper"><option value="a4">A4</option><option value="letter">Carta</option><option value="legal">Oficio / Legal</option><option value="a3">A3</option></select>
+      <label class="f" for="k-minMargin">Margen mínimo de tu impresora (mm)</label>
+      <input type="number" data-k="minMargin" id="k-minMargin" min="0" max="25" step="0.5">
+      <label class="chk" id="marksRow" for="k-marks"><input type="checkbox" data-k="marks" id="k-marks"> Marcas de corte para recortar</label>
     </div>
-    <label class="f">Armado de hojas</label>
+    <label class="f" for="impSel">Armado de hojas</label>
     <select data-k="imposition" id="impSel">
       <option value="single">1 página por hoja</option>
       <option value="booklet">Cuadernillo: doblar y abrochar (2 por cara)</option>
       <option value="stack">Cortar y apilar: 2 por cara</option>
     </select>
     <p class="note" id="impNote"></p>
-    <label class="f">Calidad del PDF</label>
-    <div class="seg" data-seg="dpi" style="margin-bottom:14px">
+    <span class="f" id="k-dpi">Calidad del PDF</span>
+    <div class="seg" data-seg="dpi" role="group" aria-labelledby="k-dpi" style="margin-bottom:14px">
       <button data-v="300">300 ppp · imprenta</button>
       <button data-v="150">150 ppp · liviano</button>
     </div>
@@ -1064,7 +1079,7 @@ function renderStats(pages, low){
       <button data-view="pages" class="${viewMode==='pages'?'on':''}">Páginas</button>
       <button data-view="sheets" class="${viewMode==='sheets'?'on':''}">Hojas para imprimir</button>
     </div>
-    <label class="zoom">Zoom <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
+    <label class="zoom" for="zoomR">Zoom <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
   $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); renderMain(); };
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { viewMode = b.dataset.view; renderMain(); });
   $('#homeOpts').style.display = s.target==='home' ? 'block' : 'none';

@@ -15,6 +15,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 - **Deuda técnica resuelta**: E3, E4 y E5 (feature `odd/tasks/deuda-tecnica-e3-e4-e5.md`: debounce y re-render dirigido de textos/zoom, contrato y tests del escritor de PDF, `esc()` con comilla simple, versión en los settings y sin `_low` como expando).
 - **Plantillas (M10)**: feature `odd/tasks/plantillas.md` (guardar/aplicar/eliminar configuraciones de formato con nombre en `localStorage` `taller-libros-templates`; no guarda textos ni zoom).
 - **Página de texto / dedicatoria (M12)**: feature `odd/tasks/paginas-de-texto.md` (campo `dedication` en `s`, página `text` opt-in después de la portadilla, render DOM con `pre-wrap` y canvas con `wrapLines` que respeta `\n`, textarea en la sección 4).
+- **Editor de tapa (M9)**: feature `odd/tasks/editor-de-tapa.md` (posición vertical, alineación y tamaño del título en tapa/contratapa + estilo «Banda» con franja de color; todo guardable en plantillas).
 
 ## 1. Antes de publicar la app
 

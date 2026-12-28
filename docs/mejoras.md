@@ -9,7 +9,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 
 ## Estado
 
-- **Hechas**: M1, M2, M3, E1 (feature `odd/tasks/confiabilidad-y-geometria.md`); M14 y M16 (CI y licencia); M15 (deploy automático en Cloudflare Workers static assets, live en `https://taller-de-libros.tinku.ar`; ver `docs/publicacion.md`); M5 (meta description, Open Graph con `og.png`, `<noscript>` y labels accesibles).
+- **Hechas**: M1, M2, M3, E1 (feature `odd/tasks/confiabilidad-y-geometria.md`); M14 y M16 (CI y licencia); M15 (deploy automático en Cloudflare Workers static assets, live en `https://taller-de-libros.tinku.ar`; ver `docs/publicacion.md`); M5 (meta description, Open Graph con `og.png`, `<noscript>` y labels accesibles); M4 y M8 (feature `odd/tasks/movil-tactil-y-privacidad.md`: reordenar con botones ↑/↓ en táctil, vista previa escalada al ancho en móvil y línea de privacidad en el aside).
 - **Candidatas**: el resto.
 - **Revisión nativa de la feature (aprobada)**: hallazgos asesorativos no bloqueantes, registrados como candidatos: pinear GitHub Actions por SHA (`.github/workflows/ci.yml`); escapar `fontVar()` en el HTML inline de la tapa/portadilla (`site/index.html:699-705`); ítems de legibilidad en `site/index.html:339`, `:694`, `:1255`; fallas silenciosas de persistencia/restauración (`:1197`, `:1212-1215`, `:1251-1256`); restauración secuencial de imágenes (:1255); tests de persistencia acoplados al texto fuente (`tests/project-store.test.mjs:94-116`). Detalle en `odd/tasks/confiabilidad-y-geometria.md` (L11).
 

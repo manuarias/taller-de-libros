@@ -7,7 +7,14 @@ const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf
 test('corrupt stored settings fall back to {} and valid objects pass through', () => {
   const block = html.match(/\/\* settings:start \*\/([\s\S]*?)\/\* settings:end \*\//);
   assert.ok(block, 'index.html must contain the safe settings loader block');
-  const { safeStoredRaw } = new Function(`${block[1]}\nreturn { safeStoredRaw };`)();
+  const { safeStoredRaw, SETTINGS_VER, settingsPayload } =
+    new Function(`${block[1]}\nreturn { safeStoredRaw, SETTINGS_VER, settingsPayload };`)();
+  assert.equal(SETTINGS_VER, 1);
+  const st = { size: 'a4', margin: 15, title: 'x' };
+  const payload = JSON.parse(settingsPayload(st));
+  assert.equal(payload.v, SETTINGS_VER);
+  assert.deepEqual(payload, { size: 'a4', margin: 15, title: 'x', v: 1 });
+  assert.equal(st.v, undefined, 'settingsPayload must not mutate the settings object');
 
   assert.equal(safeStoredRaw('{corrupto'), '{}');
   assert.equal(safeStoredRaw(''), '{}');
@@ -32,6 +39,17 @@ test('corrupt localStorage boots the migration block with defaults', () => {
   assert.deepEqual(run(null), DEF);
   assert.deepEqual(run('[]'), DEF);
   assert.equal(run('{"booklet":true}').imposition, 'booklet');
+});
+
+test('settings version field is discarded on boot', () => {
+  const m = html.match(/const stored = JSON\.parse[\s\S]*?delete s\.booklet;/);
+  assert.ok(m, 'boot block present in index.html');
+  const DEF = { size: 'a5', margin: 12, imposition: 'single', title: 'Cuaderno de imágenes' };
+  const run = raw => new Function('localStorage', 'DEF', `${m[0]}\nreturn s;`)(
+    { getItem: () => raw, setItem: () => {} }, DEF);
+  const s = run('{"title":"x","v":1}');
+  assert.equal(s.title, 'x');
+  assert.equal('v' in s, false);
 });
 
 test('clampNum clamps to min/max and tolerates non-numeric input', () => {

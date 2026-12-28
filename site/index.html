@@ -538,6 +538,17 @@ function canvasPlan(wmm, hmm, dpi, maxPx = MAX_CANVAS_PX){
   return {w, h, dpi: eff, requestedDpi: dpi, reduced: true};
 }
 /* robustness:end */
+/* debounce:start */
+function debounce(fn, ms){
+  let t = null;
+  const run = (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => { t = null; fn(...args); }, ms);
+  };
+  run.cancel = () => { clearTimeout(t); t = null; };
+  return run;
+}
+/* debounce:end */
 /* project-store:start */
 /* persisted project: database `taller-libros`, store `meta` (order + captions) and store `images` (id, name, blob) */
 const PROJ_DB = 'taller-libros', PROJ_VER = 1, PROJ_META_KEY = 'project';
@@ -649,6 +660,8 @@ const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',p
   title:'Cuaderno de imágenes',subtitle:'',author:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
 const stored = JSON.parse(safeStoredRaw(localStorage.getItem('taller-libros')));
 /* settings:start */
+const SETTINGS_VER = 1;
+function settingsPayload(st){ return JSON.stringify({...st, v: SETTINGS_VER}); }
 /* raw settings text that JSON.parse can always handle: corrupt or non-object → '{}' */
 function safeStoredRaw(raw){
   if (raw == null || raw === '') return '{}';
@@ -661,13 +674,16 @@ function safeStoredRaw(raw){
 let s = Object.assign({}, DEF, stored);
 if (!stored.imposition) s.imposition = stored.booklet ? 'booklet' : 'single';
 if (!['single','booklet','stack'].includes(s.imposition)) s.imposition = 'single';
+delete s.v;
 delete s.booklet;
 let images = [];
 const $ = q => document.querySelector(q);
-const save = () => { try { localStorage.setItem('taller-libros', JSON.stringify(s)); } catch {} };
+const save = () => { try { localStorage.setItem('taller-libros', settingsPayload(s)); } catch {} };
 const FONT_VARS = {display:'var(--display)', body:'var(--body)', ui:'var(--ui)'};
 const fontVar = () => FONT_VARS[s.font] || FONT_VARS.display;
-const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* escape:start */
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* escape:end */
 function fontsReady(){
   try {
     if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
@@ -804,7 +820,7 @@ function renderTextBlock(t){
   el.innerHTML = t.blocks.map(textBlockHtml).join('');
   return el;
 }
-function renderPage(p, num, b, preview){
+function renderPage(p, num, b, preview, lowRef){
   const sp = pageSpec(p, num, b, s);
   const el = document.createElement('div'); el.className = 'page';
   el.style.width = sp.PW+'mm'; el.style.height = sp.PH+'mm';
@@ -856,7 +872,7 @@ function renderPage(p, num, b, preview){
       if (sp.guides.margin) el.appendChild(box('g-margin', sp.guides.margin.x, sp.guides.margin.y, sp.guides.margin.w, sp.guides.margin.h));
     }
   }
-  el._low = lowres.filter(x=>x[1]<sp.guides.lowresDpi).length;
+  if (lowRef) lowRef.n += lowres.filter(x=>x[1]<sp.guides.lowresDpi).length;
   return el;
 }
 
@@ -883,7 +899,7 @@ function renderPages(pages, lowRef){
     const pp = document.createElement('div'); pp.className='pp'; pp.style.zoom = z;
     sp.forEach(i=>{
       if (i===null){ const g = renderPage({type:'blank'},0,b,false); g.classList.add('ghost'); pp.appendChild(g); return; }
-      const el = renderPage(pages[i], i+1, b, true); lowRef.n += el._low; pp.appendChild(el);
+      const el = renderPage(pages[i], i+1, b, true, lowRef); pp.appendChild(el);
     });
     const lab = document.createElement('div'); lab.className='lab';
     lab.textContent = sp.filter(i=>i!==null).map(i=>label(pages[i],i)).join('  ·  ');
@@ -892,6 +908,17 @@ function renderPages(pages, lowRef){
   pv.innerHTML=''; pv.appendChild(wrap);
 }
 function label(p,i){ return ({cover:'TAPA',back:'CONTRATAPA',title:`${i+1} PORTADILLA`,blank:`${i+1} BLANCO`}[p.type]) || String(i+1); }
+function renderView(pages, lowRef){
+  if (viewMode === 'sheets'){
+    renderSheetView(pages, lowRef);
+    $('#preview').style.display='none';
+    $('#sheetView').style.display='block';
+  } else {
+    renderPages(pages, lowRef);
+    $('#preview').style.display='block';
+    $('#sheetView').style.display='none';
+  }
+}
 function renderMain(){
   validateState();
   const pages = buildPages();
@@ -902,15 +929,7 @@ function renderMain(){
     else { renderEmpty(pv); pv.style.display='block'; sv.style.display='none'; }
     renderStats([],0); return;
   }
-  if (viewMode === 'sheets'){
-    renderSheetView(pages, lowRef);
-    $('#preview').style.display='none';
-    $('#sheetView').style.display='block';
-  } else {
-    renderPages(pages, lowRef);
-    $('#preview').style.display='block';
-    $('#sheetView').style.display='none';
-  }
+  renderView(pages, lowRef);
   renderStats(pages, lowRef.n);
 }
 
@@ -939,11 +958,10 @@ function renderFace(pages, arr, model, lowRef, labelTxt){
   frame.style.width = f.w+'mm'; frame.style.height = f.h+'mm';
   if (f.k !== 1) frame.style.transform = `scale(${f.k})`;
   arr.forEach((pi,j)=>{
-    const p = renderPage(pages[pi], pi+1, model.b, false);
+    const p = renderPage(pages[pi], pi+1, model.b, false, lowRef);
     p.style.position='absolute';
     p.style.left = (model.two ? j*model.W : 0)+'mm'; p.style.top='0mm';
     frame.appendChild(p);
-    lowRef.n += p._low || 0;
     const badge = document.createElement('div'); badge.className='pbadge';
     badge.textContent = 'pág. ' + (pi+1);
     badge.style.left = ((model.two ? j*model.W : 0) + 1.2)+'mm'; badge.style.top='1.2mm';
@@ -1152,7 +1170,7 @@ function renderStats(pages, low){
       <button data-view="sheets" class="${viewMode==='sheets'?'on':''}">Hojas para imprimir</button>
     </div>
     <label class="zoom" for="zoomR">Zoom <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
-  $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); renderMain(); };
+  $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); if (!images.length) return; renderView(buildPages(), {n:0}); };
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { viewMode = b.dataset.view; renderMain(); });
   $('#homeOpts').style.display = s.target==='home' ? 'block' : 'none';
   const marksRow = $('#marksRow'); if (marksRow) marksRow.style.display = isTwoUp() ? 'none' : 'flex';
@@ -1227,7 +1245,7 @@ function renderThumbs(){
   const {W,H} = geom(), [c,r] = grid(s.layout,W,H);
   images.forEach((im,i)=>{
     const d = document.createElement('div'); d.className='th'; d.draggable = true; d.title = im.name;
-    d.innerHTML = `<img src="${im.src}"><span class="n">${i+1}</span>`+
+    d.innerHTML = `<img src="${esc(im.src)}"><span class="n">${i+1}</span>`+
       `<button class="x" title="Quitar" aria-label="Quitar">×</button>`+
       `<button class="mv up" title="Mover antes" aria-label="Mover antes"${i===0?' disabled':''}>↑</button>`+
       `<button class="mv dn" title="Mover después" aria-label="Mover después"${i===images.length-1?' disabled':''}>↓</button>`+
@@ -1251,6 +1269,7 @@ function renderThumbs(){
   });
 }
 function refresh(){ validateState(); invalidate(); renderThumbs(); renderMain(); }
+const refreshTextSoon = debounce(() => { validateState(); invalidate(); renderMain(); }, 180);
 
 /* ---------- loading images ---------- */
 let uid = 0;
@@ -1572,9 +1591,17 @@ function pdfText(s){
   }
   return `<${hex}>`;
 }
+/*
+ * Contrato del escritor de PDF:
+ * - Los strings del cuerpo (objetos, stream de contenido y tabla xref) son latin1/ASCII de 1 byte por
+ *   char: `.length` es la cantidad de bytes emitidos, y con eso se calculan /Length y los offsets xref.
+ * - `Title` y `Author` van siempre por `pdfText()` (UTF-16BE en hex con BOM FEFF), nunca crudos.
+ * - Los payloads JPEG se emiten como Uint8Array con `/Length` en bytes (`jpeg.length`) y /Filter /DCTDecode.
+ * - Los offsets de la xref se acumulan por bytes (`len`), no por caracteres.
+ */
 function buildPDF(pgs, meta = {}){
   const parts = [], offs = []; let len = 0;
-  const push = x => { parts.push(x); len += typeof x === 'string' ? x.length : x.length; };
+  const push = x => { parts.push(x); len += x.length; };
   const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
   const pt = mm => +(mm*72/25.4).toFixed(3);
   push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
@@ -1711,7 +1738,8 @@ document.querySelectorAll('[data-k]').forEach(inp=>{
   else inp.value = s[k];
   inp.addEventListener('input', ()=>{
     s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? numValue(inp) : inp.value;
-    save(); refresh();
+    save();
+    if (inp.type === 'text') refreshTextSoon(); else refresh();
   });
   inp.addEventListener('change', ()=>{ if (inp.type==='number' && +inp.value !== s[k]) inp.value = s[k]; });
 });

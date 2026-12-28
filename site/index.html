@@ -7,6 +7,8 @@
 <meta name="description" content="Armá un libro listo para imprenta desde tus imágenes: imposición, cuadernillo, cortar y apilar, tapa y PDF. Todo en tu navegador, sin subir archivos.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" href="favicon.ico" sizes="any">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#f2ece0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Taller de Libros">
@@ -1746,6 +1748,7 @@ addEventListener('resize', () => {
 refresh();
 project.ready = restoreProject().then(restored => { project.restored = true; if (restored) refresh(); }, () => { project.restored = true; });
 fontsReady().then(() => refresh());
+if ('serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 </script>
 </body>
 </html>

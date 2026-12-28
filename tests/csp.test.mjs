@@ -33,6 +33,12 @@ test('CSP keeps the other directives tight and allows self-hosted fonts and data
   assert.match(cspLine, /style-src 'unsafe-inline'/);
 });
 
+test('CSP allows self-hosted manifest and service worker', () => {
+  assert.match(cspLine, /manifest-src 'self'/);
+  assert.match(cspLine, /worker-src 'self'/);
+  assert.match(cspLine, /connect-src 'self'/, 'service worker fetches its precache and navigation over connect-src');
+});
+
 test('no inline event handler attributes remain in the app markup', () => {
   const handlers = [...html.matchAll(/\son[a-z]+\s*=\s*["']/g)].map(m => m[0].trim());
   assert.deepEqual(handlers, [], `inline handlers would be blocked by the script-src hash: ${handlers.join(', ')}`);

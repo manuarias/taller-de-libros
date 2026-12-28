@@ -75,6 +75,13 @@ input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2
 .mini{font-size:12px;display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
 .mini a{color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .mini a.red{color:var(--red)}
+.tplRow{display:flex;align-items:center;gap:10px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.tplRow:last-child{border-bottom:0}
+.tplRow .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tplRow a{color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tplRow a.red{color:var(--red)}
+#tplSave{margin-top:8px}
+#tplList{margin-top:10px}
 .thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
 .th{position:relative;aspect-ratio:1;background:var(--paper2);cursor:grab;border:1.5px solid transparent}
 .th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -238,6 +245,14 @@ main{min-width:0;padding:0 0 80px}
     <p>Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.</p>
     <a class="jump" href="#top">Ver vista previa ↓</a>
   </div>
+
+  <section class="box" id="tplBox">
+    <h2>Plantillas</h2>
+    <input type="text" id="tplName" maxlength="40" placeholder="Nombre de la plantilla" aria-label="Nombre de la plantilla">
+    <button class="btn ghostbtn" id="tplSave">Guardar actual</button>
+    <div id="tplList"></div>
+    <p class="note" id="tplNote">Guardá la configuración actual (formato, diseño, tapa e impresión) con un nombre para reutilizarla. No guarda los textos ni el zoom.</p>
+  </section>
 
   <section class="box">
     <h2><b>1</b> Imágenes</h2>
@@ -684,6 +699,84 @@ const fontVar = () => FONT_VARS[s.font] || FONT_VARS.display;
 /* escape:start */
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* escape:end */
+/* templates:start */
+/* saved template format: {name, config}; config keeps only format/design/print keys, never texts or zoom */
+const TEMPLATE_KEYS = ['size','orient','margin','bleed','imposition','pad4','layout','fit','gap','pageBg',
+  'captions','pageNumbers','guides','cover','coverFromFirst','coverStyle','font','coverBg','titlePage','endpapers',
+  'dpi','target','paper','minMargin','marks'];
+const TEMPLATE_MAX = 50;
+const TEMPLATE_NAME_MAX = 40;
+const TEMPLATE_ENUMS = {
+  size: ['a5','a4','letter','trade','sq21','sq20','sq15'],
+  orient: ['portrait','landscape'],
+  imposition: ['single','booklet','stack'],
+  layout: ['full','single','duo','quad','six'],
+  fit: ['contain','cover'],
+  coverStyle: ['full','framed'],
+  font: ['display','body','ui'],
+  dpi: ['300','150'],
+  target: ['home','press'],
+  paper: ['a4','letter','legal','a3']
+};
+const TEMPLATE_RANGES = {margin:[0,60], bleed:[0,10], gap:[0,30], minMargin:[0,25]};
+const TEMPLATE_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const isPlainObject = v => v != null && typeof v === 'object' && !Array.isArray(v);
+function templateConfig(st){
+  const cfg = {};
+  if (!isPlainObject(st)) return cfg;
+  for (const k of TEMPLATE_KEYS) if (Object.prototype.hasOwnProperty.call(st, k)) cfg[k] = st[k];
+  return cfg;
+}
+/* localStorage raw text → clean [{name, config}] (corrupt/non-array → []); last duplicate wins,
+   names are trimmed to 40 chars, and at most the last 50 templates are kept */
+function normalizeTemplates(raw){
+  if (typeof raw !== 'string') return [];
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return []; }
+  if (!Array.isArray(parsed)) return [];
+  const byName = new Map();
+  for (const entry of parsed){
+    if (!isPlainObject(entry) || typeof entry.name !== 'string' || !isPlainObject(entry.config)) continue;
+    const name = entry.name.trim().slice(0, TEMPLATE_NAME_MAX);
+    if (!name) continue;
+    const config = {};
+    for (const k of TEMPLATE_KEYS){
+      if (!Object.prototype.hasOwnProperty.call(entry.config, k)) continue;
+      const v = entry.config[k];
+      const t = typeof v;
+      if (t === 'string' || t === 'boolean' || (t === 'number' && Number.isFinite(v))) config[k] = v;
+    }
+    byName.delete(name);
+    byName.set(name, {name, config});
+  }
+  return [...byName.values()].slice(-TEMPLATE_MAX);
+}
+/* new state with valid cfg values applied; numbers are clamped to their input range, invalid values ignored */
+function applyTemplateConfig(st, cfg, def){
+  const out = isPlainObject(st) ? {...st} : {};
+  if (!isPlainObject(cfg) || !isPlainObject(def)) return out;
+  for (const k of TEMPLATE_KEYS){
+    if (!Object.prototype.hasOwnProperty.call(cfg, k) || !Object.prototype.hasOwnProperty.call(def, k)) continue;
+    const v = cfg[k], dv = def[k];
+    if (typeof dv === 'boolean'){
+      if (typeof v === 'boolean') out[k] = v;
+    } else if (typeof dv === 'number'){
+      if (typeof v === 'number' && Number.isFinite(v)){
+        const range = TEMPLATE_RANGES[k];
+        // clamp accepted numbers to the range of the corresponding input
+        out[k] = range ? Math.min(range[1], Math.max(range[0], v)) : v;
+      }
+    } else if (typeof dv === 'string'){
+      if (k === 'pageBg' || k === 'coverBg'){
+        if (typeof v === 'string' && TEMPLATE_COLOR_RE.test(v)) out[k] = v;
+      } else if (TEMPLATE_ENUMS[k]){
+        if (typeof v === 'string' && TEMPLATE_ENUMS[k].includes(v)) out[k] = v;
+      }
+    }
+  }
+  return out;
+}
+/* templates:end */
 function fontsReady(){
   try {
     if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
@@ -1731,11 +1824,21 @@ $('#openBtn').onclick = () => {
 /* ---------- controls ---------- */
 const numBounds = inp => [inp.min !== '' ? +inp.min : null, inp.max !== '' ? +inp.max : null];
 const numValue = inp => { const [lo, hi] = numBounds(inp); return clampNum(inp.value, lo, hi); };
+function syncControls(){
+  document.querySelectorAll('[data-k]').forEach(inp=>{
+    const k = inp.dataset.k;
+    if (inp.type==='checkbox') inp.checked = s[k];
+    else if (inp.type==='number'){ inp.value = s[k]; s[k] = numValue(inp); inp.value = s[k]; }
+    else inp.value = s[k];
+  });
+  document.querySelectorAll('[data-seg]').forEach(seg=>{
+    const k = seg.dataset.seg;
+    seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===s[k]));
+  });
+}
+syncControls();
 document.querySelectorAll('[data-k]').forEach(inp=>{
   const k = inp.dataset.k;
-  if (inp.type==='checkbox') inp.checked = s[k];
-  else if (inp.type==='number'){ inp.value = s[k]; s[k] = numValue(inp); inp.value = s[k]; }
-  else inp.value = s[k];
   inp.addEventListener('input', ()=>{
     s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? numValue(inp) : inp.value;
     save();
@@ -1747,8 +1850,83 @@ document.querySelectorAll('[data-seg]').forEach(seg=>{
   const k = seg.dataset.seg;
   const sync = () => seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===s[k]));
   seg.querySelectorAll('button').forEach(b=>b.onclick = () => { s[k]=b.dataset.v; sync(); save(); refresh(); });
-  sync();
 });
+/* ---------- saved templates ---------- */
+const TEMPLATES_KEY = 'taller-libros-templates';
+const TPL_NOTE_DEFAULT = 'Guardá la configuración actual (formato, diseño, tapa e impresión) con un nombre para reutilizarla. No guarda los textos ni el zoom.';
+const TPL_STORE_WARN = 'No se pudieron guardar las plantillas en este navegador.';
+function loadTemplates(){
+  try { return normalizeTemplates(localStorage.getItem(TEMPLATES_KEY)); } catch { return []; }
+}
+function storeTemplates(list){
+  try { localStorage.setItem(TEMPLATES_KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+let templates = loadTemplates();
+function setTplNote(msg){
+  const note = $('#tplNote');
+  if (note) note.textContent = msg || TPL_NOTE_DEFAULT;
+}
+function renderTemplates(){
+  const box = $('#tplList');
+  if (!box) return;
+  box.textContent = '';
+  if (!templates.length){
+    const empty = document.createElement('p');
+    empty.className = 'note';
+    empty.textContent = 'Todavía no hay plantillas guardadas.';
+    box.appendChild(empty);
+    return;
+  }
+  templates.forEach(tpl=>{
+    const row = document.createElement('div');
+    row.className = 'tplRow';
+    const name = document.createElement('span');
+    name.className = 'tn';
+    name.textContent = tpl.name;
+    const apply = document.createElement('a');
+    apply.textContent = 'Aplicar';
+    apply.onclick = () => {
+      s = applyTemplateConfig(s, tpl.config, DEF);
+      syncControls();
+      save();
+      refresh();
+      setTplNote(`Plantilla aplicada: ${tpl.name}`);
+    };
+    const remove = document.createElement('a');
+    remove.className = 'red';
+    remove.textContent = 'Eliminar';
+    remove.onclick = () => {
+      if (!confirm(`¿Eliminar la plantilla "${tpl.name}"?`)) return;
+      const next = templates.filter(t => t.name !== tpl.name);
+      if (!storeTemplates(next)){ setTplNote(TPL_STORE_WARN); return; }
+      templates = next;
+      renderTemplates();
+    };
+    row.append(name, apply, remove);
+    box.appendChild(row);
+  });
+}
+function saveTemplate(){
+  const input = $('#tplName');
+  const name = input.value.trim().slice(0, TEMPLATE_NAME_MAX);
+  if (!name){ input.focus(); return; }
+  const existing = templates.findIndex(t => t.name === name);
+  if (existing >= 0){
+    if (!confirm(`¿Reemplazar la plantilla "${name}"?`)) return;
+  } else if (templates.length >= TEMPLATE_MAX){
+    setTplNote(`Ya hay ${TEMPLATE_MAX} plantillas guardadas: eliminá una para guardar otra.`);
+    return;
+  }
+  const next = templates.slice();
+  const entry = {name, config: templateConfig(s)};
+  if (existing >= 0) next[existing] = entry; else next.push(entry);
+  if (!storeTemplates(next)){ setTplNote(TPL_STORE_WARN); return; }
+  templates = next;
+  renderTemplates();
+  input.value = '';
+  setTplNote(`Plantilla guardada: ${name}`);
+}
+$('#tplSave').onclick = saveTemplate;
 const drop = $('#drop');
 drop.onclick = () => $('#file').click();
 $('#file').onchange = e => { addFiles(e.target.files); e.target.value=''; };
@@ -1773,6 +1951,7 @@ addEventListener('resize', () => {
   resizeTimer = setTimeout(renderMain, 150);
 });
 
+renderTemplates();
 refresh();
 project.ready = restoreProject().then(restored => { project.restored = true; if (restored) refresh(); }, () => { project.restored = true; });
 fontsReady().then(() => refresh());

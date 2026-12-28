@@ -58,7 +58,7 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 
 ## Hardening (estado)
 
-Hecho en `odd/tasks/confiabilidad-y-geometria.md` (M1, M2, M3):
+Hecho en `odd/tasks/confiabilidad-y-geometria.md` (M1, M2, M3) y `odd/tasks/fidelidad-impresion-y-endurecimiento.md` (M7, M17, M18 y asesorativos):
 
 - [x] Envolver el `JSON.parse` de `localStorage` en `try/catch` con fallback a `{}`.
 - [x] Avisar cuando `addFiles` descarta archivos no soportados o corruptos.
@@ -71,5 +71,5 @@ Pendiente (fuera de esa feature):
 
 - [x] Favicon (SVG/ICO), `meta description`, Open Graph y `<noscript>` (M5).
 - [x] `for=`/`id` en los `<label>` (M5).
-- [ ] (Opcional) fuentes embebidas para que el PDF sea igual en todas las plataformas (M7).
-- [ ] (Opcional) sacar los `onclick` inline y endurecer la CSP con hash (M18).
+- [x] (Opcional) fuentes embebidas para que el PDF sea igual en todas las plataformas (M7).
+- [x] (Opcional) sacar los `onclick` inline y endurecer la CSP con hash (M18).

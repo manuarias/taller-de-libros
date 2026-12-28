@@ -45,6 +45,7 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 - DNS: `taller-de-libros` es un registro explícito en Cloudflare DNS (IPs de Cloudflare) que pisa el wildcard `*.tinku.ar → 167.126.11.180` del VPS solo para ese subdominio; el resto de los subdominios queda intacto.
 - Verificado: HTML servido byte-idéntico al `site/index.html` local, headers de `_headers` presentes (HSTS, CSP, nosniff, frame-ancestors, permissions-policy, referrer-policy), `_headers` no se sirve como archivo (404) y smoke de la app en headless Chrome sin errores.
 - Resuelto: `http://` redirige con 301 (**Always Use HTTPS** activo en Cloudflare) y `favicon.svg`/`favicon.ico` sirven 200 (M5).
+- PWA (M6, `odd/tasks/pwa-offline.md`): `site/manifest.webmanifest`, íconos en `site/icons/` y service worker `site/sw.js` (precache del shell + fuentes + íconos; navegación network-first con fallback offline a `/index.html`; assets cache-first; caché versionada `taller-libros-vN` y `Cache-Control: no-cache` para `/sw.js`). La CSP suma `manifest-src 'self'`, `worker-src 'self'` y `connect-src 'self'` (el SW hereda la CSP y necesita `connect-src` para precachear).
 - **No agregar** analytics, ads ni CDN de terceros: el diferencial es "las imágenes no salen del dispositivo".
 
 > Nota histórica: la alternativa Cloudflare Pages (build command vacío + output `site/`) también sirve; el wizard nuevo de Git usa Workers Builds (static assets), que es lo que quedó conectado.

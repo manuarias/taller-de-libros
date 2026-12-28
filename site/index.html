@@ -330,6 +330,25 @@ main{min-width:0;padding:0 0 80px}
     <div class="seg" data-seg="coverStyle" role="group" aria-labelledby="k-coverStyle">
       <button data-v="full">Foto a sangre</button>
       <button data-v="framed">Foto enmarcada</button>
+      <button data-v="band">Banda</button>
+    </div>
+    <span class="f" id="k-coverPos">Posición del texto</span>
+    <div class="seg" data-seg="coverPos" role="group" aria-labelledby="k-coverPos">
+      <button data-v="top">Arriba</button>
+      <button data-v="center">Centro</button>
+      <button data-v="bottom">Abajo</button>
+    </div>
+    <span class="f" id="k-coverAlign">Alineación</span>
+    <div class="seg" data-seg="coverAlign" role="group" aria-labelledby="k-coverAlign">
+      <button data-v="left">Izquierda</button>
+      <button data-v="center">Centro</button>
+      <button data-v="right">Derecha</button>
+    </div>
+    <span class="f" id="k-coverTitleSize">Tamaño del título</span>
+    <div class="seg" data-seg="coverTitleSize" role="group" aria-labelledby="k-coverTitleSize">
+      <button data-v="small">Chico</button>
+      <button data-v="normal">Normal</button>
+      <button data-v="large">Grande</button>
     </div>
     <label class="f" for="k-title">Título</label><input type="text" data-k="title" id="k-title">
     <label class="f" for="k-subtitle">Subtítulo</label><input type="text" data-k="subtitle" id="k-subtitle">
@@ -432,6 +451,7 @@ function pageSpec(p, num, b, st){
     background: dark ? st.coverBg : st.pageBg,
     image: null,
     shade: null,
+    band: null,
     text: null,
     backAuthor: null,
     slots: [],
@@ -444,8 +464,10 @@ function pageSpec(p, num, b, st){
     }
   };
   const coverBlocks = () => {
-    const blocks = [{kind:'title', text:st.title, raw:st.title, size:W*.1, lh:.95, gap:0,
-      family:st.font, font:`${W*.1}px ${F}`}];
+    const titleScale = st.coverTitleSize === 'small' ? .8 : st.coverTitleSize === 'large' ? 1.25 : 1;
+    const titleSize = W*.1*titleScale;
+    const blocks = [{kind:'title', text:st.title, raw:st.title, size:titleSize, lh:.95, gap:0,
+      family:st.font, font:`${titleSize}px ${F}`}];
     if (st.subtitle) blocks.push({kind:'subtitle', text:st.subtitle, raw:st.subtitle, size:W*.038, lh:1.2, gap:W*.02,
       family:'body', font:`italic ${W*.038}px ${FONTS.body}`});
     if (st.author) blocks.push({kind:'author', text:upper(st.author), raw:st.author, size:W*.022, lh:1.3, gap:W*.04,
@@ -455,30 +477,52 @@ function pageSpec(p, num, b, st){
   if (p.type === 'cover'){
     const light = isLight(st.coverBg);
     const textColor = light ? ink : white;
-    if (p.img && st.coverStyle === 'full'){
+    const style = st.coverStyle;
+    // fallbacks keep legacy geometry when the new state keys are absent
+    const pos = st.coverPos || (style === 'framed' ? 'top' : 'bottom');
+    const align = st.coverAlign || 'left';
+    if (p.img && style === 'full'){
       spec.image = { x:0, y:0, w:PW, h:PH, fit:'cover' };
       spec.shade = { x:0, y:PH*.45, w:PW, h:PH*.55,
         css:'linear-gradient(transparent,rgba(0,0,0,.55))',
         stops:[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.55)']] };
-      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:white, valign:'bottom', halign:'left', blocks:coverBlocks() };
+      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:white, valign:pos, halign:align, blocks:coverBlocks() };
+    } else if (p.img && style === 'band'){
+      spec.image = { x:0, y:0, w:PW, h:PH, fit:'cover' };
+      // full-width solid band (~36% of page height) at top, center or bottom
+      const bh = PH*.36;
+      const by = pos === 'top' ? 0 : pos === 'center' ? (PH-bh)/2 : PH-bh;
+      spec.band = { x:0, y:by, w:PW, h:bh, color:st.coverBg };
+      const padX = W*.08, padY = PH*.03;
+      spec.text = { x:padX, y:by+padY, w:PW-2*padX, h:bh-2*padY,
+        color:light ? ink : white, valign:'center', halign:align, blocks:coverBlocks() };
     } else if (p.img){
       const ih = (H-2*m)*0.66;
       spec.image = { x:b+m, y:b+m, w:W-2*m, h:ih, fit:'cover' };
-      spec.text = { x:b+m, y:b+m+ih+m*.6, w:W-2*m, h:H-2*m-ih-m*.6, color:textColor, valign:'top', halign:'left', blocks:coverBlocks() };
+      spec.text = { x:b+m, y:b+m+ih+m*.6, w:W-2*m, h:H-2*m-ih-m*.6, color:textColor, valign:pos, halign:align, blocks:coverBlocks() };
     } else {
-      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:textColor, valign:'bottom', halign:'left', blocks:coverBlocks() };
+      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:textColor, valign:pos, halign:align, blocks:coverBlocks() };
     }
   } else if (p.type === 'back'){
     if (st.author){
+      // legacy back author sits bottom-center when the new keys are absent
+      const pos = st.coverPos || 'bottom';
+      const align = st.coverAlign || 'center';
+      const baselineY = pos === 'top' ? b+m+4 : pos === 'center' ? (b+H)/2+1.5 : b+H-m;
+      const x = align === 'left' ? b+m : align === 'right' ? b+W-m : PW/2;
+      const boxX = align === 'center' ? 0 : b+m;
+      const boxW = align === 'center' ? PW : W-2*m;
       spec.backAuthor = {
         text: upper(st.author),
         size: 2.8,
         font: `2.8px ${F}`,
         color: isLight(st.coverBg) ? ink : 'rgba(255,255,255,.75)',
-        x: PW/2,
-        baselineY: b+H-m,
-        box: { x:0, y:b+H-m-4, w:PW, h:5 },
-        letterSpacing: '.25em'
+        x,
+        baselineY,
+        box: { x:boxX, y:baselineY-4, w:boxW, h:5 },
+        letterSpacing: '.25em',
+        valign: pos,
+        halign: align
       };
     }
   } else if (p.type === 'title'){
@@ -680,6 +724,7 @@ function paperLayout(wmm, hmm, b){
 /* print-model:end */
 const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
   pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
+  coverPos:'bottom',coverAlign:'left',coverTitleSize:'normal',
   title:'Cuaderno de imágenes',subtitle:'',author:'',dedication:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
 const stored = JSON.parse(safeStoredRaw(localStorage.getItem('taller-libros')));
 /* settings:start */
@@ -710,7 +755,8 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 /* templates:start */
 /* saved template format: {name, config}; config keeps only format/design/print keys, never texts or zoom */
 const TEMPLATE_KEYS = ['size','orient','margin','bleed','imposition','pad4','layout','fit','gap','pageBg',
-  'captions','pageNumbers','guides','cover','coverFromFirst','coverStyle','font','coverBg','titlePage','endpapers',
+  'captions','pageNumbers','guides','cover','coverFromFirst','coverStyle',
+  'coverPos','coverAlign','coverTitleSize','font','coverBg','titlePage','endpapers',
   'dpi','target','paper','minMargin','marks'];
 const TEMPLATE_MAX = 50;
 const TEMPLATE_NAME_MAX = 40;
@@ -720,7 +766,10 @@ const TEMPLATE_ENUMS = {
   imposition: ['single','booklet','stack'],
   layout: ['full','single','duo','quad','six'],
   fit: ['contain','cover'],
-  coverStyle: ['full','framed'],
+  coverStyle: ['full','framed','band'],
+  coverPos: ['top','center','bottom'],
+  coverAlign: ['left','center','right'],
+  coverTitleSize: ['small','normal','large'],
   font: ['display','body','ui'],
   dpi: ['300','150'],
   target: ['home','press'],
@@ -918,7 +967,9 @@ function renderTextBlock(t){
   const el = box('ctitle', t.x, t.y, t.w, t.h);
   el.style.color = t.color;
   el.style.justifyContent = t.valign === 'center' ? 'center' : t.valign === 'top' ? 'flex-start' : 'flex-end';
-  if (t.halign === 'center'){ el.style.alignItems='center'; el.style.textAlign='center'; }
+  const textAlign = t.halign === 'center' ? 'center' : t.halign === 'right' ? 'right' : 'left';
+  el.style.alignItems = t.halign === 'center' ? 'center' : t.halign === 'right' ? 'flex-end' : 'flex-start';
+  el.style.textAlign = textAlign;
   el.innerHTML = t.blocks.map(textBlockHtml).join('');
   return el;
 }
@@ -938,11 +989,16 @@ function renderPage(p, num, b, preview, lowRef){
     const shade = box('slot', sp.shade.x, sp.shade.y, sp.shade.w, sp.shade.h);
     shade.style.background = sp.shade.css; el.appendChild(shade);
   }
+  if (sp.band){
+    const band = box('slot band', sp.band.x, sp.band.y, sp.band.w, sp.band.h);
+    band.style.background = sp.band.color; el.appendChild(band);
+  }
   if (sp.text) el.appendChild(renderTextBlock(sp.text));
   if (sp.backAuthor){
     const a = sp.backAuthor, t = box('pnum', a.box.x, a.box.y, a.box.w, a.box.h);
     t.style.fontSize = a.size+'mm'; t.style.letterSpacing = a.letterSpacing;
     t.style.textTransform = 'uppercase'; t.style.color = a.color;
+    t.style.textAlign = a.halign === 'left' ? 'left' : a.halign === 'right' ? 'right' : 'center';
     t.style.fontFamily = fontVar(); t.textContent = s.author; el.appendChild(t);
   }
   for (const sl of sp.slots){
@@ -1634,8 +1690,9 @@ function cTextBlock(ctx, blocks, x, y, w, h, color, valign, halign){
   laid.forEach(b=>{ if (!b.rule) b.hgt = b.lines.length*b.size*b.lh; });
   const total = laid.reduce((a,b)=>a+b.hgt+(b.gap||0),0);
   let cy = valign==='bottom' ? y+h-total : valign==='center' ? y+(h-total)/2 : y;
-  ctx.textBaseline = 'alphabetic'; ctx.textAlign = halign;
-  const tx = halign==='center' ? x+w/2 : x;
+  const align = halign==='center' ? 'center' : halign==='right' ? 'right' : 'left';
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = align;
+  const tx = align==='center' ? x+w/2 : align==='right' ? x+w : x;
   laid.forEach(b=>{
     cy += b.gap||0;
     if (b.rule){ ctx.fillStyle = b.color || PAGE_RED; ctx.fillRect(x+w/2-b.w/2, cy+b.size/2-.2, b.w, .4); cy += b.hgt; return; }
@@ -1661,10 +1718,13 @@ function cDrawPage(ctx, p, num, b, ox){
     sp.shade.stops.forEach(([at,color])=>g.addColorStop(at,color));
     ctx.fillStyle = g; ctx.fillRect(sp.shade.x, sp.shade.y, sp.shade.w, sp.shade.h);
   }
+  if (sp.band){
+    ctx.fillStyle = sp.band.color; ctx.fillRect(sp.band.x, sp.band.y, sp.band.w, sp.band.h);
+  }
   if (sp.text) cTextBlock(ctx, sp.text.blocks, sp.text.x, sp.text.y, sp.text.w, sp.text.h, sp.text.color, sp.text.valign, sp.text.halign);
   if (sp.backAuthor){
     const a = sp.backAuthor;
-    ctx.font = a.font; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.font = a.font; ctx.textAlign = a.halign || 'center'; ctx.textBaseline='alphabetic';
     ctx.fillStyle = a.color; ctx.fillText(a.text, a.x, a.baselineY);
   }
   for (const sl of sp.slots){

@@ -13,6 +13,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 - **Candidatas**: el resto.
 - **Revisión nativa de la feature de confiabilidad (aprobada)**: los hallazgos asesorativos no bloqueantes quedaron resueltos (pinar GitHub Actions por SHA en su momento, y en la feature `odd/tasks/fidelidad-impresion-y-endurecimiento.md`: whitelist de `fontVar`, legibilidad en `isLight`/`renderTextBlock`/restore, avisos de persistencia/restauración, restore paralelo y tests de comportamiento en lugar de regex sobre el fuente). Detalle original en `odd/tasks/confiabilidad-y-geometria.md` (L11).
 - **Deuda técnica resuelta**: E3, E4 y E5 (feature `odd/tasks/deuda-tecnica-e3-e4-e5.md`: debounce y re-render dirigido de textos/zoom, contrato y tests del escritor de PDF, `esc()` con comilla simple, versión en los settings y sin `_low` como expando).
+- **Plantillas (M10)**: feature `odd/tasks/plantillas.md` (guardar/aplicar/eliminar configuraciones de formato con nombre en `localStorage` `taller-libros-templates`; no guarda textos ni zoom).
 
 ## 1. Antes de publicar la app
 

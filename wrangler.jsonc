@@ -1,11 +1,15 @@
 {
   // Static-assets Worker for Cloudflare Workers Builds (Git-connected).
-  // Deploy command: `npx wrangler deploy` — Preview command: `npx wrangler versions upload`
+  // Deploy command (main): `npx wrangler deploy`.
+  // Preview command (configured in Cloudflare Workers Builds; only develop creates a Preview):
+  //   if [ "$WORKERS_CI_BRANCH" = "develop" ]; then npx wrangler preview; else echo "Preview omitido: $WORKERS_CI_BRANCH"; fi
+  // `previews` is required by `wrangler preview`; empty = Previews use the same top-level settings.
   // `site/_headers` is applied natively because it lives inside the assets directory.
   "name": "taller-de-libros",
   "compatibility_date": "2026-12-27",
   "assets": {
     "directory": "./site",
     "not_found_handling": "404-page"
-  }
+  },
+  "previews": {}
 }

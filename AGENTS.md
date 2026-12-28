@@ -4,11 +4,12 @@ Guía corta para agentes que trabajen en este repo. El proyecto es una app web e
 
 ## Estructura
 
-- `site/index.html` — la app completa (HTML + CSS + JS en un solo archivo). `site/_headers` — headers de seguridad para Cloudflare Pages.
-- `tests/` — suites `node:test` sin dependencias: `imposition`, `page-spec`, `robustness`, `project-store`, `release-tag`.
+- `site/index.html` — la app completa (HTML + CSS + JS en un solo archivo). `site/_headers` — headers de seguridad/CSP para Cloudflare Workers static assets.
+- `site/` además: `404.html`, `fonts/` (woff2 OFL propias), `icons/`, `manifest.webmanifest`, `sw.js` (modo offline), `og.png` y favicons.
+- `tests/` — suites `node:test` sin dependencias: `imposition`, `page-spec`, `robustness`, `project-store`, `print`, `movil`, `pwa`, `csp`, `release-tag`.
 - `scripts/release-tag.mjs` — calcula/crea el próximo tag semver desde los Conventional Commits.
-- `docs/publicacion.md` — revisión de seguridad y plan de deploy (Cloudflare Pages, subdominio de `tinku.ar`, sin exponer el VPS). `docs/mejoras.md` — backlog de mejoras.
-- `odd/tasks/` — documento por feature con Specs/Tasks/Log y evidencia (una línea `L#` por decisión o evidencia).
+- `README.md` — presentación del producto. `docs/README.md` — índice de la documentación: `guia-de-uso.md`, `flujo-de-trabajo.md` (ramas, releases, CI, deploy, previews), `publicacion.md` (seguridad y deploy), `mejoras.md` (backlog) y `capturas/`.
+- `odd/tasks/` — documento por feature con Specs/Tasks/Log y evidencia (una línea `L#` por decisión o evidencia); indexados en `docs/README.md`.
 - `video/` — fuentes del material de difusión; los renders (`*.mp4`, `*.png`, `*.wav`) están ignorados en git.
 - `.github/workflows/` — `ci.yml` (tests + sintaxis del script inline en push/PR), `release.yml` (tag + GitHub Release en push a `main`), `back-merge.yml` (sincroniza `develop` desde `main`).
 
@@ -25,7 +26,8 @@ Chequeo de sintaxis que corre el CI: extraer el `<script>` de `site/index.html` 
 ## Reglas de edición
 
 - **Cero dependencias, cero build.** La app es un solo archivo `site/index.html`; no agregar frameworks, bundlers ni llamadas de red. Nada de analytics/CDN/terceros: el diferencial es que las imágenes no salen del dispositivo.
-- **Marcadores extraídos por tests.** `tests/*.test.mjs` leen bloques de `site/index.html` entre comentarios: `/* page-spec:start/end */`, `/* robustness:start/end */`, `/* settings:start/end */`, `/* project-store:start/end */`, `/* imposition:start/end */`, `/* templates:start/end */`, y el bloque de arranque `const stored = JSON.parse(...) ... delete s.booklet;`. No renombrar ni mover los marcadores sin actualizar los tests.
+- **Marcadores extraídos por tests.** `tests/*.test.mjs` leen bloques de `site/index.html` entre comentarios: `/* page-spec:start/end */`, `/* robustness:start/end */`, `/* settings:start/end */`, `/* project-store:start/end */`, `/* imposition:start/end */`, `/* print-model:start/end */`, `/* print-layout:start/end */`, `/* pdf-writer:start/end */`, `/* reorder:start/end */`, `/* preview-fit:start/end */`, `/* templates:start/end */`, y el bloque de arranque `const stored = JSON.parse(...) ... delete s.booklet;`; `/* sw-config:start/end */` en `site/sw.js`. No renombrar ni mover los marcadores sin actualizar los tests.
+- **CSP con hash de script.** `site/_headers` declara `script-src 'sha256-…'`: si cambiás el `<script>` inline de `site/index.html`, recalculá el hash y actualizalo en `_headers` (`tests/csp.test.mjs` lo exige). `style-src` mantiene `'unsafe-inline'` por los atributos `style`. Nada de recursos de terceros: fuentes OFL propias en `site/fonts/`.
 - **Una sola fuente de verdad por página.** `pageSpec()` define cajas, colores y tipografía para la vista previa DOM y el PDF canvas. No duplicar constantes de geometría/tipografía en los renderers.
 - **Persistencia (IndexedDB `taller-libros`).** Stores `meta` (orden + epígrafes) e `images` (id, name, blob). Toda falla de IndexedDB degrada a memoria sin romper la app. Revocar blob URLs al quitar/vaciar/invalidar.
 - **Límites.** Canvas capeado a 16.777.216 px (Safari/iOS) con DPI efectivo informado; inputs numéricos clampeados a `min`/`max`; settings corruptos caen a defaults.

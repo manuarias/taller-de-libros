@@ -59,7 +59,8 @@ section.box{padding:18px 22px;border-bottom:1px solid var(--line)}
 .box h2 b{font-family:var(--display);font-size:22px;color:var(--red);font-weight:400;letter-spacing:0}
 label.f,.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-select,input[type=text],input[type=number]{width:100%;font:14px var(--ui);padding:7px 9px;border:1.5px solid var(--ink);background:#fbf8f2;border-radius:0;color:var(--ink)}
+select,input[type=text],input[type=number],textarea{width:100%;font:14px var(--ui);padding:7px 9px;border:1.5px solid var(--ink);background:#fbf8f2;border-radius:0;color:var(--ink)}
+textarea{resize:vertical;min-height:70px}
 input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2px;background:#fbf8f2}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;cursor:pointer}
 .chk input{accent-color:var(--red);width:16px;height:16px}
@@ -75,6 +76,13 @@ input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2
 .mini{font-size:12px;display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
 .mini a{color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .mini a.red{color:var(--red)}
+.tplRow{display:flex;align-items:center;gap:10px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.tplRow:last-child{border-bottom:0}
+.tplRow .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tplRow a{color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tplRow a.red{color:var(--red)}
+#tplSave{margin-top:8px}
+#tplList{margin-top:10px}
 .thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
 .th{position:relative;aspect-ratio:1;background:var(--paper2);cursor:grab;border:1.5px solid transparent}
 .th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -141,6 +149,7 @@ main{min-width:0;padding:0 0 80px}
 .ctitle h1{margin:0;font-weight:400;line-height:.95}
 .ctitle h2{margin:0;font-weight:400;font-style:italic}
 .ctitle .au{letter-spacing:.2em;text-transform:uppercase}
+.ctitle .tx{white-space:pre-wrap}
 
 /* view tabs */
 .tabs{display:flex;border:1.5px solid var(--ink)}
@@ -239,6 +248,14 @@ main{min-width:0;padding:0 0 80px}
     <a class="jump" href="#top">Ver vista previa ↓</a>
   </div>
 
+  <section class="box" id="tplBox">
+    <h2>Plantillas</h2>
+    <input type="text" id="tplName" maxlength="40" placeholder="Nombre de la plantilla" aria-label="Nombre de la plantilla">
+    <button class="btn ghostbtn" id="tplSave">Guardar actual</button>
+    <div id="tplList"></div>
+    <p class="note" id="tplNote">Guardá la configuración actual (formato, diseño, tapa e impresión) con un nombre para reutilizarla. No guarda los textos ni el zoom.</p>
+  </section>
+
   <section class="box">
     <h2><b>1</b> Imágenes</h2>
     <div class="drop" id="drop">
@@ -313,10 +330,30 @@ main{min-width:0;padding:0 0 80px}
     <div class="seg" data-seg="coverStyle" role="group" aria-labelledby="k-coverStyle">
       <button data-v="full">Foto a sangre</button>
       <button data-v="framed">Foto enmarcada</button>
+      <button data-v="band">Banda</button>
+    </div>
+    <span class="f" id="k-coverPos">Posición del texto</span>
+    <div class="seg" data-seg="coverPos" role="group" aria-labelledby="k-coverPos">
+      <button data-v="top">Arriba</button>
+      <button data-v="center">Centro</button>
+      <button data-v="bottom">Abajo</button>
+    </div>
+    <span class="f" id="k-coverAlign">Alineación</span>
+    <div class="seg" data-seg="coverAlign" role="group" aria-labelledby="k-coverAlign">
+      <button data-v="left">Izquierda</button>
+      <button data-v="center">Centro</button>
+      <button data-v="right">Derecha</button>
+    </div>
+    <span class="f" id="k-coverTitleSize">Tamaño del título</span>
+    <div class="seg" data-seg="coverTitleSize" role="group" aria-labelledby="k-coverTitleSize">
+      <button data-v="small">Chico</button>
+      <button data-v="normal">Normal</button>
+      <button data-v="large">Grande</button>
     </div>
     <label class="f" for="k-title">Título</label><input type="text" data-k="title" id="k-title">
     <label class="f" for="k-subtitle">Subtítulo</label><input type="text" data-k="subtitle" id="k-subtitle">
     <label class="f" for="k-author">Autor/a</label><input type="text" data-k="author" id="k-author">
+    <label class="f" for="k-dedication">Dedicatoria / página de texto</label><textarea data-k="dedication" id="k-dedication" rows="3" placeholder="Texto opcional para una página antes del contenido"></textarea>
     <div class="row">
       <div><label class="f" for="k-font">Tipografía</label>
         <select data-k="font" id="k-font"><option value="display">Bodoni Moda</option><option value="body">EB Garamond</option><option value="ui">Jost</option></select></div>
@@ -414,6 +451,7 @@ function pageSpec(p, num, b, st){
     background: dark ? st.coverBg : st.pageBg,
     image: null,
     shade: null,
+    band: null,
     text: null,
     backAuthor: null,
     slots: [],
@@ -426,8 +464,10 @@ function pageSpec(p, num, b, st){
     }
   };
   const coverBlocks = () => {
-    const blocks = [{kind:'title', text:st.title, raw:st.title, size:W*.1, lh:.95, gap:0,
-      family:st.font, font:`${W*.1}px ${F}`}];
+    const titleScale = st.coverTitleSize === 'small' ? .8 : st.coverTitleSize === 'large' ? 1.25 : 1;
+    const titleSize = W*.1*titleScale;
+    const blocks = [{kind:'title', text:st.title, raw:st.title, size:titleSize, lh:.95, gap:0,
+      family:st.font, font:`${titleSize}px ${F}`}];
     if (st.subtitle) blocks.push({kind:'subtitle', text:st.subtitle, raw:st.subtitle, size:W*.038, lh:1.2, gap:W*.02,
       family:'body', font:`italic ${W*.038}px ${FONTS.body}`});
     if (st.author) blocks.push({kind:'author', text:upper(st.author), raw:st.author, size:W*.022, lh:1.3, gap:W*.04,
@@ -437,30 +477,52 @@ function pageSpec(p, num, b, st){
   if (p.type === 'cover'){
     const light = isLight(st.coverBg);
     const textColor = light ? ink : white;
-    if (p.img && st.coverStyle === 'full'){
+    const style = st.coverStyle;
+    // fallbacks keep legacy geometry when the new state keys are absent
+    const pos = st.coverPos || (style === 'framed' ? 'top' : 'bottom');
+    const align = st.coverAlign || 'left';
+    if (p.img && style === 'full'){
       spec.image = { x:0, y:0, w:PW, h:PH, fit:'cover' };
       spec.shade = { x:0, y:PH*.45, w:PW, h:PH*.55,
         css:'linear-gradient(transparent,rgba(0,0,0,.55))',
         stops:[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.55)']] };
-      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:white, valign:'bottom', halign:'left', blocks:coverBlocks() };
+      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:white, valign:pos, halign:align, blocks:coverBlocks() };
+    } else if (p.img && style === 'band'){
+      spec.image = { x:0, y:0, w:PW, h:PH, fit:'cover' };
+      // full-width solid band (~36% of page height) at top, center or bottom
+      const bh = PH*.36;
+      const by = pos === 'top' ? 0 : pos === 'center' ? (PH-bh)/2 : PH-bh;
+      spec.band = { x:0, y:by, w:PW, h:bh, color:st.coverBg };
+      const padX = W*.08, padY = PH*.03;
+      spec.text = { x:padX, y:by+padY, w:PW-2*padX, h:bh-2*padY,
+        color:light ? ink : white, valign:'center', halign:align, blocks:coverBlocks() };
     } else if (p.img){
       const ih = (H-2*m)*0.66;
       spec.image = { x:b+m, y:b+m, w:W-2*m, h:ih, fit:'cover' };
-      spec.text = { x:b+m, y:b+m+ih+m*.6, w:W-2*m, h:H-2*m-ih-m*.6, color:textColor, valign:'top', halign:'left', blocks:coverBlocks() };
+      spec.text = { x:b+m, y:b+m+ih+m*.6, w:W-2*m, h:H-2*m-ih-m*.6, color:textColor, valign:pos, halign:align, blocks:coverBlocks() };
     } else {
-      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:textColor, valign:'bottom', halign:'left', blocks:coverBlocks() };
+      spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:textColor, valign:pos, halign:align, blocks:coverBlocks() };
     }
   } else if (p.type === 'back'){
     if (st.author){
+      // legacy back author sits bottom-center when the new keys are absent
+      const pos = st.coverPos || 'bottom';
+      const align = st.coverAlign || 'center';
+      const baselineY = pos === 'top' ? b+m+4 : pos === 'center' ? (b+H)/2+1.5 : b+H-m;
+      const x = align === 'left' ? b+m : align === 'right' ? b+W-m : PW/2;
+      const boxX = align === 'center' ? 0 : b+m;
+      const boxW = align === 'center' ? PW : W-2*m;
       spec.backAuthor = {
         text: upper(st.author),
         size: 2.8,
         font: `2.8px ${F}`,
         color: isLight(st.coverBg) ? ink : 'rgba(255,255,255,.75)',
-        x: PW/2,
-        baselineY: b+H-m,
-        box: { x:0, y:b+H-m-4, w:PW, h:5 },
-        letterSpacing: '.25em'
+        x,
+        baselineY,
+        box: { x:boxX, y:baselineY-4, w:boxW, h:5 },
+        letterSpacing: '.25em',
+        valign: pos,
+        halign: align
       };
     }
   } else if (p.type === 'title'){
@@ -472,6 +534,11 @@ function pageSpec(p, num, b, st){
     if (st.author) blocks.push({kind:'author', text:upper(st.author), raw:st.author, size:W*.02, lh:1.3, gap:W*.05,
       family:st.font, font:`${W*.02}px ${F}`});
     spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:ink, valign:'center', halign:'center', blocks };
+  } else if (p.type === 'text'){
+    const blocks = [{kind:'text', text:st.dedication, raw:st.dedication, size:W*.038, lh:1.45, gap:0,
+      family:'body', font:`${W*.038}px ${FONTS.body}`}];
+    spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:isLight(st.pageBg) ? ink : white,
+      valign:'center', halign:'center', blocks };
   } else if (p.type === 'content'){
     if (st.layout === 'full'){
       spec.slots.push({ index:0, x:0, y:0, w:PW, h:PH, fit:'cover', caption:null });
@@ -538,6 +605,17 @@ function canvasPlan(wmm, hmm, dpi, maxPx = MAX_CANVAS_PX){
   return {w, h, dpi: eff, requestedDpi: dpi, reduced: true};
 }
 /* robustness:end */
+/* debounce:start */
+function debounce(fn, ms){
+  let t = null;
+  const run = (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => { t = null; fn(...args); }, ms);
+  };
+  run.cancel = () => { clearTimeout(t); t = null; };
+  return run;
+}
+/* debounce:end */
 /* project-store:start */
 /* persisted project: database `taller-libros`, store `meta` (order + captions) and store `images` (id, name, blob) */
 const PROJ_DB = 'taller-libros', PROJ_VER = 1, PROJ_META_KEY = 'project';
@@ -646,9 +724,12 @@ function paperLayout(wmm, hmm, b){
 /* print-model:end */
 const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
   pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
-  title:'Cuaderno de imágenes',subtitle:'',author:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
+  coverPos:'bottom',coverAlign:'left',coverTitleSize:'normal',
+  title:'Cuaderno de imágenes',subtitle:'',author:'',dedication:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
 const stored = JSON.parse(safeStoredRaw(localStorage.getItem('taller-libros')));
 /* settings:start */
+const SETTINGS_VER = 1;
+function settingsPayload(st){ return JSON.stringify({...st, v: SETTINGS_VER}); }
 /* raw settings text that JSON.parse can always handle: corrupt or non-object → '{}' */
 function safeStoredRaw(raw){
   if (raw == null || raw === '') return '{}';
@@ -661,13 +742,98 @@ function safeStoredRaw(raw){
 let s = Object.assign({}, DEF, stored);
 if (!stored.imposition) s.imposition = stored.booklet ? 'booklet' : 'single';
 if (!['single','booklet','stack'].includes(s.imposition)) s.imposition = 'single';
+delete s.v;
 delete s.booklet;
 let images = [];
 const $ = q => document.querySelector(q);
-const save = () => { try { localStorage.setItem('taller-libros', JSON.stringify(s)); } catch {} };
+const save = () => { try { localStorage.setItem('taller-libros', settingsPayload(s)); } catch {} };
 const FONT_VARS = {display:'var(--display)', body:'var(--body)', ui:'var(--ui)'};
 const fontVar = () => FONT_VARS[s.font] || FONT_VARS.display;
-const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* escape:start */
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* escape:end */
+/* templates:start */
+/* saved template format: {name, config}; config keeps only format/design/print keys, never texts or zoom */
+const TEMPLATE_KEYS = ['size','orient','margin','bleed','imposition','pad4','layout','fit','gap','pageBg',
+  'captions','pageNumbers','guides','cover','coverFromFirst','coverStyle',
+  'coverPos','coverAlign','coverTitleSize','font','coverBg','titlePage','endpapers',
+  'dpi','target','paper','minMargin','marks'];
+const TEMPLATE_MAX = 50;
+const TEMPLATE_NAME_MAX = 40;
+const TEMPLATE_ENUMS = {
+  size: ['a5','a4','letter','trade','sq21','sq20','sq15'],
+  orient: ['portrait','landscape'],
+  imposition: ['single','booklet','stack'],
+  layout: ['full','single','duo','quad','six'],
+  fit: ['contain','cover'],
+  coverStyle: ['full','framed','band'],
+  coverPos: ['top','center','bottom'],
+  coverAlign: ['left','center','right'],
+  coverTitleSize: ['small','normal','large'],
+  font: ['display','body','ui'],
+  dpi: ['300','150'],
+  target: ['home','press'],
+  paper: ['a4','letter','legal','a3']
+};
+const TEMPLATE_RANGES = {margin:[0,60], bleed:[0,10], gap:[0,30], minMargin:[0,25]};
+const TEMPLATE_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const isPlainObject = v => v != null && typeof v === 'object' && !Array.isArray(v);
+function templateConfig(st){
+  const cfg = {};
+  if (!isPlainObject(st)) return cfg;
+  for (const k of TEMPLATE_KEYS) if (Object.prototype.hasOwnProperty.call(st, k)) cfg[k] = st[k];
+  return cfg;
+}
+/* localStorage raw text → clean [{name, config}] (corrupt/non-array → []); last duplicate wins,
+   names are trimmed to 40 chars, and at most the last 50 templates are kept */
+function normalizeTemplates(raw){
+  if (typeof raw !== 'string') return [];
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return []; }
+  if (!Array.isArray(parsed)) return [];
+  const byName = new Map();
+  for (const entry of parsed){
+    if (!isPlainObject(entry) || typeof entry.name !== 'string' || !isPlainObject(entry.config)) continue;
+    const name = entry.name.trim().slice(0, TEMPLATE_NAME_MAX);
+    if (!name) continue;
+    const config = {};
+    for (const k of TEMPLATE_KEYS){
+      if (!Object.prototype.hasOwnProperty.call(entry.config, k)) continue;
+      const v = entry.config[k];
+      const t = typeof v;
+      if (t === 'string' || t === 'boolean' || (t === 'number' && Number.isFinite(v))) config[k] = v;
+    }
+    byName.delete(name);
+    byName.set(name, {name, config});
+  }
+  return [...byName.values()].slice(-TEMPLATE_MAX);
+}
+/* new state with valid cfg values applied; numbers are clamped to their input range, invalid values ignored */
+function applyTemplateConfig(st, cfg, def){
+  const out = isPlainObject(st) ? {...st} : {};
+  if (!isPlainObject(cfg) || !isPlainObject(def)) return out;
+  for (const k of TEMPLATE_KEYS){
+    if (!Object.prototype.hasOwnProperty.call(cfg, k) || !Object.prototype.hasOwnProperty.call(def, k)) continue;
+    const v = cfg[k], dv = def[k];
+    if (typeof dv === 'boolean'){
+      if (typeof v === 'boolean') out[k] = v;
+    } else if (typeof dv === 'number'){
+      if (typeof v === 'number' && Number.isFinite(v)){
+        const range = TEMPLATE_RANGES[k];
+        // clamp accepted numbers to the range of the corresponding input
+        out[k] = range ? Math.min(range[1], Math.max(range[0], v)) : v;
+      }
+    } else if (typeof dv === 'string'){
+      if (k === 'pageBg' || k === 'coverBg'){
+        if (typeof v === 'string' && TEMPLATE_COLOR_RE.test(v)) out[k] = v;
+      } else if (TEMPLATE_ENUMS[k]){
+        if (typeof v === 'string' && TEMPLATE_ENUMS[k].includes(v)) out[k] = v;
+      }
+    }
+  }
+  return out;
+}
+/* templates:end */
 function fontsReady(){
   try {
     if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
@@ -726,6 +892,7 @@ function buildPages(){
     if (s.endpapers) pages.push({type:'blank'});
   }
   if (s.titlePage) pages.push({type:'title'});
+  if (s.dedication && s.dedication.trim()) pages.push({type:'text'});
   const [c,r] = grid(s.layout,W,H), per = c*r;
   for (let i=0;i<pool.length;i+=per) pages.push({type:'content', imgs:pool.slice(i,i+per)});
   const tail = [];
@@ -790,7 +957,7 @@ function textBlockHtml(b){
   if (b.kind === 'rule')
     return `<div style="width:${b.w}mm;height:${b.size}mm;background:${b.color};margin-top:${b.gap||0}mm"></div>`;
   const tag = b.kind === 'title' ? 'h1' : b.kind === 'subtitle' ? 'h2' : 'div';
-  const cls = b.kind === 'author' ? ' class="au"' : '';
+  const cls = b.kind === 'author' ? ' class="au"' : b.kind === 'text' ? ' class="tx"' : '';
   const family = b.family === 'body' ? FONT_VARS.body : fontVar();
   const marginTop = b.gap ? `;margin-top:${b.gap}mm` : '';
   const style = `font-family:${family};font-size:${b.size}mm;line-height:${b.lh}${marginTop}`;
@@ -800,11 +967,13 @@ function renderTextBlock(t){
   const el = box('ctitle', t.x, t.y, t.w, t.h);
   el.style.color = t.color;
   el.style.justifyContent = t.valign === 'center' ? 'center' : t.valign === 'top' ? 'flex-start' : 'flex-end';
-  if (t.halign === 'center'){ el.style.alignItems='center'; el.style.textAlign='center'; }
+  const textAlign = t.halign === 'center' ? 'center' : t.halign === 'right' ? 'right' : 'left';
+  el.style.alignItems = t.halign === 'center' ? 'center' : t.halign === 'right' ? 'flex-end' : 'flex-start';
+  el.style.textAlign = textAlign;
   el.innerHTML = t.blocks.map(textBlockHtml).join('');
   return el;
 }
-function renderPage(p, num, b, preview){
+function renderPage(p, num, b, preview, lowRef){
   const sp = pageSpec(p, num, b, s);
   const el = document.createElement('div'); el.className = 'page';
   el.style.width = sp.PW+'mm'; el.style.height = sp.PH+'mm';
@@ -820,11 +989,16 @@ function renderPage(p, num, b, preview){
     const shade = box('slot', sp.shade.x, sp.shade.y, sp.shade.w, sp.shade.h);
     shade.style.background = sp.shade.css; el.appendChild(shade);
   }
+  if (sp.band){
+    const band = box('slot band', sp.band.x, sp.band.y, sp.band.w, sp.band.h);
+    band.style.background = sp.band.color; el.appendChild(band);
+  }
   if (sp.text) el.appendChild(renderTextBlock(sp.text));
   if (sp.backAuthor){
     const a = sp.backAuthor, t = box('pnum', a.box.x, a.box.y, a.box.w, a.box.h);
     t.style.fontSize = a.size+'mm'; t.style.letterSpacing = a.letterSpacing;
     t.style.textTransform = 'uppercase'; t.style.color = a.color;
+    t.style.textAlign = a.halign === 'left' ? 'left' : a.halign === 'right' ? 'right' : 'center';
     t.style.fontFamily = fontVar(); t.textContent = s.author; el.appendChild(t);
   }
   for (const sl of sp.slots){
@@ -856,7 +1030,7 @@ function renderPage(p, num, b, preview){
       if (sp.guides.margin) el.appendChild(box('g-margin', sp.guides.margin.x, sp.guides.margin.y, sp.guides.margin.w, sp.guides.margin.h));
     }
   }
-  el._low = lowres.filter(x=>x[1]<sp.guides.lowresDpi).length;
+  if (lowRef) lowRef.n += lowres.filter(x=>x[1]<sp.guides.lowresDpi).length;
   return el;
 }
 
@@ -883,7 +1057,7 @@ function renderPages(pages, lowRef){
     const pp = document.createElement('div'); pp.className='pp'; pp.style.zoom = z;
     sp.forEach(i=>{
       if (i===null){ const g = renderPage({type:'blank'},0,b,false); g.classList.add('ghost'); pp.appendChild(g); return; }
-      const el = renderPage(pages[i], i+1, b, true); lowRef.n += el._low; pp.appendChild(el);
+      const el = renderPage(pages[i], i+1, b, true, lowRef); pp.appendChild(el);
     });
     const lab = document.createElement('div'); lab.className='lab';
     lab.textContent = sp.filter(i=>i!==null).map(i=>label(pages[i],i)).join('  ·  ');
@@ -891,7 +1065,18 @@ function renderPages(pages, lowRef){
   });
   pv.innerHTML=''; pv.appendChild(wrap);
 }
-function label(p,i){ return ({cover:'TAPA',back:'CONTRATAPA',title:`${i+1} PORTADILLA`,blank:`${i+1} BLANCO`}[p.type]) || String(i+1); }
+function label(p,i){ return ({cover:'TAPA',back:'CONTRATAPA',title:`${i+1} PORTADILLA`,text:`${i+1} TEXTO`,blank:`${i+1} BLANCO`}[p.type]) || String(i+1); }
+function renderView(pages, lowRef){
+  if (viewMode === 'sheets'){
+    renderSheetView(pages, lowRef);
+    $('#preview').style.display='none';
+    $('#sheetView').style.display='block';
+  } else {
+    renderPages(pages, lowRef);
+    $('#preview').style.display='block';
+    $('#sheetView').style.display='none';
+  }
+}
 function renderMain(){
   validateState();
   const pages = buildPages();
@@ -902,15 +1087,7 @@ function renderMain(){
     else { renderEmpty(pv); pv.style.display='block'; sv.style.display='none'; }
     renderStats([],0); return;
   }
-  if (viewMode === 'sheets'){
-    renderSheetView(pages, lowRef);
-    $('#preview').style.display='none';
-    $('#sheetView').style.display='block';
-  } else {
-    renderPages(pages, lowRef);
-    $('#preview').style.display='block';
-    $('#sheetView').style.display='none';
-  }
+  renderView(pages, lowRef);
   renderStats(pages, lowRef.n);
 }
 
@@ -939,11 +1116,10 @@ function renderFace(pages, arr, model, lowRef, labelTxt){
   frame.style.width = f.w+'mm'; frame.style.height = f.h+'mm';
   if (f.k !== 1) frame.style.transform = `scale(${f.k})`;
   arr.forEach((pi,j)=>{
-    const p = renderPage(pages[pi], pi+1, model.b, false);
+    const p = renderPage(pages[pi], pi+1, model.b, false, lowRef);
     p.style.position='absolute';
     p.style.left = (model.two ? j*model.W : 0)+'mm'; p.style.top='0mm';
     frame.appendChild(p);
-    lowRef.n += p._low || 0;
     const badge = document.createElement('div'); badge.className='pbadge';
     badge.textContent = 'pág. ' + (pi+1);
     badge.style.left = ((model.two ? j*model.W : 0) + 1.2)+'mm'; badge.style.top='1.2mm';
@@ -1152,7 +1328,7 @@ function renderStats(pages, low){
       <button data-view="sheets" class="${viewMode==='sheets'?'on':''}">Hojas para imprimir</button>
     </div>
     <label class="zoom" for="zoomR">Zoom <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
-  $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); renderMain(); };
+  $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); if (!images.length) return; renderView(buildPages(), {n:0}); };
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { viewMode = b.dataset.view; renderMain(); });
   $('#homeOpts').style.display = s.target==='home' ? 'block' : 'none';
   const marksRow = $('#marksRow'); if (marksRow) marksRow.style.display = isTwoUp() ? 'none' : 'flex';
@@ -1227,7 +1403,7 @@ function renderThumbs(){
   const {W,H} = geom(), [c,r] = grid(s.layout,W,H);
   images.forEach((im,i)=>{
     const d = document.createElement('div'); d.className='th'; d.draggable = true; d.title = im.name;
-    d.innerHTML = `<img src="${im.src}"><span class="n">${i+1}</span>`+
+    d.innerHTML = `<img src="${esc(im.src)}"><span class="n">${i+1}</span>`+
       `<button class="x" title="Quitar" aria-label="Quitar">×</button>`+
       `<button class="mv up" title="Mover antes" aria-label="Mover antes"${i===0?' disabled':''}>↑</button>`+
       `<button class="mv dn" title="Mover después" aria-label="Mover después"${i===images.length-1?' disabled':''}>↓</button>`+
@@ -1251,6 +1427,7 @@ function renderThumbs(){
   });
 }
 function refresh(){ validateState(); invalidate(); renderThumbs(); renderMain(); }
+const refreshTextSoon = debounce(() => { validateState(); invalidate(); renderMain(); }, 180);
 
 /* ---------- loading images ---------- */
 let uid = 0;
@@ -1488,7 +1665,8 @@ function cDrawImg(ctx, im, x, y, w, h, fit){
   ctx.drawImage(im.el, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
   ctx.restore();
 }
-function wrapLines(ctx, text, maxW){
+/* text-wrap:start */
+function wrapParagraph(ctx, text, maxW){
   const words = String(text).split(/\s+/).filter(Boolean), lines = [];
   let cur = '';
   words.forEach(w=>{ const t = cur ? cur+' '+w : w;
@@ -1496,6 +1674,13 @@ function wrapLines(ctx, text, maxW){
   if (cur) lines.push(cur);
   return lines;
 }
+/* wrap by words, honoring explicit \n paragraphs (empty paragraphs keep an empty line) */
+function wrapLines(ctx, text, maxW){
+  const src = String(text);
+  if (!src) return [];
+  return src.split('\n').flatMap(para => para === '' ? [''] : wrapParagraph(ctx, para, maxW));
+}
+/* text-wrap:end */
 /* blocks: [{text, font, size, lh, gap, rule}] laid out in a box, aligned bottom/top/center */
 function cTextBlock(ctx, blocks, x, y, w, h, color, valign, halign){
   const laid = blocks.filter(b=>b.rule || b.text).map(b=>{
@@ -1505,8 +1690,9 @@ function cTextBlock(ctx, blocks, x, y, w, h, color, valign, halign){
   laid.forEach(b=>{ if (!b.rule) b.hgt = b.lines.length*b.size*b.lh; });
   const total = laid.reduce((a,b)=>a+b.hgt+(b.gap||0),0);
   let cy = valign==='bottom' ? y+h-total : valign==='center' ? y+(h-total)/2 : y;
-  ctx.textBaseline = 'alphabetic'; ctx.textAlign = halign;
-  const tx = halign==='center' ? x+w/2 : x;
+  const align = halign==='center' ? 'center' : halign==='right' ? 'right' : 'left';
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = align;
+  const tx = align==='center' ? x+w/2 : align==='right' ? x+w : x;
   laid.forEach(b=>{
     cy += b.gap||0;
     if (b.rule){ ctx.fillStyle = b.color || PAGE_RED; ctx.fillRect(x+w/2-b.w/2, cy+b.size/2-.2, b.w, .4); cy += b.hgt; return; }
@@ -1532,10 +1718,13 @@ function cDrawPage(ctx, p, num, b, ox){
     sp.shade.stops.forEach(([at,color])=>g.addColorStop(at,color));
     ctx.fillStyle = g; ctx.fillRect(sp.shade.x, sp.shade.y, sp.shade.w, sp.shade.h);
   }
+  if (sp.band){
+    ctx.fillStyle = sp.band.color; ctx.fillRect(sp.band.x, sp.band.y, sp.band.w, sp.band.h);
+  }
   if (sp.text) cTextBlock(ctx, sp.text.blocks, sp.text.x, sp.text.y, sp.text.w, sp.text.h, sp.text.color, sp.text.valign, sp.text.halign);
   if (sp.backAuthor){
     const a = sp.backAuthor;
-    ctx.font = a.font; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.font = a.font; ctx.textAlign = a.halign || 'center'; ctx.textBaseline='alphabetic';
     ctx.fillStyle = a.color; ctx.fillText(a.text, a.x, a.baselineY);
   }
   for (const sl of sp.slots){
@@ -1572,9 +1761,17 @@ function pdfText(s){
   }
   return `<${hex}>`;
 }
+/*
+ * Contrato del escritor de PDF:
+ * - Los strings del cuerpo (objetos, stream de contenido y tabla xref) son latin1/ASCII de 1 byte por
+ *   char: `.length` es la cantidad de bytes emitidos, y con eso se calculan /Length y los offsets xref.
+ * - `Title` y `Author` van siempre por `pdfText()` (UTF-16BE en hex con BOM FEFF), nunca crudos.
+ * - Los payloads JPEG se emiten como Uint8Array con `/Length` en bytes (`jpeg.length`) y /Filter /DCTDecode.
+ * - Los offsets de la xref se acumulan por bytes (`len`), no por caracteres.
+ */
 function buildPDF(pgs, meta = {}){
   const parts = [], offs = []; let len = 0;
-  const push = x => { parts.push(x); len += typeof x === 'string' ? x.length : x.length; };
+  const push = x => { parts.push(x); len += x.length; };
   const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
   const pt = mm => +(mm*72/25.4).toFixed(3);
   push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
@@ -1704,14 +1901,25 @@ $('#openBtn').onclick = () => {
 /* ---------- controls ---------- */
 const numBounds = inp => [inp.min !== '' ? +inp.min : null, inp.max !== '' ? +inp.max : null];
 const numValue = inp => { const [lo, hi] = numBounds(inp); return clampNum(inp.value, lo, hi); };
+function syncControls(){
+  document.querySelectorAll('[data-k]').forEach(inp=>{
+    const k = inp.dataset.k;
+    if (inp.type==='checkbox') inp.checked = s[k];
+    else if (inp.type==='number'){ inp.value = s[k]; s[k] = numValue(inp); inp.value = s[k]; }
+    else inp.value = s[k];
+  });
+  document.querySelectorAll('[data-seg]').forEach(seg=>{
+    const k = seg.dataset.seg;
+    seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===s[k]));
+  });
+}
+syncControls();
 document.querySelectorAll('[data-k]').forEach(inp=>{
   const k = inp.dataset.k;
-  if (inp.type==='checkbox') inp.checked = s[k];
-  else if (inp.type==='number'){ inp.value = s[k]; s[k] = numValue(inp); inp.value = s[k]; }
-  else inp.value = s[k];
   inp.addEventListener('input', ()=>{
     s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? numValue(inp) : inp.value;
-    save(); refresh();
+    save();
+    if (inp.type === 'text' || inp.tagName === 'TEXTAREA') refreshTextSoon(); else refresh();
   });
   inp.addEventListener('change', ()=>{ if (inp.type==='number' && +inp.value !== s[k]) inp.value = s[k]; });
 });
@@ -1719,8 +1927,83 @@ document.querySelectorAll('[data-seg]').forEach(seg=>{
   const k = seg.dataset.seg;
   const sync = () => seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===s[k]));
   seg.querySelectorAll('button').forEach(b=>b.onclick = () => { s[k]=b.dataset.v; sync(); save(); refresh(); });
-  sync();
 });
+/* ---------- saved templates ---------- */
+const TEMPLATES_KEY = 'taller-libros-templates';
+const TPL_NOTE_DEFAULT = 'Guardá la configuración actual (formato, diseño, tapa e impresión) con un nombre para reutilizarla. No guarda los textos ni el zoom.';
+const TPL_STORE_WARN = 'No se pudieron guardar las plantillas en este navegador.';
+function loadTemplates(){
+  try { return normalizeTemplates(localStorage.getItem(TEMPLATES_KEY)); } catch { return []; }
+}
+function storeTemplates(list){
+  try { localStorage.setItem(TEMPLATES_KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+let templates = loadTemplates();
+function setTplNote(msg){
+  const note = $('#tplNote');
+  if (note) note.textContent = msg || TPL_NOTE_DEFAULT;
+}
+function renderTemplates(){
+  const box = $('#tplList');
+  if (!box) return;
+  box.textContent = '';
+  if (!templates.length){
+    const empty = document.createElement('p');
+    empty.className = 'note';
+    empty.textContent = 'Todavía no hay plantillas guardadas.';
+    box.appendChild(empty);
+    return;
+  }
+  templates.forEach(tpl=>{
+    const row = document.createElement('div');
+    row.className = 'tplRow';
+    const name = document.createElement('span');
+    name.className = 'tn';
+    name.textContent = tpl.name;
+    const apply = document.createElement('a');
+    apply.textContent = 'Aplicar';
+    apply.onclick = () => {
+      s = applyTemplateConfig(s, tpl.config, DEF);
+      syncControls();
+      save();
+      refresh();
+      setTplNote(`Plantilla aplicada: ${tpl.name}`);
+    };
+    const remove = document.createElement('a');
+    remove.className = 'red';
+    remove.textContent = 'Eliminar';
+    remove.onclick = () => {
+      if (!confirm(`¿Eliminar la plantilla "${tpl.name}"?`)) return;
+      const next = templates.filter(t => t.name !== tpl.name);
+      if (!storeTemplates(next)){ setTplNote(TPL_STORE_WARN); return; }
+      templates = next;
+      renderTemplates();
+    };
+    row.append(name, apply, remove);
+    box.appendChild(row);
+  });
+}
+function saveTemplate(){
+  const input = $('#tplName');
+  const name = input.value.trim().slice(0, TEMPLATE_NAME_MAX);
+  if (!name){ input.focus(); return; }
+  const existing = templates.findIndex(t => t.name === name);
+  if (existing >= 0){
+    if (!confirm(`¿Reemplazar la plantilla "${name}"?`)) return;
+  } else if (templates.length >= TEMPLATE_MAX){
+    setTplNote(`Ya hay ${TEMPLATE_MAX} plantillas guardadas: eliminá una para guardar otra.`);
+    return;
+  }
+  const next = templates.slice();
+  const entry = {name, config: templateConfig(s)};
+  if (existing >= 0) next[existing] = entry; else next.push(entry);
+  if (!storeTemplates(next)){ setTplNote(TPL_STORE_WARN); return; }
+  templates = next;
+  renderTemplates();
+  input.value = '';
+  setTplNote(`Plantilla guardada: ${name}`);
+}
+$('#tplSave').onclick = saveTemplate;
 const drop = $('#drop');
 drop.onclick = () => $('#file').click();
 $('#file').onchange = e => { addFiles(e.target.files); e.target.value=''; };
@@ -1745,6 +2028,7 @@ addEventListener('resize', () => {
   resizeTimer = setTimeout(renderMain, 150);
 });
 
+renderTemplates();
 refresh();
 project.ready = restoreProject().then(restored => { project.restored = true; if (restored) refresh(); }, () => { project.restored = true; });
 fontsReady().then(() => refresh());

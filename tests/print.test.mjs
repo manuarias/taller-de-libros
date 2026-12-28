@@ -153,6 +153,40 @@ test('buildPages: titlePage inserts the title page before the content', () => {
   assert.deepEqual(pages.map(p => p.type), ['cover', 'blank', 'title', 'content', 'blank', 'back']);
 });
 
+test('buildPages: dedication inserts a text page after the title page', () => {
+  const images = [{ id: 1 }, { id: 2 }];
+  const pages = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true,
+    dedication: 'Para Ana,\npor el verano.' }, images);
+  assert.deepEqual(pages.map(p => p.type), ['cover', 'blank', 'title', 'text', 'content', 'blank', 'back']);
+});
+
+test('buildPages: empty or whitespace dedication emits no text page', () => {
+  const images = [{ id: 1 }, { id: 2 }];
+  const expected = ['cover', 'blank', 'title', 'content', 'blank', 'back'];
+  const spaced = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true,
+    dedication: '  \n\t ' }, images);
+  assert.deepEqual(spaced.map(p => p.type), expected);
+  const absent = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true }, images);
+  assert.deepEqual(absent.map(p => p.type), expected);
+});
+
+test('buildPages: dedication is the first page when there is no cover or title page', () => {
+  const images = [{ id: 1 }, { id: 2 }];
+  const pages = buildFor({ cover: false, titlePage: false, dedication: 'Para Ana' }, images);
+  assert.deepEqual(pages.map(p => p.type), ['text', 'content', 'content']);
+});
+
+test('buildPages: pad4 and two-up count the dedication page for the multiple of 4', () => {
+  const padded = buildFor({ cover: false, titlePage: false, dedication: 'Para Ana', pad4: true }, [{ id: 1 }]);
+  assert.deepEqual(padded.map(p => p.type), ['text', 'content', 'blank', 'blank']);
+  assert.equal(padded.length % 4, 0);
+
+  const twoUp = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true,
+    dedication: 'Para Ana' }, [{ id: 1 }, { id: 2 }], true);
+  assert.equal(twoUp.length % 4, 0);
+  assert.deepEqual(twoUp.map(p => p.type), ['cover', 'blank', 'title', 'text', 'content', 'blank', 'blank', 'back']);
+});
+
 test('buildPages: multi-image layouts use grid columns and rows per page', () => {
   const images = [1, 2, 3, 4, 5].map(id => ({ id }));
   const pages = buildFor({ cover: false, titlePage: false, layout: 'quad' }, images);
@@ -367,4 +401,68 @@ test('buildPDF: every stream /Length matches the bytes until endstream', async (
   images.forEach((s, i) => {
     assert.deepEqual([...s].map(c => c.charCodeAt(0)), [...pages[i].jpeg], `image stream ${i}`);
   });
+});
+
+test('buildPDF: page boxes convert mm to points rounded to 3 decimals', async () => {
+  const pt = mm => +(mm * 72 / 25.4).toFixed(3);
+  const p = pdfPage();
+  const text = await blobText(pdfApi.buildPDF([p]));
+  const w = pt(p.wmm), h = pt(p.hmm), t = pt(p.trim);
+  const page = text.match(/\d+ 0 obj\n<< \/Type \/Page [^\n]+/);
+  assert.ok(page, 'page object present');
+  assert.ok(page[0].includes(`/MediaBox [0 0 ${w} ${h}]`), 'MediaBox in points');
+  assert.ok(page[0].includes(`/BleedBox [0 0 ${w} ${h}]`), 'BleedBox in points');
+  assert.ok(page[0].includes(`/TrimBox [${t} ${t} ${+(w - t).toFixed(3)} ${+(h - t).toFixed(3)}]`), 'TrimBox inset by trim');
+});
+
+test('buildPDF: catalog, pages, resources, image object and content stream', async () => {
+  const text = await blobText(pdfApi.buildPDF([pdfPage()]));
+  const w = +(154 * 72 / 25.4).toFixed(3), h = +(216 * 72 / 25.4).toFixed(3);
+  assert.ok(text.includes('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj'), 'catalog');
+  assert.ok(text.includes('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj'), 'pages tree');
+  assert.ok(text.includes(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}]`), 'page parent and box');
+  assert.ok(text.includes('/Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>'), 'page resources and contents');
+  assert.ok(text.includes('5 0 obj\n<< /Type /XObject /Subtype /Image /Width 10 /Height 20 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length 4 >>'), 'image object');
+  const cs = `q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`;
+  assert.ok(text.includes(`4 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`), 'content stream exact');
+});
+
+test('pdfText: UTF-16BE hex with BOM for ASCII, accents and surrogate pairs', () => {
+  assert.equal(pdfApi.pdfText('A'), '<FEFF0041>');
+  assert.equal(pdfApi.pdfText('ñ'), '<FEFF00F1>');
+  const cp = 0x1F393; // 🎓 U+1F393
+  const offset = cp - 0x10000;
+  const high = 0xD800 + (offset >> 10);
+  const low = 0xDC00 + (offset & 0x3FF);
+  const expected = `<FEFF${high.toString(16).toUpperCase()}${low.toString(16).toUpperCase()}>`;
+  assert.equal(pdfApi.pdfText('🎓'), expected);
+  assert.equal(pdfApi.pdfText('🎓'), '<FEFFD83CDF93>');
+});
+
+test('buildPDF: empty page list emits a valid zero-page document', async () => {
+  const text = await blobText(pdfApi.buildPDF([]));
+  assert.ok(text.startsWith('%PDF-1.4'), 'PDF header');
+  assert.ok(text.includes('%%EOF'), 'PDF EOF');
+  assert.ok(text.includes('/Count 0'), 'zero page count');
+  assert.ok(text.includes('/Kids []'), 'empty kids array');
+  assert.ok(text.includes('/Info 3 0 R'), 'info reference');
+  assert.ok(text.includes('/Size 4'), 'trailer size');
+  const sx = text.match(/startxref\n(\d+)\n%%EOF\s*$/);
+  assert.ok(sx, 'startxref section');
+  const xrefOff = Number(sx[1]);
+  assert.equal(text.slice(xrefOff, xrefOff + 4), 'xref', 'startxref points at xref');
+  const table = text.slice(xrefOff).match(/^xref\n0 (\d+)\n([\s\S]*?)trailer\n/);
+  assert.ok(table, 'xref table');
+  assert.equal(Number(table[1]), 4, 'xref has 4 entries (free + 3 objects)');
+  const entries = table[2].split('\n').filter(Boolean);
+  assert.equal(entries.length, 4);
+  assert.match(entries[0], /^0000000000 65535 f/);
+  for (let i = 1; i < 4; i++) {
+    const off = Number(entries[i].slice(0, 10));
+    assert.match(entries[i].slice(10), /^ 00000 n/, `xref entry ${i} in use`);
+    assert.equal(text.slice(off, off + `${i} 0 obj`.length), `${i} 0 obj`, `object ${i} offset`);
+  }
+  const trailer = text.slice(text.indexOf('trailer\n'));
+  assert.ok(trailer.includes('/Root 1 0 R'), 'trailer root');
+  assert.ok(trailer.includes('/Info 3 0 R'), 'trailer info');
 });

@@ -1,124 +1,80 @@
 # Taller de Libros
 
-App web de un solo archivo para armar un libro listo para imprimir: cargás imágenes, elegís tamaño de página, márgenes, sangrado, tapa y armado de hojas (1 por hoja, cuadernillo o cortar y apilar), y salís con un PDF y una guía de impresión y armado.
+Herramienta web para armar un libro listo para imprenta desde imágenes. Cargás las fotos o ilustraciones, definís tamaño de página, márgenes, sangrado, tapa y armado de hojas, y la app genera el PDF para imprimir —en casa o en imprenta— junto con la guía de armado.
 
-Es 100 % cliente: no hay backend y las imágenes nunca salen del navegador.
+Funciona entera en el navegador: no hay backend, no hay cuentas y las imágenes no salen del dispositivo.
 
-## Estructura
+[**Usarla online**](https://taller-de-libros.tinku.ar)
 
-- `site/` — lo que se publica: `index.html` (la app) y `_headers` (headers de seguridad para Cloudflare Pages).
-- `tests/` — tests de la imposición: `node --test tests/imposition.test.mjs`.
-- `docs/publicacion.md` — revisión de producción/seguridad y plan de publicación.
-- `docs/mejoras.md` — backlog de mejoras candidatas (producto, infraestructura y estructura del código).
-- `odd/tasks/` — seguimiento ODD de las features (imposición A5→A4 y video horizontal).
-- `video/` — fuentes del material de difusión (guiones, storyboard, scripts de render, demos HTML). Los renders generados (`*.mp4`, `*.png`, `*.wav`) no se versionan: se regeneran con los scripts y los finales se publican aparte (GitHub Releases / YouTube).
+![Vista previa de las páginas del libro con la tapa y una portadilla](docs/capturas/vista-previa.png)
 
-## Uso
+## Cómo surgió
 
-Abrí `site/index.html` en un navegador moderno de escritorio. Para imprimir, seguí las instrucciones que da la propia app.
+Surgió para cerrar un proyecto anual de una Licenciatura en Psicopedagogía con sus pacientes. En ese proyecto, varios de ellos escribieron sus primeros cuentos: textos cortos, de 4 a 8 carillas. La idea era que el resultado pareciera un libro de verdad, para mejorar la presentación y la experiencia de las niñas y niños. Con esta herramienta pudieron diseñar los libros e imprimirlos en casa, con impresoras hogareñas, de forma simple y rápida.
 
-## Desarrollo
+## Qué hace
 
-No hay build ni dependencias. Se edita `site/index.html` y se corren los tests:
+- **Imposición**: páginas A5, A4, Carta, Trade 6×9 o cuadradas, impresas en papel A4, Carta, Oficio o A3.
+- **Armado de hojas**: una página por hoja, cuadernillo (doblar y abrochar, 2 por cara) o cortar y apilar (2 por cara).
+- **Contenido**: imágenes a sangre o 1, 2, 4 o 6 por página; encuadre «imagen entera» o «recortar y llenar»; espacio entre fotos; fondo de página; epígrafes editables; números de página; guías de corte y margen.
+- **Tapa y portadilla**: tapa y contratapa con foto a sangre o enmarcada, primera imagen como tapa, título, subtítulo, autor/a, tipografía y color; portadilla interior y guardas.
+- **Impresión**: PDF a 300 ppp (imprenta) o 150 ppp (liviano); destino «mi impresora» (margen mínimo, papel y marcas de corte) o «imprenta» (sangrado); vista **Hojas para imprimir** con las caras frente/dorso y la guía de armado paso a paso.
+- **Privacidad**: las imágenes nunca salen del navegador. El proyecto (imágenes, orden y epígrafes) se guarda localmente en IndexedDB.
+- **Sin conexión**: es instalable como app (PWA) y, después de la primera carga, funciona offline con las fuentes incluidas en el sitio.
 
-    node --test tests/imposition.test.mjs
+## Qué no hace
 
-## Flujo de ramas (gitflow simplificado)
+- No edita fotos (recortes, color, retoque): eso se hace antes de cargarlas.
+- No genera PDF/X ni CMYK: el PDF es RGB, pensado para impresoras hogareñas o imprentas que acepten RGB.
+- No tiene backend, cuentas, nube ni sincronización entre dispositivos.
+- La interfaz está solo en español.
 
-- `main` — producción. Es la única rama que deploya (Cloudflare Pages, production branch `main`). Solo recibe releases desde `develop` o `hotfix/*`; cada release se etiqueta (`vX.Y.Z`).
-- `develop` — integración. Rama de trabajo diaria; recibe features y hotfixes.
-- `feature/<nombre>` — una feature o tarea: sale de `develop` y vuelve con merge `--no-ff`.
-- `hotfix/<nombre>` — urgencia en producción: sale de `main`, merge a `main` y de vuelta a `develop`.
+## Cómo levantarla
 
-**Todo cambio entra por PR**: `main` y `develop` exigen PR (también para administradores) y no aceptan push directo. Todos los PR se mergean con **merge commit**: en el repo están deshabilitados squash y rebase, así `main` y `develop` conservan los commits convencionales que alimentan el cálculo de versión.
+No hay build ni dependencias. La app publicada está en [taller-de-libros.tinku.ar](https://taller-de-libros.tinku.ar).
 
-### Nomenclatura de versiones
+Para correrla local:
 
-Los tags siguen SemVer con prefijo `v`: `vMAJOR.MINOR.PATCH` (ej. `v0.1.0`, `v1.2.4`). El número se calcula solo a partir de los Conventional Commits desde el último tag:
+```bash
+python3 -m http.server -d site 8000
+# abrir http://localhost:8000
+```
 
-| Commit (header o footer) | Bump | Ejemplo desde `v0.2.1` |
-| --- | --- | --- |
-| `feat:`, `feat(scope):` | minor | `v0.3.0` |
-| `fix:`, `perf:`, `hotfix:` | patch | `v0.2.2` |
-| `tipo!:`, o footer `BREAKING CHANGE:` | major | `v1.0.0` |
-| `docs:`, `chore:`, `style:`, `test:`, `ci:`, `refactor:`, `build:` | sin release | — |
+Usá `http://localhost`, no `file://`: el guardado del proyecto (IndexedDB) y el modo offline (service worker) necesitan un origen HTTP.
 
-Si hay varios commits, gana el bump más alto (major > minor > patch). En el primer release (sin tags previos) se parte de `0.0.0`: `feat` → `v0.1.0`, `fix`/`hotfix` → `v0.0.1`, breaking → `v1.0.0`.
+## Cómo usarla
 
-### Flujo de un release (ejemplo: `v0.3.0`)
+1. **Imágenes**: soltá o elegí JPG, PNG o WebP (varias a la vez). Ordená con *Ordenar por nombre*, *Invertir*, los botones ↑/↓ de cada miniatura o arrastrando en escritorio. Lo que no se pueda cargar se avisa.
+2. **Formato**: tamaño de página, orientación, márgenes, sangrado y si se completa a múltiplo de 4 páginas.
+3. **Diseño interior**: imágenes por página, encuadre, espacio entre fotos, fondo, epígrafes, números de página y guías.
+4. **Tapa y portadilla**: tapa y contratapa, título, subtítulo, autor/a, tipografía, color, portadilla interior y guardas.
+5. **Imprimir**: destino (mi impresora o imprenta), armado de hojas y calidad; *Preparar libro* genera el PDF y habilita *Guardar PDF* / *Imprimir*. La pestaña **Hojas para imprimir** muestra cada hoja con sus caras y el orden de armado.
 
-1. Integrar features en `develop` por PR (el CI corre en cada PR).
-2. Abrir el PR de release `develop` → `main` (obligatorio; el título es libre, p. ej. `release: v0.3.0`):
+La guía completa está en [docs/guia-de-uso.md](docs/guia-de-uso.md).
 
-   ```bash
-   gh pr create --base main --head develop --title "release: v0.3.0" --body "..."
-   ```
+| Hojas para imprimir | En el celular |
+| --- | --- |
+| ![Vista de hojas para imprimir con las caras frente y dorso](docs/capturas/hojas-para-imprimir.png) | ![Vista móvil con la vista previa del libro](docs/capturas/movil.png) |
 
-3. Mergearlo con merge commit:
+## Estructura del repositorio
 
-   ```bash
-   gh pr merge <N> --merge
-   ```
+- `site/` — lo que se publica: `index.html` (la app completa), `404.html`, fuentes OFL propias en `fonts/`, íconos, `manifest.webmanifest`, `sw.js` (modo offline), `_headers` (CSP y headers de seguridad) y `og.png`.
+- `tests/` — pruebas con `node:test`, sin dependencias.
+- `docs/` — documentación: [índice completo](docs/README.md).
+- `odd/tasks/` — decisiones y evidencia por feature.
+- `scripts/` — `release-tag.mjs` (cálculo de versión).
+- `video/` — fuentes del material de difusión.
 
-4. Ese merge actualiza `main` → corre el workflow `Release`: `node scripts/release-tag.mjs` lee los commits desde el último tag, calcula la versión, crea y pushea el tag `v0.3.0` y publica el GitHub Release con notas generadas.
-5. Verificar: `gh run list --workflow Release --limit 1`, `gh release view v0.3.0`, `git fetch --tags`.
-6. El workflow `Back-merge main into develop` solo abre un PR si `main` tiene cambios de contenido que `develop` no tiene (ver más abajo); un merge de release puro no necesita sincronización.
+## Documentación
 
-Con Cloudflare Pages conectado (production branch `main`, output `site/`), el paso 4 también deploya.
+- [Índice de la documentación](docs/README.md)
+- [Guía de uso](docs/guia-de-uso.md)
+- [Flujo de trabajo, ramas, releases y deploy](docs/flujo-de-trabajo.md)
+- [Publicación y seguridad](docs/publicacion.md)
+- [Backlog y estado](docs/mejoras.md)
 
-### Sincronización automática `main` → `develop`
+## Licencia y créditos
 
-Cada push a `main` dispara el workflow `Back-merge main into develop`:
+El código (`site/`, `tests/`) está bajo licencia MIT — ver [LICENSE](LICENSE). La documentación, las notas ODD y el material de video quedan fuera de esa licencia.
 
-- Si `develop` ya contiene `main`: no hace nada.
-- Si `main` y `develop` tienen el mismo contenido (merge de release normal): no hace nada; no hay cambios que sincronizar (la diferencia de historia no afecta el próximo release).
-- Si `main` tiene cambios de contenido que `develop` no tiene (típico de un hotfix): abre (o reutiliza) un PR `main` → `develop` titulado `chore: back-merge main into develop` para mergear con merge commit. No pushea directo porque `develop` exige PR; si hay conflicto con trabajo nuevo en `develop`, se resuelve ahí.
-
-El PR de back-merge creado por el bot no dispara CI por sí mismo (los eventos creados con `GITHUB_TOKEN` no relanzan workflows); su contenido ya pasó por CI en el PR a `main`.
-
-### Hotfix (patch automático)
-
-Un hotfix siempre genera un **patch** (`vX.Y.Z` → `vX.Y.(Z+1)`):
-
-1. `git checkout main && git pull && git checkout -b hotfix/<nombre>`.
-2. Arreglar y commitear con `fix: ...` o `hotfix: ...`.
-3. PR `hotfix/<nombre>` → `main` y merge con merge commit. El workflow `Release` detecta el commit y crea el patch (ej. `v0.2.1` → `v0.2.2`).
-4. Devolver el arreglo a `develop`: lo hace el workflow de back-merge (como el contenido difiere de `develop`, abre un PR `main` → `develop`; mergealo con merge commit). Manual: `git checkout -b backport/<nombre> develop && git merge main && git push -u origin backport/<nombre>` y PR a `develop`.
-
-### Versión manual
-
-Para fijar un número puntual, corré el workflow a mano **desde `main`**:
-
-- UI: Actions → **Release** → *Run workflow* → branch **`main`** (desde `develop` se saltea) → input `version` sin `v` (ej. `0.4.0`) → *Run workflow*.
-- CLI: `gh workflow run release.yml --ref main -f version=0.4.0`.
-
-Crea el tag `v0.4.0` y su Release aunque no haya `feat`/`fix` nuevos; si el tag ya existe no hace nada. Para probar el cálculo local sin crear nada: `node scripts/release-tag.mjs --dry-run` (o `--dry-run --version 1.0.0`).
-
-### Generar un major (`vX+1.0.0`)
-
-Dos caminos:
-
-1. **Automático con breaking change**: marcá el cambio incompatible con `!` en el header (`feat!: cambiar el formato del PDF`) o con un footer `BREAKING CHANGE: ...` en el cuerpo del commit. El cálculo ve `major` y desde `v0.3.0` saca `v1.0.0` (gana sobre `feat`/`fix`).
-
-   ```
-   feat!: cambiar el formato del proyecto guardado
-
-   BREAKING CHANGE: los proyectos guardados con la versión anterior ya no se restauran.
-   ```
-
-2. **Manual**: Actions → Release → Run workflow desde `main` con `version` = `1.0.0` (o `gh workflow run release.yml --ref main -f version=1.0.0`), sin marcar breaking en los commits.
-
-El `!` y el footer `BREAKING CHANGE:` se detectan en cualquier tipo (`feat!`, `fix!`, etc.).
-
-## Publicación
-
-Live: https://taller-de-libros.tinku.ar — Cloudflare Workers static assets conectado por Git (production branch `main`, assets en `./site` vía `wrangler.jsonc`); cada release deploya solo y `site/_headers` se aplica nativo. Detalles en `docs/publicacion.md`.
-
-## Licencia
-
-El código (`site/`, `tests/`) está bajo licencia MIT — ver `LICENSE`.
-La documentación (`docs/`, `README.md`), las notas ODD (`odd/`) y el material de video (`video/`) quedan fuera de esa licencia: son contenido del autor.
-
-## Estado
-
-Ver `odd/tasks/`.
+Hecho por **tinku**.

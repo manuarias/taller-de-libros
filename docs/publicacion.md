@@ -40,7 +40,8 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 **Publicado en Cloudflare Workers (static assets) + dominio `taller-de-libros.tinku.ar`.** El VPS no aparece en ningún lado: ni en DNS, ni en tráfico, ni en firewall.
 
 - Live: `https://taller-de-libros.tinku.ar` (también `https://taller-de-libros.arias-emanuel.workers.dev`).
-- Repo conectado por Git (Workers Builds): production branch `main`, build command vacío, deploy command `npx wrangler deploy`, preview command `npx wrangler versions upload`; `wrangler.jsonc` con `assets.directory: ./site`. Cada push a `main` (release) deploya; `site/_headers` se aplica nativo desde el directorio de assets. `develop` puede generar version URLs como preview.
+- Repo conectado por Git (Workers Builds): production branch `main`, build command vacío, deploy command `npx wrangler deploy`; `wrangler.jsonc` con `assets.directory: ./site` y `previews: {}` (bloque requerido por `wrangler preview`). Cada push a `main` (release) deploya; `site/_headers` se aplica nativo desde el directorio de assets.
+- Previews (prueba prerelease de `develop`): en Settings → Build → Branch control, *Enable Preview Builds* activo y Preview command `if [ "$WORKERS_CI_BRANCH" = "develop" ]; then npx wrangler preview; else echo "Preview omitido: $WORKERS_CI_BRANCH"; fi`. Workers Builds no filtra por rama ni por PR destino: el Preview command corre en todo push a una rama ≠ `main`, así que el guard deja que solo `develop` (la cabeza del PR `develop → main`) cree o actualice un Preview; el resto de las ramas termina verde sin crear nada. El estado de las builds de rama no se guarda en `wrangler.jsonc` (vive en Workers Builds, dashboard o Builds API).
 - DNS: `taller-de-libros` es un registro explícito en Cloudflare DNS (IPs de Cloudflare) que pisa el wildcard `*.tinku.ar → 167.126.11.180` del VPS solo para ese subdominio; el resto de los subdominios queda intacto.
 - Verificado: HTML servido byte-idéntico al `site/index.html` local, headers de `_headers` presentes (HSTS, CSP, nosniff, frame-ancestors, permissions-policy, referrer-policy), `_headers` no se sirve como archivo (404) y smoke de la app en headless Chrome sin errores.
 - Resuelto: `http://` redirige con 301 (**Always Use HTTPS** activo en Cloudflare) y `favicon.svg`/`favicon.ico` sirven 200 (M5).
@@ -57,7 +58,7 @@ Ordenados por impacto. Las líneas son las de `site/index.html` a la fecha de es
 
 ## Hardening (estado)
 
-Hecho en `odd/tasks/confiabilidad-y-geometria.md` (M1, M2, M3):
+Hecho en `odd/tasks/confiabilidad-y-geometria.md` (M1, M2, M3) y `odd/tasks/fidelidad-impresion-y-endurecimiento.md` (M7, M17, M18 y asesorativos):
 
 - [x] Envolver el `JSON.parse` de `localStorage` en `try/catch` con fallback a `{}`.
 - [x] Avisar cuando `addFiles` descarta archivos no soportados o corruptos.
@@ -70,5 +71,5 @@ Pendiente (fuera de esa feature):
 
 - [x] Favicon (SVG/ICO), `meta description`, Open Graph y `<noscript>` (M5).
 - [x] `for=`/`id` en los `<label>` (M5).
-- [ ] (Opcional) fuentes embebidas para que el PDF sea igual en todas las plataformas (M7).
-- [ ] (Opcional) sacar los `onclick` inline y endurecer la CSP con hash (M18).
+- [x] (Opcional) fuentes embebidas para que el PDF sea igual en todas las plataformas (M7).
+- [x] (Opcional) sacar los `onclick` inline y endurecer la CSP con hash (M18).

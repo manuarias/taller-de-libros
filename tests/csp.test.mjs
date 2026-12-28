@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+
+const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+const headers = await readFile(new URL('../site/_headers', import.meta.url), 'utf8');
+
+const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(scriptMatch, 'site/index.html must contain the inline app script');
+const script = scriptMatch[1];
+const scriptHash = createHash('sha256').update(script, 'utf8').digest('base64');
+
+const cspLine = headers.split('\n').find(l => l.trim().startsWith('Content-Security-Policy:'));
+assert.ok(cspLine, 'site/_headers must declare Content-Security-Policy');
+
+test('CSP: script-src allows exactly the current inline script hash, without unsafe-inline', () => {
+  const scriptSrc = cspLine.match(/script-src ([^;]+)/);
+  assert.ok(scriptSrc, 'CSP must declare script-src');
+  assert.match(scriptSrc[1], new RegExp(`'sha256-${scriptHash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`),
+    'script-src must carry the sha256 of the current inline script (update _headers after editing it)');
+  assert.doesNotMatch(scriptSrc[1], /'unsafe-inline'/, 'script-src must not allow unsafe-inline');
+  assert.doesNotMatch(scriptSrc[1], /'unsafe-eval'/, 'script-src must not allow unsafe-eval');
+});
+
+test('CSP keeps the other directives tight and allows self-hosted fonts and data images', () => {
+  assert.match(cspLine, /default-src 'none'/);
+  assert.match(cspLine, /font-src 'self'/);
+  assert.match(cspLine, /img-src 'self' blob: data:/);
+  assert.match(cspLine, /base-uri 'none'/);
+  assert.match(cspLine, /form-action 'none'/);
+  assert.match(cspLine, /frame-ancestors 'none'/);
+  assert.match(cspLine, /style-src 'unsafe-inline'/);
+});
+
+test('no inline event handler attributes remain in the app markup', () => {
+  const handlers = [...html.matchAll(/\son[a-z]+\s*=\s*["']/g)].map(m => m[0].trim());
+  assert.deepEqual(handlers, [], `inline handlers would be blocked by the script-src hash: ${handlers.join(', ')}`);
+});

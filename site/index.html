@@ -22,12 +22,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <style id="page-rule">@page { size: 148mm 210mm; margin: 0 }</style>
 <style>
+@font-face{font-family:"Bodoni Moda";font-style:normal;font-weight:400 900;font-display:swap;src:url("fonts/bodoni-moda-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bodoni Moda";font-style:italic;font-weight:400 900;font-display:swap;src:url("fonts/bodoni-moda-italic-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 800;font-display:swap;src:url("fonts/eb-garamond-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400 800;font-display:swap;src:url("fonts/eb-garamond-italic-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-style:normal;font-weight:100 900;font-display:swap;src:url("fonts/jost-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --paper:#f2ece0; --paper2:#e9e1d1; --ink:#1c1915; --muted:#7a7166; --line:#cfc5b3;
   --red:#d2452b; --red-soft:#f3d3c9; --blue:#2c4a7a;
-  --display:"Didot","Bodoni 72","Bodoni MT",Georgia,serif;
-  --body:"Iowan Old Style","Palatino","Book Antiqua",Georgia,serif;
-  --ui:"Avenir Next","Futura","Gill Sans","Helvetica Neue",sans-serif;
+  --display:"Bodoni Moda","Bodoni 72",Georgia,serif;
+  --body:"EB Garamond","Iowan Old Style","Palatino",Georgia,serif;
+  --ui:Jost,"Avenir Next","Futura",sans-serif;
   --mono:"SF Mono","Menlo",monospace;
 }
 *{box-sizing:border-box}
@@ -90,6 +95,7 @@ input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2
 .note{font-family:var(--body);font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 0}
 .note b{color:var(--ink)}
 #fileWarn{background:var(--red-soft);border-left:3px solid var(--red);padding:8px 10px;color:var(--ink);margin:10px 0 0}
+#storeWarn{background:var(--paper2);border-left:3px solid var(--ink);padding:8px 10px;color:var(--ink);margin:10px 0 0}
 
 main{min-width:0;padding:0 0 80px}
 .top{position:sticky;top:0;z-index:5;background:rgba(242,236,224,.94);backdrop-filter:blur(6px);border-bottom:1.5px solid var(--ink);display:flex;align-items:center;gap:22px;padding:14px 28px;flex-wrap:wrap}
@@ -239,6 +245,7 @@ main{min-width:0;padding:0 0 80px}
       <input type="file" id="file" accept="image/*" multiple hidden>
     </div>
     <p class="note" id="fileWarn" role="alert" style="display:none"></p>
+    <p class="note" id="storeWarn" role="status" style="display:none"></p>
     <div class="mini">
       <a id="sortName">Ordenar por nombre</a>
       <a id="reverse">Invertir orden</a>
@@ -371,13 +378,18 @@ main{min-width:0;padding:0 0 80px}
 const MM = 3.7795275591;
 /* page-spec:start */
 const SIZES = {a5:[148,210],a4:[210,297],letter:[215.9,279.4],trade:[152.4,228.6],sq21:[210,210],sq20:[200,200],sq15:[150,150]};
-const FONTS = {display:'Didot, "Bodoni 72", "Bodoni MT", Georgia, serif',
-  body:'"Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif',
-  ui:'"Avenir Next", Futura, "Gill Sans", "Helvetica Neue", sans-serif'};
+const FONTS = {display:'"Bodoni Moda", "Bodoni 72", Georgia, serif',
+  body:'"EB Garamond", "Iowan Old Style", "Palatino", Georgia, serif',
+  ui:'Jost, "Avenir Next", "Futura", sans-serif'};
 const PAGE_INK = '#1c1915', PAGE_RED = '#d2452b', LOWRES_DPI = 150;
+/* perceived brightness (0–255, ITU-R BT.601 weights): above ~150 is a light background */
 function isLight(hex){
-  const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, bl=n&255;
-  return (r*299+g*587+bl*114)/1000 > 150;
+  const value = parseInt(hex.slice(1), 16);
+  const red = value >> 16;
+  const green = (value >> 8) & 255;
+  const blue = value & 255;
+  const luma = (red * 299 + green * 587 + blue * 114) / 1000;
+  return luma > 150;
 }
 function pageDims(st){
   let [W,H] = SIZES[st.size];
@@ -585,7 +597,38 @@ function projectMetaOf(list){
   }
   return meta;
 }
+/* pure write plan: blobs worth keeping, new records to put and stored ids to delete */
+function projectPersistOps(images, persisted){
+  const stored = persisted instanceof Set ? persisted : new Set(Array.isArray(persisted) ? persisted : []);
+  const keep = new Set(), puts = [];
+  for (const im of Array.isArray(images) ? images : []){
+    if (!im || !im.blob) continue;
+    keep.add(im.id);
+    if (!stored.has(im.id)) puts.push({id:im.id, name:im.name, blob:im.blob});
+  }
+  const deletes = [...stored].filter(id => !keep.has(id));
+  return {keep, puts, deletes};
+}
+/* pure restore plan: normalize stored records, apply saved order and count discarded ones */
+function projectRestorePlan(records, meta){
+  const raw = Array.isArray(records) ? records : [];
+  const recs = orderRecords(raw
+    .map(r => (r && r.blob ? {id: Number(r.id), name: String(r.name == null ? '' : r.name), blob: r.blob} : null))
+    .filter(Boolean), meta && meta.order)
+    .filter(r => Number.isFinite(r.id));
+  return {recs, dropped: raw.length - recs.length};
+}
+/* visible status message for local persistence/restore problems */
+function storeWarningText(st){
+  if (!st) return '';
+  if (st.unavailable) return 'No se pudo usar el guardado local: el proyecto no se conserva al recargar.';
+  if (st.restoreFailed > 0)
+    return `No se pudieron restaurar ${st.restoreFailed} ${st.restoreFailed === 1 ? 'imagen guardada' : 'imágenes guardadas'}.`;
+  if (st.saveFailed) return 'No se pudo guardar el proyecto en este navegador.';
+  return '';
+}
 /* project-store:end */
+/* print-model:start */
 const PAPERS = {a4:[210,297],letter:[215.9,279.4],legal:[215.9,355.6],a3:[297,420]};
 const MARK_GAP = 1, MARK_LEN = 4;
 /* where each book side lands on the home printer paper: centered, scaled down only if needed */
@@ -598,6 +641,7 @@ function paperLayout(wmm, hmm, b){
   L.x = (L.w - wmm*L.k)/2; L.y = (L.h - hmm*L.k)/2;
   return L;
 }
+/* print-model:end */
 const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
   pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
   title:'Cuaderno de imágenes',subtitle:'',author:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
@@ -619,8 +663,16 @@ delete s.booklet;
 let images = [];
 const $ = q => document.querySelector(q);
 const save = () => { try { localStorage.setItem('taller-libros', JSON.stringify(s)); } catch {} };
-const fontVar = () => `var(--${s.font})`;
+const FONT_VARS = {display:'var(--display)', body:'var(--body)', ui:'var(--ui)'};
+const fontVar = () => FONT_VARS[s.font] || FONT_VARS.display;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fontsReady(){
+  try {
+    if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
+    const faces = ['16px "Bodoni Moda"','italic 16px "Bodoni Moda"','16px "EB Garamond"','italic 16px "EB Garamond"','16px Jost'];
+    return Promise.all(faces.map(f => document.fonts.load(f).catch(() => null))).then(() => undefined, () => undefined);
+  } catch { return Promise.resolve(); }
+}
 
 function geom(){ return pageDims(s); }
 const isTwoUp = () => s.imposition === 'booklet' || s.imposition === 'stack';
@@ -648,6 +700,7 @@ function twoUpFrame(W, H, paper){
   return null;
 }
 /* imposition:end */
+/* print-layout:start */
 function twoUpInfo(){
   const {W,H} = geom();
   const f = twoUpFrame(W, H, PAPERS[s.paper]);
@@ -711,6 +764,7 @@ function faceInfo(model){
   }
   return {fw:model.contentW, fh:model.contentH, x:0, y:0, k:1, w:model.contentW, h:model.contentH};
 }
+/* print-layout:end */
 const paperName = k => ({a4:'A4',letter:'Carta',legal:'Oficio',a3:'A3'}[k] || k);
 const fmtMm = v => +(+v).toFixed(1);
 
@@ -729,19 +783,23 @@ function box(cls, x, y, w, h){
 function imgEl(im, fit){
   const i = document.createElement('img'); i.src = im.src; i.style.objectFit = fit; i.decoding='async'; return i;
 }
+/* inline HTML for one cover/title block; font families only come from the FONT_VARS whitelist */
+function textBlockHtml(b){
+  if (b.kind === 'rule')
+    return `<div style="width:${b.w}mm;height:${b.size}mm;background:${b.color};margin-top:${b.gap||0}mm"></div>`;
+  const tag = b.kind === 'title' ? 'h1' : b.kind === 'subtitle' ? 'h2' : 'div';
+  const cls = b.kind === 'author' ? ' class="au"' : '';
+  const family = b.family === 'body' ? FONT_VARS.body : fontVar();
+  const marginTop = b.gap ? `;margin-top:${b.gap}mm` : '';
+  const style = `font-family:${family};font-size:${b.size}mm;line-height:${b.lh}${marginTop}`;
+  return `<${tag}${cls} style="${style}">${esc(b.raw ?? b.text)}</${tag}>`;
+}
 function renderTextBlock(t){
   const el = box('ctitle', t.x, t.y, t.w, t.h);
   el.style.color = t.color;
   el.style.justifyContent = t.valign === 'center' ? 'center' : t.valign === 'top' ? 'flex-start' : 'flex-end';
   if (t.halign === 'center'){ el.style.alignItems='center'; el.style.textAlign='center'; }
-  el.innerHTML = t.blocks.map(b=>{
-    if (b.kind === 'rule')
-      return `<div style="width:${b.w}mm;height:${b.size}mm;background:${b.color};margin-top:${b.gap||0}mm"></div>`;
-    const tag = b.kind === 'title' ? 'h1' : b.kind === 'subtitle' ? 'h2' : 'div';
-    const cls = b.kind === 'author' ? ' class="au"' : '';
-    const family = b.family === 'body' ? 'var(--body)' : fontVar();
-    return `<${tag}${cls} style="font-family:${family};font-size:${b.size}mm;line-height:${b.lh}${b.gap?`;margin-top:${b.gap}mm`:''}">${esc(b.raw ?? b.text)}</${tag}>`;
-  }).join('');
+  el.innerHTML = t.blocks.map(textBlockHtml).join('');
   return el;
 }
 function renderPage(p, num, b, preview){
@@ -806,8 +864,10 @@ function renderEmpty(el){
   el.innerHTML = `<div class="empty"><div class="stack"><i></i><i></i><i></i></div>
     <h3>Tu libro empieza <em>con una imagen</em></h3>
     <p>Arrastrá fotos, ilustraciones o escaneos a la izquierda. Las vas a ver acomodadas en páginas reales, con sangrado, márgenes y tapa, listas para mandar a imprimir.</p>
-    <button class="btn" onclick="$('#file').click()">Elegir imágenes</button>
-    <button class="btn ghostbtn" onclick="samples()">Probar con ejemplos</button></div>`;
+    <button class="btn pick">Elegir imágenes</button>
+    <button class="btn ghostbtn sample">Probar con ejemplos</button></div>`;
+  el.querySelector('.pick').onclick = () => $('#file').click();
+  el.querySelector('.sample').onclick = () => samples();
 }
 function renderPages(pages, lowRef){
   const pv = $('#preview');
@@ -1206,7 +1266,15 @@ function loadImg(src, name, blob, id, caption){
 }
 
 /* ---------- project persistence (IndexedDB, local only) ---------- */
-const project = {db:null, persisted:new Set(), chain:Promise.resolve(), timer:null, restored:false, ready:null};
+const project = {db:null, persisted:new Set(), chain:Promise.resolve(), timer:null, restored:false, ready:null,
+  warn:{unavailable:false, saveFailed:false, restoreFailed:0}};
+function refreshStoreWarn(){
+  const el = $('#storeWarn');
+  if (!el) return;
+  const text = storeWarningText(project.warn);
+  el.textContent = text;
+  el.style.display = text ? 'block' : 'none';
+}
 function idbOpen(){
   return new Promise(resolve => {
     let req;
@@ -1259,23 +1327,28 @@ function projectQueue(work){
 function persistProject(){
   if (!project.restored && project.ready) return project.ready.then(() => persistProject());
   const db = project.db;
-  if (!db) return Promise.resolve(false);
+  if (!db){ project.warn.saveFailed = true; refreshStoreWarn(); return Promise.resolve(false); }
   return projectQueue(async () => {
     try {
-      const meta = projectMetaOf(images), keep = new Set();
+      const meta = projectMetaOf(images);
+      const {keep, puts, deletes} = projectPersistOps(images, project.persisted);
       const tx = db.transaction(['meta','images'], 'readwrite');
       const metaStore = tx.objectStore('meta'), imgStore = tx.objectStore('images');
       metaStore.put(meta, PROJ_META_KEY);
-      for (const im of images){
-        if (!im.blob) continue;
-        keep.add(im.id);
-        if (!project.persisted.has(im.id)) imgStore.put({id:im.id, name:im.name, blob:im.blob});
-      }
-      for (const id of [...project.persisted]) if (!keep.has(id)) imgStore.delete(id);
+      for (const rec of puts) imgStore.put(rec);
+      for (const id of deletes) imgStore.delete(id);
       const ok = await idbFinish(tx);
-      if (ok) project.persisted = keep;
+      if (ok){
+        project.persisted = keep;
+        project.warn.saveFailed = false;
+      } else project.warn.saveFailed = true;
+      refreshStoreWarn();
       return ok;
-    } catch { return false; }
+    } catch {
+      project.warn.saveFailed = true;
+      refreshStoreWarn();
+      return false;
+    }
   });
 }
 function clearProjectStorage(){
@@ -1300,15 +1373,22 @@ function queueCaptionPersist(){
 async function restoreProject(){
   try {
     const db = await idbOpen();
-    if (!db) return false;
+    if (!db){
+      project.warn.unavailable = true;
+      refreshStoreWarn();
+      return false;
+    }
     project.db = db;
     const data = await idbReadProject(db);
     if (!data) return false;
     const meta = data.meta;
-    const recs = orderRecords(data.records
-      .map(r => (r && r.blob ? {id: Number(r.id), name: String(r.name == null ? '' : r.name), blob: r.blob} : null))
-      .filter(Boolean), meta.order).filter(r => Number.isFinite(r.id));
-    if (!recs.length){ project.persisted = new Set(); return false; }
+    const {recs, dropped} = projectRestorePlan(data.records, meta);
+    if (!recs.length){
+      project.persisted = new Set();
+      project.warn.restoreFailed = dropped;
+      refreshStoreWarn();
+      return false;
+    }
     /* images added while the restore was pending must not reuse a stored record id */
     const taken = new Set(recs.map(r => r.id));
     for (const im of images){
@@ -1318,14 +1398,21 @@ async function restoreProject(){
       im.id = nid; taken.add(nid);
     }
     for (const id of taken) if (id > uid) uid = id;
-    const restored = [];
-    for (const r of recs){
-      const id = r.id;
-      let url;
-      try { url = URL.createObjectURL(r.blob); } catch { continue; }
-      const im = await loadImg(url, r.name, r.blob, id, meta.captions[r.id]);
-      if (im) restored.push(im); else revokeUrl(url);
-    }
+    const results = await Promise.all(recs.map(async r => {
+      let url = null;
+      try {
+        url = URL.createObjectURL(r.blob);
+        const im = await loadImg(url, r.name, r.blob, r.id, meta.captions[r.id]);
+        if (!im){ revokeUrl(url); return null; }
+        return im;
+      } catch {
+        if (url) revokeUrl(url);
+        return null;
+      }
+    }));
+    const restored = results.filter(Boolean);
+    project.warn.restoreFailed = dropped + (recs.length - restored.length);
+    refreshStoreWarn();
     if (!restored.length) return false;
     images = [...restored, ...images];
     project.persisted = new Set(restored.map(im => im.id));
@@ -1363,7 +1450,7 @@ async function samples(){
     x.fillStyle=a; x.beginPath(); x.arc(w*(.3+.4*((k*37)%10)/10), h*.42, Math.min(w,h)*.32, 0, 7); x.fill();
     x.fillStyle=c; x.fillRect(0,h*.72,w,h*.28);
     x.globalAlpha=.85; x.fillStyle=a; for (let j=0;j<7;j++) x.fillRect(w*.08+j*w*.12, h*.72-h*.04*(j%3+1), w*.06, h*.04*(j%3+1));
-    x.globalAlpha=1; x.fillStyle=c; x.font=`italic ${h*.05}px Didot, Georgia`; x.fillText(`Lámina ${k+1}`, w*.07, h*.1);
+    x.globalAlpha=1; x.fillStyle=c; x.font=`italic ${h*.05}px ${FONTS.display}`; x.fillText(`Lámina ${k+1}`, w*.07, h*.1);
     const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
     out.push(await loadImg(URL.createObjectURL(blob), `Lámina ${k+1}.jpg`, blob));
   }
@@ -1469,8 +1556,21 @@ function cDrawPage(ctx, p, num, b, ox){
   ctx.restore();
 }
 
+/* pdf-writer:start */
 /* minimal PDF writer: one full-page JPEG per page */
-function buildPDF(pgs){
+function pdfText(s){
+  let hex = 'FEFF';
+  for (const ch of String(s)){
+    let cp = ch.codePointAt(0);
+    if (cp > 0xFFFF){
+      cp -= 0x10000;
+      hex += (0xD800 + (cp >> 10)).toString(16).toUpperCase().padStart(4,'0');
+      hex += (0xDC00 + (cp & 0x3FF)).toString(16).toUpperCase().padStart(4,'0');
+    } else hex += cp.toString(16).toUpperCase().padStart(4,'0');
+  }
+  return `<${hex}>`;
+}
+function buildPDF(pgs, meta = {}){
   const parts = [], offs = []; let len = 0;
   const push = x => { parts.push(x); len += typeof x === 'string' ? x.length : x.length; };
   const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
@@ -1488,13 +1588,20 @@ function buildPDF(pgs){
     obj(io, ()=>{ push(`<< /Type /XObject /Subtype /Image /Width ${p.px} /Height ${p.py} /ColorSpace /DeviceRGB `+
       `/BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`); push(p.jpeg); push('\nendstream'); });
   });
-  const xref = len, total = 3+n*3;
+  const infoObj = 3+n*3, title = String(meta.title||'').trim(), author = String(meta.author||'').trim();
+  const info = [];
+  if (title) info.push(`/Title ${pdfText(title)}`);
+  if (author) info.push(`/Author ${pdfText(author)}`);
+  info.push('/Creator (Taller de Libros)', '/Producer (Taller de Libros)');
+  obj(infoObj, ()=>push(`<< ${info.join(' ')} >>`));
+  const xref = len, total = infoObj+1;
   let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
   for (let i=1;i<total;i++) x += String(offs[i]).padStart(10,'0')+' 00000 n \n';
-  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R /Info ${infoObj} 0 R >>\nstartxref\n${xref}\n%%EOF`);
   // header bytes are latin1; encode strings byte-for-byte
   return new Blob(parts.map(p => typeof p === 'string' ? Uint8Array.from(p, c=>c.charCodeAt(0)) : p), {type:'application/pdf'});
 }
+/* pdf-writer:end */
 
 let pdfUrl = null, pdfName = 'libro.pdf', prepared = false;
 let preparedOut = [], preparedMap = [], wizSheet = 0, wizProgress = new Map();
@@ -1524,6 +1631,7 @@ $('#pdfBtn').onclick = async () => {
   const btn = $('#pdfBtn'); btn.disabled = true; invalidate();
   $('#pdfLink').style.display='none';
   try {
+    await fontsReady();
     const pages = buildPages();
     const model = layoutInfo(pages);
     if (model.invalid) throw new Error('La página no entra dos veces en el papel elegido.');
@@ -1560,7 +1668,7 @@ $('#pdfBtn').onclick = async () => {
         jpeg:new Uint8Array(await blob.arrayBuffer()), px:cv.width, py:cv.height});
       await new Promise(r=>setTimeout(r,0));
     }
-    const pdf = buildPDF(out);
+    const pdf = buildPDF(out, {title: s.title, author: s.author});
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
     pdfUrl = URL.createObjectURL(pdf);
     const suffix = s.imposition==='booklet' ? ' (cuadernillo)' : s.imposition==='stack' ? ' (cortar y apilar)' : '';
@@ -1637,6 +1745,7 @@ addEventListener('resize', () => {
 
 refresh();
 project.ready = restoreProject().then(restored => { project.restored = true; if (restored) refresh(); }, () => { project.restored = true; });
+fontsReady().then(() => refresh());
 </script>
 </body>
 </html>

@@ -257,3 +257,120 @@ test('preview guides: trim, margin, visibility and low-res threshold', () => {
 
   assert.equal(pageSpec(content(1), 1, 3, state({ guides: false })).guides.enabled, false);
 });
+
+test('cover defaults match explicit coverPos, coverAlign and coverTitleSize', () => {
+  const cover = { type: 'cover', img: { caption: '' } };
+  const implicit = pageSpec(cover, 0, 3, state());
+  const explicit = pageSpec(cover, 0, 3, state({
+    coverPos: 'bottom', coverAlign: 'left', coverTitleSize: 'normal',
+  }));
+  assert.equal(implicit.text.valign, explicit.text.valign);
+  assert.equal(implicit.text.halign, explicit.text.halign);
+  assert.deepEqual(implicit.text, explicit.text);
+});
+
+test('coverPos sets vertical alignment on cover text for full and framed styles', () => {
+  for (const pos of ['top', 'center', 'bottom']) {
+    const full = pageSpec({ type: 'cover', img: { caption: '' } }, 0, 3, state({ coverPos: pos }));
+    assert.equal(full.text.valign, pos, `full ${pos}`);
+    box(full.text, { x: 15, y: 15, w: 124, h: 186 }, `full ${pos} box`);
+    const framed = pageSpec({ type: 'cover', img: { caption: '' } }, 0, 3,
+      state({ coverStyle: 'framed', coverPos: pos }));
+    assert.equal(framed.text.valign, pos, `framed ${pos}`);
+    assert.ok(framed.text.y >= 0 && framed.text.y + framed.text.h <= framed.PH + 1e-9, 'framed text inside page');
+  }
+});
+
+test('coverAlign controls horizontal alignment on cover text and back author', () => {
+  const aligns = ['left', 'center', 'right'];
+  const covers = aligns.map(a => pageSpec({ type: 'cover', img: { caption: '' } }, 0, 3, state({ coverAlign: a })));
+  assert.deepEqual(covers.map(sp => sp.text.halign), aligns);
+  const bands = aligns.map(a => pageSpec({ type: 'cover', img: { caption: '' } }, 0, 3,
+    state({ coverStyle: 'band', coverAlign: a })));
+  assert.deepEqual(bands.map(sp => sp.text.halign), aligns);
+  const backs = aligns.map(a => pageSpec({ type: 'back' }, 0, 3, state({ author: 'Ana', coverAlign: a })).backAuthor);
+  assert.deepEqual(backs.map(a => a.halign), aligns);
+  assert.ok(backs[0].x < backs[1].x && backs[1].x < backs[2].x, 'back author x follows alignment');
+});
+
+test('coverTitleSize scales only the title block', () => {
+  const W = 148;
+  const make = coverTitleSize => pageSpec({ type: 'cover', img: { caption: '' } }, 0, 3,
+    state({ coverTitleSize, subtitle: 'Sub', author: 'Ana', font: 'body' }));
+  const small = make('small'), normal = make('normal'), large = make('large');
+  const titles = [small, normal, large].map(sp => sp.text.blocks[0]);
+  near(titles[0].size, W * .1 * .8, 'small title');
+  near(titles[1].size, W * .1, 'normal title');
+  near(titles[2].size, W * .1 * 1.25, 'large title');
+  assert.equal(titles[0].font, `${W * .1 * .8}px ${FONTS.body}`);
+  assert.equal(titles[1].font, `${W * .1}px ${FONTS.body}`);
+  assert.equal(titles[2].font, `${W * .1 * 1.25}px ${FONTS.body}`);
+  for (const [i, sp] of [small, normal, large].entries()) {
+    assert.equal(sp.text.blocks[1].size, W * .038, `subtitle ${i}`);
+    assert.equal(sp.text.blocks[2].size, W * .022, `author ${i}`);
+  }
+});
+
+test('band cover style: full-bleed image, coverBg band and text inside it', () => {
+  const cover = { type: 'cover', img: { caption: '' } };
+  const dark = pageSpec(cover, 0, 3, state({ coverStyle: 'band', coverBg: '#1c1915' }));
+  box(dark.image, { x: 0, y: 0, w: 154, h: 216 }, 'band image');
+  assert.equal(dark.image.fit, 'cover');
+  assert.equal(dark.shade, null);
+  assert.ok(dark.band, 'band box present');
+  assert.equal(dark.band.color, '#1c1915');
+  near(dark.band.x, 0, 'band x');
+  near(dark.band.y, 216 - 216 * .36, 'band y bottom default');
+  near(dark.band.w, 154, 'band w');
+  near(dark.band.h, 216 * .36, 'band h');
+  assert.equal(dark.text.color, '#fff');
+  assert.ok(dark.text.x >= dark.band.x && dark.text.y >= dark.band.y);
+  assert.ok(dark.text.x + dark.text.w <= dark.band.x + dark.band.w + 1e-9);
+  assert.ok(dark.text.y + dark.text.h <= dark.band.y + dark.band.h + 1e-9);
+  assert.equal(dark.text.valign, 'center');
+  assert.deepEqual(dark.text.blocks.map(b => b.kind), ['title']);
+
+  const light = pageSpec(cover, 0, 3,
+    state({ coverStyle: 'band', coverBg: '#f2ece0', coverPos: 'center', subtitle: 'Sub' }));
+  assert.equal(light.text.color, '#1c1915');
+  near(light.band.y, (216 - 216 * .36) / 2, 'band y center');
+  assert.ok(light.text.y >= light.band.y && light.text.y + light.text.h <= light.band.y + light.band.h + 1e-9);
+});
+
+test('band coverPos moves band and contained text top, center and bottom', () => {
+  const cover = { type: 'cover', img: { caption: '' } };
+  const make = pos => pageSpec(cover, 0, 3, state({ coverStyle: 'band', coverPos: pos }));
+  const top = make('top'), center = make('center'), bottom = make('bottom');
+  const h = 216 * .36;
+  near(top.band.y, 0, 'band top');
+  near(center.band.y, (216 - h) / 2, 'band center');
+  near(bottom.band.y, 216 - h, 'band bottom');
+  for (const sp of [top, center, bottom]) {
+    assert.ok(sp.text.y >= sp.band.y && sp.text.y + sp.text.h <= sp.band.y + sp.band.h + 1e-9);
+    assert.equal(sp.text.valign, 'center');
+  }
+});
+
+test('back author follows coverPos and coverAlign while keeping its size', () => {
+  const make = (coverPos, coverAlign) => pageSpec({ type: 'back' }, 0, 3,
+    state({ author: 'Ana', coverPos, coverAlign })).backAuthor;
+  const topLeft = make('top', 'left');
+  const centerCenter = make('center', 'center');
+  const bottomRight = make('bottom', 'right');
+  assert.deepEqual([topLeft.valign, centerCenter.valign, bottomRight.valign], ['top', 'center', 'bottom']);
+  assert.deepEqual([topLeft.halign, centerCenter.halign, bottomRight.halign], ['left', 'center', 'right']);
+  assert.ok(topLeft.baselineY < centerCenter.baselineY && centerCenter.baselineY < bottomRight.baselineY);
+  assert.ok(topLeft.x < centerCenter.x && centerCenter.x < bottomRight.x);
+  for (const a of [topLeft, centerCenter, bottomRight]) {
+    near(a.size, 2.8, 'back author size');
+    assert.ok(a.box.y >= 0 && a.box.y + a.box.h <= 216 + 1e-9, 'back author box inside page');
+  }
+});
+
+test('title page ignores cover layout keys', () => {
+  const st = state({ subtitle: 'Sub', author: 'Ana' });
+  const base = pageSpec({ type: 'title' }, 2, 3, st);
+  const changed = pageSpec({ type: 'title' }, 2, 3,
+    state({ subtitle: 'Sub', author: 'Ana', coverPos: 'top', coverAlign: 'right', coverTitleSize: 'large', coverStyle: 'band' }));
+  assert.deepEqual(changed, base);
+});

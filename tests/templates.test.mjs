@@ -120,7 +120,8 @@ test('applyTemplateConfig applies valid values and ignores invalid ones without 
   const cfg = {
     size: 'a4', orient: 'landscape', margin: 20, bleed: 5, imposition: 'booklet', pad4: true,
     layout: 'duo', fit: 'cover', gap: 12, pageBg: '#A1b2C3', captions: true, pageNumbers: false,
-    guides: false, cover: false, coverFromFirst: false, coverStyle: 'framed', font: 'body',
+    guides: false, cover: false, coverFromFirst: false, coverStyle: 'framed',
+    coverPos: 'top', coverAlign: 'right', coverTitleSize: 'large', font: 'body',
     coverBg: '#000000', titlePage: false, endpapers: false, dpi: '150', target: 'press',
     paper: 'a3', minMargin: 10, marks: false,
   };
@@ -165,6 +166,29 @@ test('applyTemplateConfig clamps numeric fields to their valid ranges', () => {
   assert.equal(low.bleed, 10);
   assert.equal(low.gap, 0);
   assert.equal(low.minMargin, 0);
+});
+
+test('applyTemplateConfig accepts band cover style and layout keys, rejects invalid values', () => {
+  const { applyTemplateConfig } = load();
+  const st = { ...DEF };
+  const out = applyTemplateConfig(st, {
+    coverStyle: 'band', coverPos: 'center', coverAlign: 'center', coverTitleSize: 'small',
+  }, DEF);
+  assert.equal(out.coverStyle, 'band');
+  assert.equal(out.coverPos, 'center');
+  assert.equal(out.coverAlign, 'center');
+  assert.equal(out.coverTitleSize, 'small');
+  assert.equal(out.font, st.font);
+
+  const invalid = applyTemplateConfig(st, {
+    coverStyle: 'borderless', coverPos: 'left', coverAlign: 'top', coverTitleSize: 'huge',
+  }, DEF);
+  assert.deepEqual(invalid, st);
+
+  const wrongTypes = applyTemplateConfig(st, {
+    coverStyle: 1, coverPos: null, coverAlign: true, coverTitleSize: ['large'],
+  }, DEF);
+  assert.deepEqual(wrongTypes, st);
 });
 
 test('applyTemplateConfig tolerates null or missing cfg and keeps st values', () => {

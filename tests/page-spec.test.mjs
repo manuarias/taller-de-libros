@@ -198,6 +198,28 @@ test('framed cover and title page block geometry', () => {
   assert.deepEqual(minimal.text.blocks.map(b => b.kind), ['title', 'rule']);
 });
 
+test('text page: centered body block inside the page margins with contrast color', () => {
+  const dedication = 'Para Ana,\npor el verano.';
+  const sp = pageSpec({ type: 'text' }, 3, 3, state({ dedication, pageBg: '#ffffff' }));
+  assert.equal(sp.text.valign, 'center');
+  assert.equal(sp.text.halign, 'center');
+  assert.equal(sp.text.color, '#1c1915');
+  box(sp.text, { x: 15, y: 15, w: 124, h: 186 }, 'text box');
+  assert.equal(sp.text.blocks.length, 1);
+  const b = sp.text.blocks[0];
+  assert.equal(b.kind, 'text');
+  assert.equal(b.text, dedication);
+  assert.equal(b.raw, dedication);
+  assert.equal(b.family, 'body');
+  assert.equal(b.font, `${148 * .038}px ${FONTS.body}`);
+  assert.ok(b.size > 0, 'positive font size');
+  assert.ok(b.lh > 0, 'positive line height');
+  assert.equal(b.gap, 0);
+
+  const dark = pageSpec({ type: 'text' }, 3, 3, state({ dedication, pageBg: '#1c1915' }));
+  assert.equal(dark.text.color, '#fff');
+});
+
 test('back cover author and page background colors', () => {
   const dark = pageSpec({ type: 'back' }, 0, 0, state({ author: 'Ana' }));
   assert.equal(dark.background, '#1c1915');

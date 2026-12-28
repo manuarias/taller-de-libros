@@ -153,6 +153,40 @@ test('buildPages: titlePage inserts the title page before the content', () => {
   assert.deepEqual(pages.map(p => p.type), ['cover', 'blank', 'title', 'content', 'blank', 'back']);
 });
 
+test('buildPages: dedication inserts a text page after the title page', () => {
+  const images = [{ id: 1 }, { id: 2 }];
+  const pages = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true,
+    dedication: 'Para Ana,\npor el verano.' }, images);
+  assert.deepEqual(pages.map(p => p.type), ['cover', 'blank', 'title', 'text', 'content', 'blank', 'back']);
+});
+
+test('buildPages: empty or whitespace dedication emits no text page', () => {
+  const images = [{ id: 1 }, { id: 2 }];
+  const expected = ['cover', 'blank', 'title', 'content', 'blank', 'back'];
+  const spaced = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true,
+    dedication: '  \n\t ' }, images);
+  assert.deepEqual(spaced.map(p => p.type), expected);
+  const absent = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true }, images);
+  assert.deepEqual(absent.map(p => p.type), expected);
+});
+
+test('buildPages: dedication is the first page when there is no cover or title page', () => {
+  const images = [{ id: 1 }, { id: 2 }];
+  const pages = buildFor({ cover: false, titlePage: false, dedication: 'Para Ana' }, images);
+  assert.deepEqual(pages.map(p => p.type), ['text', 'content', 'content']);
+});
+
+test('buildPages: pad4 and two-up count the dedication page for the multiple of 4', () => {
+  const padded = buildFor({ cover: false, titlePage: false, dedication: 'Para Ana', pad4: true }, [{ id: 1 }]);
+  assert.deepEqual(padded.map(p => p.type), ['text', 'content', 'blank', 'blank']);
+  assert.equal(padded.length % 4, 0);
+
+  const twoUp = buildFor({ cover: true, coverFromFirst: true, endpapers: true, titlePage: true,
+    dedication: 'Para Ana' }, [{ id: 1 }, { id: 2 }], true);
+  assert.equal(twoUp.length % 4, 0);
+  assert.deepEqual(twoUp.map(p => p.type), ['cover', 'blank', 'title', 'text', 'content', 'blank', 'blank', 'back']);
+});
+
 test('buildPages: multi-image layouts use grid columns and rows per page', () => {
   const images = [1, 2, 3, 4, 5].map(id => ({ id }));
   const pages = buildFor({ cover: false, titlePage: false, layout: 'quad' }, images);

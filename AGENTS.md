@@ -31,6 +31,7 @@ Chequeo de sintaxis que corre el CI: extraer el `<script>` de `site/index.html` 
 - **Límites.** Canvas capeado a 16.777.216 px (Safari/iOS) con DPI efectivo informado; inputs numéricos clampeados a `min`/`max`; settings corruptos caen a defaults.
 - **Idioma.** UI, docs y notas ODD en español; commits con Conventional Commits en inglés (`feat:`, `fix:`, `docs:`…), imperativo.
 - **Tests primero** para lógica pura nueva: helper en un bloque marcado + test que lo extraiga; después implementación.
+- **HTML seguro.** Todo dato dinámico que vaya a `innerHTML` (textos, `src`) pasa por `esc()`, que escapa `& < > " '`; los listeners se asignan por propiedad, sin atributos `on*=` inline (`tests/csp.test.mjs` lo verifica).
 
 ## Ramas, releases y merges
 

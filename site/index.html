@@ -59,7 +59,8 @@ section.box{padding:18px 22px;border-bottom:1px solid var(--line)}
 .box h2 b{font-family:var(--display);font-size:22px;color:var(--red);font-weight:400;letter-spacing:0}
 label.f,.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-select,input[type=text],input[type=number]{width:100%;font:14px var(--ui);padding:7px 9px;border:1.5px solid var(--ink);background:#fbf8f2;border-radius:0;color:var(--ink)}
+select,input[type=text],input[type=number],textarea{width:100%;font:14px var(--ui);padding:7px 9px;border:1.5px solid var(--ink);background:#fbf8f2;border-radius:0;color:var(--ink)}
+textarea{resize:vertical;min-height:70px}
 input[type=color]{width:100%;height:34px;border:1.5px solid var(--ink);padding:2px;background:#fbf8f2}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;cursor:pointer}
 .chk input{accent-color:var(--red);width:16px;height:16px}
@@ -148,6 +149,7 @@ main{min-width:0;padding:0 0 80px}
 .ctitle h1{margin:0;font-weight:400;line-height:.95}
 .ctitle h2{margin:0;font-weight:400;font-style:italic}
 .ctitle .au{letter-spacing:.2em;text-transform:uppercase}
+.ctitle .tx{white-space:pre-wrap}
 
 /* view tabs */
 .tabs{display:flex;border:1.5px solid var(--ink)}
@@ -332,6 +334,7 @@ main{min-width:0;padding:0 0 80px}
     <label class="f" for="k-title">Título</label><input type="text" data-k="title" id="k-title">
     <label class="f" for="k-subtitle">Subtítulo</label><input type="text" data-k="subtitle" id="k-subtitle">
     <label class="f" for="k-author">Autor/a</label><input type="text" data-k="author" id="k-author">
+    <label class="f" for="k-dedication">Dedicatoria / página de texto</label><textarea data-k="dedication" id="k-dedication" rows="3" placeholder="Texto opcional para una página antes del contenido"></textarea>
     <div class="row">
       <div><label class="f" for="k-font">Tipografía</label>
         <select data-k="font" id="k-font"><option value="display">Bodoni Moda</option><option value="body">EB Garamond</option><option value="ui">Jost</option></select></div>
@@ -487,6 +490,11 @@ function pageSpec(p, num, b, st){
     if (st.author) blocks.push({kind:'author', text:upper(st.author), raw:st.author, size:W*.02, lh:1.3, gap:W*.05,
       family:st.font, font:`${W*.02}px ${F}`});
     spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:ink, valign:'center', halign:'center', blocks };
+  } else if (p.type === 'text'){
+    const blocks = [{kind:'text', text:st.dedication, raw:st.dedication, size:W*.038, lh:1.45, gap:0,
+      family:'body', font:`${W*.038}px ${FONTS.body}`}];
+    spec.text = { x:b+m, y:b+m, w:W-2*m, h:H-2*m, color:isLight(st.pageBg) ? ink : white,
+      valign:'center', halign:'center', blocks };
   } else if (p.type === 'content'){
     if (st.layout === 'full'){
       spec.slots.push({ index:0, x:0, y:0, w:PW, h:PH, fit:'cover', caption:null });
@@ -672,7 +680,7 @@ function paperLayout(wmm, hmm, b){
 /* print-model:end */
 const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
   pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
-  title:'Cuaderno de imágenes',subtitle:'',author:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
+  title:'Cuaderno de imágenes',subtitle:'',author:'',dedication:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
 const stored = JSON.parse(safeStoredRaw(localStorage.getItem('taller-libros')));
 /* settings:start */
 const SETTINGS_VER = 1;
@@ -835,6 +843,7 @@ function buildPages(){
     if (s.endpapers) pages.push({type:'blank'});
   }
   if (s.titlePage) pages.push({type:'title'});
+  if (s.dedication && s.dedication.trim()) pages.push({type:'text'});
   const [c,r] = grid(s.layout,W,H), per = c*r;
   for (let i=0;i<pool.length;i+=per) pages.push({type:'content', imgs:pool.slice(i,i+per)});
   const tail = [];
@@ -899,7 +908,7 @@ function textBlockHtml(b){
   if (b.kind === 'rule')
     return `<div style="width:${b.w}mm;height:${b.size}mm;background:${b.color};margin-top:${b.gap||0}mm"></div>`;
   const tag = b.kind === 'title' ? 'h1' : b.kind === 'subtitle' ? 'h2' : 'div';
-  const cls = b.kind === 'author' ? ' class="au"' : '';
+  const cls = b.kind === 'author' ? ' class="au"' : b.kind === 'text' ? ' class="tx"' : '';
   const family = b.family === 'body' ? FONT_VARS.body : fontVar();
   const marginTop = b.gap ? `;margin-top:${b.gap}mm` : '';
   const style = `font-family:${family};font-size:${b.size}mm;line-height:${b.lh}${marginTop}`;
@@ -1000,7 +1009,7 @@ function renderPages(pages, lowRef){
   });
   pv.innerHTML=''; pv.appendChild(wrap);
 }
-function label(p,i){ return ({cover:'TAPA',back:'CONTRATAPA',title:`${i+1} PORTADILLA`,blank:`${i+1} BLANCO`}[p.type]) || String(i+1); }
+function label(p,i){ return ({cover:'TAPA',back:'CONTRATAPA',title:`${i+1} PORTADILLA`,text:`${i+1} TEXTO`,blank:`${i+1} BLANCO`}[p.type]) || String(i+1); }
 function renderView(pages, lowRef){
   if (viewMode === 'sheets'){
     renderSheetView(pages, lowRef);
@@ -1600,7 +1609,8 @@ function cDrawImg(ctx, im, x, y, w, h, fit){
   ctx.drawImage(im.el, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
   ctx.restore();
 }
-function wrapLines(ctx, text, maxW){
+/* text-wrap:start */
+function wrapParagraph(ctx, text, maxW){
   const words = String(text).split(/\s+/).filter(Boolean), lines = [];
   let cur = '';
   words.forEach(w=>{ const t = cur ? cur+' '+w : w;
@@ -1608,6 +1618,13 @@ function wrapLines(ctx, text, maxW){
   if (cur) lines.push(cur);
   return lines;
 }
+/* wrap by words, honoring explicit \n paragraphs (empty paragraphs keep an empty line) */
+function wrapLines(ctx, text, maxW){
+  const src = String(text);
+  if (!src) return [];
+  return src.split('\n').flatMap(para => para === '' ? [''] : wrapParagraph(ctx, para, maxW));
+}
+/* text-wrap:end */
 /* blocks: [{text, font, size, lh, gap, rule}] laid out in a box, aligned bottom/top/center */
 function cTextBlock(ctx, blocks, x, y, w, h, color, valign, halign){
   const laid = blocks.filter(b=>b.rule || b.text).map(b=>{
@@ -1842,7 +1859,7 @@ document.querySelectorAll('[data-k]').forEach(inp=>{
   inp.addEventListener('input', ()=>{
     s[k] = inp.type==='checkbox' ? inp.checked : inp.type==='number' ? numValue(inp) : inp.value;
     save();
-    if (inp.type === 'text') refreshTextSoon(); else refresh();
+    if (inp.type === 'text' || inp.tagName === 'TEXTAREA') refreshTextSoon(); else refresh();
   });
   inp.addEventListener('change', ()=>{ if (inp.type==='number' && +inp.value !== s[k]) inp.value = s[k]; });
 });

@@ -13,13 +13,13 @@ const load = () => {
 const defMatch = html.match(/const DEF = (\{[\s\S]*?\});/);
 assert.ok(defMatch, 'index.html must declare DEF');
 const DEF = new Function(`return ${defMatch[1]};`)();
-const FORMAT_KEYS = Object.keys(DEF).filter(k => !['title', 'subtitle', 'author', 'zoom'].includes(k));
+const FORMAT_KEYS = Object.keys(DEF).filter(k => !['title', 'subtitle', 'author', 'dedication', 'zoom'].includes(k));
 
 test('TEMPLATE_KEYS lists every format/design/print key and excludes texts and zoom', () => {
   const { TEMPLATE_KEYS } = load();
   assert.ok(Array.isArray(TEMPLATE_KEYS));
   assert.deepEqual(TEMPLATE_KEYS, FORMAT_KEYS);
-  for (const k of ['title', 'subtitle', 'author', 'zoom']) {
+  for (const k of ['title', 'subtitle', 'author', 'dedication', 'zoom']) {
     assert.ok(!TEMPLATE_KEYS.includes(k), `${k} must not be part of a template`);
   }
   for (const k of ['size', 'orient', 'margin', 'bleed', 'imposition', 'pad4', 'layout', 'fit', 'gap', 'pageBg',
@@ -39,6 +39,7 @@ test('templateConfig copies only template keys into a new object', () => {
   assert.equal(cfg.title, undefined);
   assert.equal(cfg.subtitle, undefined);
   assert.equal(cfg.author, undefined);
+  assert.equal(cfg.dedication, undefined);
   assert.equal(cfg.zoom, undefined);
   assert.equal(cfg.extra, undefined);
 

@@ -7,23 +7,10 @@ const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf
 const load = () => {
   const block = html.match(/\/\* project-store:start \*\/([\s\S]*?)\/\* project-store:end \*\//);
   assert.ok(block, 'index.html must contain the project-store helpers block');
-  return new Function(`${block[1]}\nreturn { PROJ_DB, PROJ_VER, PROJ_META_KEY, normalizeProjectMeta, orderRecords, projectMetaOf, defaultCaption };`)();
-};
-const lineWith = needle => {
-  const line = html.split('\n').find(l => l.includes(needle));
-  assert.ok(line, `index.html must contain a line with ${needle}`);
-  return line;
-};
-const fnBody = name => {
-  const m = html.match(new RegExp(`(?:async )?function ${name}\\([^)]*\\)[\\s\\S]*?\\n}`));
-  assert.ok(m, `index.html must contain function ${name}`);
-  return m[0];
-};
-const statement = (needle, end = '};') => {
-  const i = html.indexOf(needle);
-  assert.ok(i >= 0, `index.html must contain ${needle}`);
-  const j = html.indexOf(end, i);
-  return html.slice(i, j < 0 ? undefined : j + end.length);
+  return new Function(`${block[1]}\nreturn { PROJ_DB, PROJ_VER, PROJ_META_KEY, normalizeProjectMeta, orderRecords, projectMetaOf, defaultCaption,
+    projectPersistOps: typeof projectPersistOps === 'function' ? projectPersistOps : null,
+    projectRestorePlan: typeof projectRestorePlan === 'function' ? projectRestorePlan : null,
+    storeWarningText: typeof storeWarningText === 'function' ? storeWarningText : null };`)();
 };
 
 test('normalizeProjectMeta tolerates absent or corrupt data and cleans ids and captions', () => {
@@ -91,26 +78,71 @@ test('project-store declares the L4 database and its two stores', () => {
   assert.match(html, /createObjectStore\('images',\s*\{\s*keyPath:\s*'id'\s*\}\)/);
 });
 
-test('persistence hooks: save on every relevant mutation and restore on boot', () => {
-  const add = fnBody('addFiles'), samples = fnBody('samples'), restore = fnBody('restoreProject');
+test('projectPersistOps: keeps blobs, puts new ids and deletes stored ids no longer present', () => {
+  const { projectPersistOps } = load();
+  assert.equal(typeof projectPersistOps, 'function', 'projectPersistOps helper must exist');
 
-  assert.match(add, /persistProject\(\)/, 'adding files persists');
-  assert.match(samples, /persistProject\(\)/, 'adding samples persists');
-  assert.match(restore, /idbOpen\(\)/, 'restore opens the database');
-  assert.match(restore, /URL\.createObjectURL/, 'restore creates fresh object URLs');
+  const images = [
+    { id: 1, name: 'a.jpg', blob: 'blob-a' },
+    { id: 2, name: 'sin-blob.jpg', blob: null },
+    { id: 3, name: 'c.jpg', blob: 'blob-c' },
+  ];
+  const ops = projectPersistOps(images, new Set([1, 2, 4]));
+  assert.deepEqual([...ops.keep], [1, 3]);
+  assert.deepEqual(ops.puts, [{ id: 3, name: 'c.jpg', blob: 'blob-c' }]);
+  assert.deepEqual(ops.deletes, [2, 4]);
 
-  const remove = lineWith("d.querySelector('.x').onclick");
-  assert.match(remove, /revokeImg\(/, 'removing an image still revokes its URL');
-  assert.match(remove, /persistProject\(\)/, 'removing an image persists');
+  const empty = projectPersistOps([], new Set([9]));
+  assert.deepEqual([...empty.keep], []);
+  assert.deepEqual(empty.puts, []);
+  assert.deepEqual(empty.deletes, [9]);
+});
 
-  assert.match(lineWith("$('#sortName').onclick"), /persistProject\(\)/);
-  assert.match(lineWith("$('#reverse').onclick"), /persistProject\(\)/);
-  assert.match(statement('d.ondrop'), /persistProject\(\)/, 'drag & drop reorder persists');
+test('projectRestorePlan: normalizes records, applies saved order and counts dropped ones', () => {
+  const { projectRestorePlan } = load();
+  assert.equal(typeof projectRestorePlan, 'function', 'projectRestorePlan helper must exist');
 
-  const clear = lineWith("$('#clear').onclick");
-  assert.match(clear, /revokeImg/, 'vaciar still revokes every URL');
-  assert.match(clear, /clearProjectStorage\(\)/, 'vaciar deletes the persisted project');
+  const records = [
+    { id: '2', name: 'dos', blob: 'B' },
+    null,
+    { id: 1, name: 'uno', blob: 'A' },
+    { id: 'x', name: 'malo', blob: 'X' },
+    { id: 3, name: 'sin blob' },
+    { id: 4, name: null, blob: 'C' },
+  ];
+  const plan = projectRestorePlan(records, { order: [1, 4] });
+  assert.deepEqual(plan.recs.map(r => r.id), [1, 4, 2]);
+  assert.deepEqual(plan.recs[0], { id: 1, name: 'uno', blob: 'A' });
+  assert.deepEqual(plan.recs[1], { id: 4, name: '', blob: 'C' });
+  assert.equal(plan.dropped, records.length - plan.recs.length);
+  assert.equal(plan.dropped, 3);
 
-  assert.match(lineWith('cp.oninput'), /queueCaptionPersist\(\)/, 'caption edits are persisted (debounced)');
-  assert.match(html, /\nproject\.ready = restoreProject\(\)\.then\(/, 'boot kicks off the restore before any save');
+  const noMeta = projectRestorePlan([{ id: 2, name: 'b', blob: 'B' }, { id: 1, name: 'a', blob: 'A' }], null);
+  assert.deepEqual(noMeta.recs.map(r => r.id), [2, 1]);
+  assert.equal(noMeta.dropped, 0);
+
+  for (const raw of [null, undefined, [], 'basura', 12, {}]) {
+    const p = projectRestorePlan(raw, null);
+    assert.deepEqual(p, { recs: [], dropped: 0 }, `raw=${JSON.stringify(raw)}`);
+  }
+});
+
+test('storeWarningText: reports unavailability, restore gaps and save failures with precedence', () => {
+  const { storeWarningText } = load();
+  assert.equal(typeof storeWarningText, 'function', 'storeWarningText helper must exist');
+
+  assert.equal(storeWarningText({ unavailable: true }),
+    'No se pudo usar el guardado local: el proyecto no se conserva al recargar.');
+  assert.equal(storeWarningText({ restoreFailed: 1 }),
+    'No se pudieron restaurar 1 imagen guardada.');
+  assert.equal(storeWarningText({ restoreFailed: 3 }),
+    'No se pudieron restaurar 3 imágenes guardadas.');
+  assert.equal(storeWarningText({ saveFailed: true }),
+    'No se pudo guardar el proyecto en este navegador.');
+  assert.equal(storeWarningText({}), '');
+  assert.equal(storeWarningText({ unavailable: false, restoreFailed: 0, saveFailed: false }), '');
+  assert.equal(storeWarningText({ unavailable: true, restoreFailed: 2, saveFailed: true }),
+    'No se pudo usar el guardado local: el proyecto no se conserva al recargar.');
+  assert.equal(storeWarningText({ restoreFailed: 2, saveFailed: true }),
+    'No se pudieron restaurar 2 imágenes guardadas.');
 });

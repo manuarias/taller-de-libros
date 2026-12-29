@@ -5,12 +5,12 @@ import {
   templateConfig, normalizeTemplates, applyTemplateConfig, DEF,
 } from '../site/core.mjs';
 
-const FORMAT_KEYS = Object.keys(DEF).filter(k => !['title', 'subtitle', 'author', 'dedication', 'zoom'].includes(k));
+const FORMAT_KEYS = Object.keys(DEF).filter(k => !['title', 'subtitle', 'author', 'dedication', 'zoom', 'lang'].includes(k));
 
-test('TEMPLATE_KEYS lists every format/design/print key and excludes texts and zoom', () => {
+test('TEMPLATE_KEYS lists every format/design/print key and excludes texts, zoom and lang', () => {
   assert.ok(Array.isArray(TEMPLATE_KEYS));
   assert.deepEqual(TEMPLATE_KEYS, FORMAT_KEYS);
-  for (const k of ['title', 'subtitle', 'author', 'dedication', 'zoom']) {
+  for (const k of ['title', 'subtitle', 'author', 'dedication', 'zoom', 'lang']) {
     assert.ok(!TEMPLATE_KEYS.includes(k), `${k} must not be part of a template`);
   }
   for (const k of ['size', 'orient', 'margin', 'bleed', 'imposition', 'pad4', 'layout', 'fit', 'gap', 'pageBg',
@@ -31,6 +31,7 @@ test('templateConfig copies only template keys into a new object', () => {
   assert.equal(cfg.author, undefined);
   assert.equal(cfg.dedication, undefined);
   assert.equal(cfg.zoom, undefined);
+  assert.equal(cfg.lang, undefined);
   assert.equal(cfg.extra, undefined);
 
   cfg.margin = 99;

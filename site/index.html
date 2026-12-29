@@ -238,171 +238,178 @@ main{min-width:0;padding:0 0 80px}
 </style>
 </head>
 <body>
-<noscript><p class="noscript">Taller de Libros necesita JavaScript para funcionar: la vista previa, la imposición y el PDF se arman en tu navegador.</p></noscript>
+<noscript><p class="noscript" data-i18n="app.noscript">Taller de Libros necesita JavaScript para funcionar: la vista previa, la imposición y el PDF se arman en tu navegador.</p></noscript>
 <div class="app">
 <aside>
 <div class="side-scroll">
   <div class="brand">
     <h1>Taller de <em>Libros</em></h1>
-    <p>Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.</p>
-    <a class="jump" href="#top">Ver vista previa ↓</a>
+    <p data-i18n="brand.tagline">Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.</p>
+    <a class="jump" href="#top" data-i18n="brand.jump">Ver vista previa ↓</a>
+    <div role="group" aria-labelledby="langLbl" style="margin-top:10px">
+      <span class="sr-only" id="langLbl" data-i18n="a11y.language">Idioma</span>
+      <div class="seg" data-seg="lang">
+        <button data-v="es">Español</button>
+        <button data-v="en">English</button>
+      </div>
+    </div>
   </div>
 
   <section class="box" id="tplBox">
-    <h2>Plantillas</h2>
-    <input type="text" id="tplName" maxlength="40" placeholder="Nombre de la plantilla" aria-label="Nombre de la plantilla">
-    <button class="btn ghostbtn" id="tplSave">Guardar actual</button>
+    <h2 data-i18n="templates.heading">Plantillas</h2>
+    <input type="text" id="tplName" maxlength="40" placeholder="Nombre de la plantilla" aria-label="Nombre de la plantilla" data-i18n-placeholder="templates.namePlaceholder" data-i18n-aria-label="templates.namePlaceholder">
+    <button class="btn ghostbtn" id="tplSave" data-i18n="templates.save">Guardar actual</button>
     <div id="tplList"></div>
     <p class="note" id="tplNote">Guardá la configuración actual (formato, diseño, tapa e impresión) con un nombre para reutilizarla. No guarda los textos ni el zoom.</p>
   </section>
 
   <section class="box">
-    <h2><b>1</b> Imágenes</h2>
+    <h2 data-i18n-html="section1.heading"><b>1</b> Imágenes</h2>
     <div class="drop" id="drop">
-      <strong>Soltá tus imágenes acá</strong>
-      <span>o hacé clic para elegirlas · JPG, PNG, WebP</span>
+      <strong data-i18n="section1.dropTitle">Soltá tus imágenes acá</strong>
+      <span data-i18n="section1.dropHint">o hacé clic para elegirlas · JPG, PNG, WebP</span>
       <input type="file" id="file" accept="image/*" multiple hidden>
     </div>
     <p class="note" id="fileWarn" role="alert" style="display:none"></p>
     <p class="note" id="storeWarn" role="status" style="display:none"></p>
     <div class="mini">
-      <a id="sortName">Ordenar por nombre</a>
-      <a id="reverse">Invertir orden</a>
-      <a id="clear" class="red">Vaciar</a>
+      <a id="sortName" data-i18n="section1.sortName">Ordenar por nombre</a>
+      <a id="reverse" data-i18n="section1.reverse">Invertir orden</a>
+      <a id="clear" class="red" data-i18n="section1.clear">Vaciar</a>
     </div>
     <div class="thumbs" id="thumbs"></div>
   </section>
 
   <section class="box">
-    <h2><b>2</b> Formato</h2>
-    <label class="f" for="k-size">Tamaño de página</label>
+    <h2 data-i18n-html="section2.heading"><b>2</b> Formato</h2>
+    <label class="f" for="k-size" data-i18n="section2.pageSize">Tamaño de página</label>
     <select data-k="size" id="k-size">
-      <option value="a5">A5 · 148 × 210 mm</option>
-      <option value="a4">A4 · 210 × 297 mm</option>
-      <option value="letter">Carta · 216 × 279 mm</option>
-      <option value="trade">Trade 6 × 9 in · 152 × 229 mm</option>
-      <option value="sq21">Cuadrado · 210 × 210 mm</option>
-      <option value="sq20">Cuadrado · 200 × 200 mm</option>
-      <option value="sq15">Cuadrado chico · 150 × 150 mm</option>
+      <option value="a5" data-i18n="size.a5">A5 · 148 × 210 mm</option>
+      <option value="a4" data-i18n="size.a4">A4 · 210 × 297 mm</option>
+      <option value="letter" data-i18n="size.letter">Carta · 216 × 279 mm</option>
+      <option value="trade" data-i18n="size.trade">Trade 6 × 9 in · 152 × 229 mm</option>
+      <option value="sq21" data-i18n="size.sq21">Cuadrado · 210 × 210 mm</option>
+      <option value="sq20" data-i18n="size.sq20">Cuadrado · 200 × 200 mm</option>
+      <option value="sq15" data-i18n="size.sq15">Cuadrado chico · 150 × 150 mm</option>
     </select>
-    <span class="f" id="k-orient">Orientación</span>
+    <span class="f" id="k-orient" data-i18n="section2.orient">Orientación</span>
     <div class="seg" data-seg="orient" role="group" aria-labelledby="k-orient">
-      <button data-v="portrait">Vertical</button>
-      <button data-v="landscape">Apaisado</button>
+      <button data-v="portrait" data-i18n="orient.portrait">Vertical</button>
+      <button data-v="landscape" data-i18n="orient.landscape">Apaisado</button>
     </div>
     <div class="row">
-      <div><label class="f" for="k-margin">Márgenes (mm)</label><input type="number" data-k="margin" id="k-margin" min="0" max="60" step="1"></div>
-      <div><label class="f" for="k-bleed">Sangrado (mm)</label><input type="number" data-k="bleed" id="k-bleed" min="0" max="10" step="0.5"></div>
+      <div><label class="f" for="k-margin" data-i18n="section2.margin">Márgenes (mm)</label><input type="number" data-k="margin" id="k-margin" min="0" max="60" step="1"></div>
+      <div><label class="f" for="k-bleed" data-i18n="section2.bleed">Sangrado (mm)</label><input type="number" data-k="bleed" id="k-bleed" min="0" max="10" step="0.5"></div>
     </div>
-    <label class="chk" id="pad4Row" for="k-pad4"><input type="checkbox" data-k="pad4" id="k-pad4"> Completar a múltiplo de 4 páginas</label>
-    <p class="note" style="margin:8px 0 0">El armado de hojas (1 por hoja, cuadernillo o cortar y apilar) se elige en <b>Imprimir</b>. En cuadernillo o cortar y apilar las páginas se completan solas a múltiplo de 4.</p>
+    <label class="chk" id="pad4Row" for="k-pad4"><input type="checkbox" data-k="pad4" id="k-pad4"><span data-i18n="section2.pad4">Completar a múltiplo de 4 páginas</span></label>
+    <p class="note" style="margin:8px 0 0" data-i18n-html="section2.note">El armado de hojas (1 por hoja, cuadernillo o cortar y apilar) se elige en <b>Imprimir</b>. En cuadernillo o cortar y apilar las páginas se completan solas a múltiplo de 4.</p>
   </section>
 
   <section class="box">
-    <h2><b>3</b> Diseño interior</h2>
-    <span class="f" id="k-layout">Imágenes por página</span>
+    <h2 data-i18n-html="section3.heading"><b>3</b> Diseño interior</h2>
+    <span class="f" id="k-layout" data-i18n="section3.layout">Imágenes por página</span>
     <div class="seg" data-seg="layout" role="group" aria-labelledby="k-layout">
-      <button data-v="full" title="A sangre"><svg width="22" height="26"><rect x="1" y="1" width="20" height="24" fill="currentColor"/></svg>A sangre</button>
+      <button data-v="full" title="A sangre" data-i18n-title="layout.full"><svg width="22" height="26"><rect x="1" y="1" width="20" height="24" fill="currentColor"/></svg><span data-i18n="layout.full">A sangre</span></button>
       <button data-v="single"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="5" width="14" height="14" fill="currentColor"/></svg>1</button>
       <button data-v="duo"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="4" width="14" height="8" fill="currentColor"/><rect x="4" y="14" width="14" height="8" fill="currentColor"/></svg>2</button>
       <button data-v="quad"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><rect x="4" y="4" width="6.5" height="8" fill="currentColor"/><rect x="11.5" y="4" width="6.5" height="8" fill="currentColor"/><rect x="4" y="14" width="6.5" height="8" fill="currentColor"/><rect x="11.5" y="14" width="6.5" height="8" fill="currentColor"/></svg>4</button>
       <button data-v="six"><svg width="22" height="26"><rect x=".75" y=".75" width="20.5" height="24.5" fill="none" stroke="currentColor"/><g fill="currentColor"><rect x="4" y="4" width="6.5" height="5"/><rect x="11.5" y="4" width="6.5" height="5"/><rect x="4" y="10.5" width="6.5" height="5"/><rect x="11.5" y="10.5" width="6.5" height="5"/><rect x="4" y="17" width="6.5" height="5"/><rect x="11.5" y="17" width="6.5" height="5"/></g></svg>6</button>
     </div>
-    <span class="f" id="k-fit">Encuadre</span>
+    <span class="f" id="k-fit" data-i18n="section3.fit">Encuadre</span>
     <div class="seg" data-seg="fit" role="group" aria-labelledby="k-fit">
-      <button data-v="contain">Imagen entera</button>
-      <button data-v="cover">Recortar y llenar</button>
+      <button data-v="contain" data-i18n="fit.contain">Imagen entera</button>
+      <button data-v="cover" data-i18n="fit.cover">Recortar y llenar</button>
     </div>
     <div class="row">
-      <div><label class="f" for="k-gap">Espacio entre fotos (mm)</label><input type="number" data-k="gap" id="k-gap" min="0" max="30" step="1"></div>
-      <div><label class="f" for="k-pageBg">Fondo de página</label><input type="color" data-k="pageBg" id="k-pageBg"></div>
+      <div><label class="f" for="k-gap" data-i18n="section3.gap">Espacio entre fotos (mm)</label><input type="number" data-k="gap" id="k-gap" min="0" max="30" step="1"></div>
+      <div><label class="f" for="k-pageBg" data-i18n="section3.pageBg">Fondo de página</label><input type="color" data-k="pageBg" id="k-pageBg"></div>
     </div>
-    <label class="chk" for="k-captions"><input type="checkbox" data-k="captions" id="k-captions"> Epígrafes (editables en la vista previa)</label>
-    <label class="chk" for="k-pageNumbers"><input type="checkbox" data-k="pageNumbers" id="k-pageNumbers"> Números de página</label>
-    <label class="chk" for="k-guides"><input type="checkbox" data-k="guides" id="k-guides"> Mostrar guías de corte y margen</label>
+    <label class="chk" for="k-captions"><input type="checkbox" data-k="captions" id="k-captions"><span data-i18n="section3.captions">Epígrafes (editables en la vista previa)</span></label>
+    <label class="chk" for="k-pageNumbers"><input type="checkbox" data-k="pageNumbers" id="k-pageNumbers"><span data-i18n="section3.pageNumbers">Números de página</span></label>
+    <label class="chk" for="k-guides"><input type="checkbox" data-k="guides" id="k-guides"><span data-i18n="section3.guides">Mostrar guías de corte y margen</span></label>
   </section>
 
   <section class="box">
-    <h2><b>4</b> Tapa y portadilla</h2>
-    <label class="chk" for="k-cover"><input type="checkbox" data-k="cover" id="k-cover"> Incluir tapa y contratapa</label>
-    <label class="chk" for="k-coverFromFirst"><input type="checkbox" data-k="coverFromFirst" id="k-coverFromFirst"> Usar la primera imagen como tapa</label>
-    <span class="f" id="k-coverStyle">Estilo de tapa</span>
+    <h2 data-i18n-html="section4.heading"><b>4</b> Tapa y portadilla</h2>
+    <label class="chk" for="k-cover"><input type="checkbox" data-k="cover" id="k-cover"><span data-i18n="section4.cover">Incluir tapa y contratapa</span></label>
+    <label class="chk" for="k-coverFromFirst"><input type="checkbox" data-k="coverFromFirst" id="k-coverFromFirst"><span data-i18n="section4.coverFromFirst">Usar la primera imagen como tapa</span></label>
+    <span class="f" id="k-coverStyle" data-i18n="section4.coverStyle">Estilo de tapa</span>
     <div class="seg" data-seg="coverStyle" role="group" aria-labelledby="k-coverStyle">
-      <button data-v="full">Foto a sangre</button>
-      <button data-v="framed">Foto enmarcada</button>
-      <button data-v="band">Banda</button>
+      <button data-v="full" data-i18n="coverStyle.full">Foto a sangre</button>
+      <button data-v="framed" data-i18n="coverStyle.framed">Foto enmarcada</button>
+      <button data-v="band" data-i18n="coverStyle.band">Banda</button>
     </div>
-    <span class="f" id="k-coverPos">Posición del texto</span>
+    <span class="f" id="k-coverPos" data-i18n="section4.coverPos">Posición del texto</span>
     <div class="seg" data-seg="coverPos" role="group" aria-labelledby="k-coverPos">
-      <button data-v="top">Arriba</button>
-      <button data-v="center">Centro</button>
-      <button data-v="bottom">Abajo</button>
+      <button data-v="top" data-i18n="coverPos.top">Arriba</button>
+      <button data-v="center" data-i18n="coverPos.center">Centro</button>
+      <button data-v="bottom" data-i18n="coverPos.bottom">Abajo</button>
     </div>
-    <span class="f" id="k-coverAlign">Alineación</span>
+    <span class="f" id="k-coverAlign" data-i18n="section4.coverAlign">Alineación</span>
     <div class="seg" data-seg="coverAlign" role="group" aria-labelledby="k-coverAlign">
-      <button data-v="left">Izquierda</button>
-      <button data-v="center">Centro</button>
-      <button data-v="right">Derecha</button>
+      <button data-v="left" data-i18n="coverAlign.left">Izquierda</button>
+      <button data-v="center" data-i18n="coverAlign.center">Centro</button>
+      <button data-v="right" data-i18n="coverAlign.right">Derecha</button>
     </div>
-    <span class="f" id="k-coverTitleSize">Tamaño del título</span>
+    <span class="f" id="k-coverTitleSize" data-i18n="section4.titleSize">Tamaño del título</span>
     <div class="seg" data-seg="coverTitleSize" role="group" aria-labelledby="k-coverTitleSize">
-      <button data-v="small">Chico</button>
-      <button data-v="normal">Normal</button>
-      <button data-v="large">Grande</button>
+      <button data-v="small" data-i18n="titleSize.small">Chico</button>
+      <button data-v="normal" data-i18n="titleSize.normal">Normal</button>
+      <button data-v="large" data-i18n="titleSize.large">Grande</button>
     </div>
-    <label class="f" for="k-title">Título</label><input type="text" data-k="title" id="k-title">
-    <label class="f" for="k-subtitle">Subtítulo</label><input type="text" data-k="subtitle" id="k-subtitle">
-    <label class="f" for="k-author">Autor/a</label><input type="text" data-k="author" id="k-author">
-    <label class="f" for="k-dedication">Dedicatoria / página de texto</label><textarea data-k="dedication" id="k-dedication" rows="3" placeholder="Texto opcional para una página antes del contenido"></textarea>
+    <label class="f" for="k-title" data-i18n="label.title">Título</label><input type="text" data-k="title" id="k-title">
+    <label class="f" for="k-subtitle" data-i18n="label.subtitle">Subtítulo</label><input type="text" data-k="subtitle" id="k-subtitle">
+    <label class="f" for="k-author" data-i18n="label.author">Autor/a</label><input type="text" data-k="author" id="k-author">
+    <label class="f" for="k-dedication" data-i18n="label.dedication">Dedicatoria / página de texto</label><textarea data-k="dedication" id="k-dedication" rows="3" placeholder="Texto opcional para una página antes del contenido" data-i18n-placeholder="placeholder.dedication"></textarea>
     <div class="row">
-      <div><label class="f" for="k-font">Tipografía</label>
+      <div><label class="f" for="k-font" data-i18n="label.font">Tipografía</label>
         <select data-k="font" id="k-font"><option value="display">Bodoni Moda</option><option value="body">EB Garamond</option><option value="ui">Jost</option></select></div>
-      <div><label class="f" for="k-coverBg">Color de tapa</label><input type="color" data-k="coverBg" id="k-coverBg"></div>
+      <div><label class="f" for="k-coverBg" data-i18n="label.coverBg">Color de tapa</label><input type="color" data-k="coverBg" id="k-coverBg"></div>
     </div>
-    <label class="chk" for="k-titlePage"><input type="checkbox" data-k="titlePage" id="k-titlePage"> Portadilla interior con el título</label>
-    <label class="chk" for="k-endpapers"><input type="checkbox" data-k="endpapers" id="k-endpapers"> Guardas en blanco tras la tapa</label>
+    <label class="chk" for="k-titlePage"><input type="checkbox" data-k="titlePage" id="k-titlePage"><span data-i18n="section4.titlePage">Portadilla interior con el título</span></label>
+    <label class="chk" for="k-endpapers"><input type="checkbox" data-k="endpapers" id="k-endpapers"><span data-i18n="section4.endpapers">Guardas en blanco tras la tapa</span></label>
   </section>
 
   <section class="box">
-    <h2><b>5</b> Imprimir</h2>
-    <span class="f" id="k-target" style="margin-top:0">¿Dónde lo vas a imprimir?</span>
+    <h2 data-i18n-html="section5.heading"><b>5</b> Imprimir</h2>
+    <span class="f" id="k-target" style="margin-top:0" data-i18n="section5.target">¿Dónde lo vas a imprimir?</span>
     <div class="seg" data-seg="target" role="group" aria-labelledby="k-target">
-      <button data-v="home">Mi impresora</button>
-      <button data-v="press">Imprenta</button>
+      <button data-v="home" data-i18n="target.home">Mi impresora</button>
+      <button data-v="press" data-i18n="target.press">Imprenta</button>
     </div>
     <div id="homeOpts">
-      <label class="f" for="k-paper">Papel</label>
-      <select data-k="paper" id="k-paper"><option value="a4">A4</option><option value="letter">Carta</option><option value="legal">Oficio / Legal</option><option value="a3">A3</option></select>
-      <label class="f" for="k-minMargin">Margen mínimo de tu impresora (mm)</label>
+      <label class="f" for="k-paper" data-i18n="section5.paper">Papel</label>
+      <select data-k="paper" id="k-paper"><option value="a4" data-i18n="paper.a4">A4</option><option value="letter" data-i18n="paper.letter">Carta</option><option value="legal" data-i18n="paper.legal">Oficio / Legal</option><option value="a3" data-i18n="paper.a3">A3</option></select>
+      <label class="f" for="k-minMargin" data-i18n="section5.minMargin">Margen mínimo de tu impresora (mm)</label>
       <input type="number" data-k="minMargin" id="k-minMargin" min="0" max="25" step="0.5">
-      <label class="chk" id="marksRow" for="k-marks"><input type="checkbox" data-k="marks" id="k-marks"> Marcas de corte para recortar</label>
+      <label class="chk" id="marksRow" for="k-marks"><input type="checkbox" data-k="marks" id="k-marks"><span data-i18n="section5.marks">Marcas de corte para recortar</span></label>
     </div>
-    <label class="f" for="impSel">Armado de hojas</label>
+    <label class="f" for="impSel" data-i18n="section5.imposition">Armado de hojas</label>
     <select data-k="imposition" id="impSel">
-      <option value="single">1 página por hoja</option>
-      <option value="booklet">Cuadernillo: doblar y abrochar (2 por cara)</option>
-      <option value="stack">Cortar y apilar: 2 por cara</option>
+      <option value="single" data-i18n="imposition.single">1 página por hoja</option>
+      <option value="booklet" data-i18n="imposition.booklet">Cuadernillo: doblar y abrochar (2 por cara)</option>
+      <option value="stack" data-i18n="imposition.stack">Cortar y apilar: 2 por cara</option>
     </select>
     <p class="note" id="impNote"></p>
-    <span class="f" id="k-dpi">Calidad del PDF</span>
+    <span class="f" id="k-dpi" data-i18n="section5.dpi">Calidad del PDF</span>
     <div class="seg" data-seg="dpi" role="group" aria-labelledby="k-dpi" style="margin-bottom:14px">
-      <button data-v="300">300 ppp · imprenta</button>
-      <button data-v="150">150 ppp · liviano</button>
+      <button data-v="300" data-i18n="dpi.300">300 ppp · imprenta</button>
+      <button data-v="150" data-i18n="dpi.150">150 ppp · liviano</button>
     </div>
-    <button class="btn" id="pdfBtn">Preparar libro</button>
+    <button class="btn" id="pdfBtn" data-i18n="button.prepare">Preparar libro</button>
     <div id="ready" style="display:none;margin-top:16px">
       <p class="note" id="readyInfo" style="margin:0 0 12px"></p>
       <div class="row">
-        <a class="btn" id="saveBtn" style="text-align:center;text-decoration:none;font-size:12px;padding:12px 6px">Guardar PDF</a>
-        <button class="btn ghostbtn" id="printReady" style="font-size:12px;padding:12px 6px">Imprimir</button>
+        <a class="btn" id="saveBtn" style="text-align:center;text-decoration:none;font-size:12px;padding:12px 6px" data-i18n="button.savePdf">Guardar PDF</a>
+        <button class="btn ghostbtn" id="printReady" style="font-size:12px;padding:12px 6px" data-i18n="button.print">Imprimir</button>
       </div>
-      <div class="mini"><a id="openBtn">Abrir el PDF en otra pestaña</a></div>
+      <div class="mini"><a id="openBtn" data-i18n="button.openPdf">Abrir el PDF en otra pestaña</a></div>
     </div>
     <p class="note" id="pdfLink" style="display:none"></p>
     <p class="note" id="printNote"></p>
   </section>
 </div>
-  <footer class="credit"><span class="priv">Las imágenes no salen de tu navegador</span>Hecho con <span class="heart" aria-hidden="true">♥</span><span class="sr-only">amor</span> por <span class="name">tinku</span></footer>
+  <footer class="credit"><span class="priv" data-i18n="app.privacy">Las imágenes no salen de tu navegador</span><span data-i18n="credit.made">Hecho con</span> <span class="heart" aria-hidden="true">♥</span><span class="sr-only" data-i18n="a11y.love">amor</span> <span data-i18n="credit.by">por</span> <span class="name">tinku</span></footer>
 </aside>
 
 <main>
@@ -425,6 +432,7 @@ import {
   moveBy, fitZoom, esc, debounce, wrapLines,
   TEMPLATE_MAX, TEMPLATE_NAME_MAX, templateConfig, normalizeTemplates, applyTemplateConfig
 } from './core.mjs';
+import { t, LANGS, DEFAULT_LANG } from './i18n.mjs';
 const MM = 3.7795275591;
 
 let s = bootSettings(localStorage, DEF);
@@ -433,6 +441,28 @@ const $ = q => document.querySelector(q);
 const save = () => { try { localStorage.setItem('taller-libros', settingsPayload(s)); } catch {} };
 const FONT_VARS = {display:'var(--display)', body:'var(--body)', ui:'var(--ui)'};
 const fontVar = () => FONT_VARS[s.font] || FONT_VARS.display;
+
+/* translate every static text node and attribute marked with data-i18n* (trusted dictionary HTML only
+   for data-i18n-html); runs on boot and on every state change, so also when the language switches */
+let appliedLang = null;
+function applyI18n(){
+  const lang = LANGS.includes(s.lang) ? s.lang : DEFAULT_LANG;
+  document.documentElement.lang = lang;
+  document.title = t(s.lang, 'app.title');
+  const md = document.querySelector('meta[name="description"]');
+  if (md) md.setAttribute('content', t(s.lang, 'app.description'));
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(s.lang, el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(s.lang, el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.setAttribute('placeholder', t(s.lang, el.dataset.i18nPlaceholder)); });
+  document.querySelectorAll('[data-i18n-aria-label]').forEach(el => { el.setAttribute('aria-label', t(s.lang, el.dataset.i18nAriaLabel)); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.setAttribute('title', t(s.lang, el.dataset.i18nTitle)); });
+  const ns = document.querySelector('noscript');
+  if (ns) ns.textContent = t(s.lang, 'app.noscript');
+  renderTemplates();
+  renderFileWarn();
+  refreshStoreWarn();
+  if (appliedLang !== s.lang){ appliedLang = s.lang; setTplNote(''); }
+}
 
 function fontsReady(){
   try {
@@ -451,7 +481,13 @@ function validateState(){
   if (s.target === 'home' && s.imposition !== 'single' && !twoUpInfo(s).fits) s.imposition = 'single';
   if (before !== s.imposition) save();
 }
-const paperName = k => ({a4:'A4',letter:'Carta',legal:'Oficio',a3:'A3'}[k] || k);
+function paperName(k){
+  if (k === 'letter') return t(s.lang, 'paper.letter');
+  if (k === 'legal') return t(s.lang, 'paper.legal');
+  if (k === 'a3') return t(s.lang, 'paper.a3');
+  if (k === 'a4') return t(s.lang, 'paper.a4');
+  return k;
+}
 const fmtMm = v => +(+v).toFixed(1);
 
 /* effective resolution of an image inside a slot */
@@ -541,7 +577,7 @@ function renderPage(p, num, b, preview, lowRef){
     n.textContent = num; el.appendChild(n);
   }
   if (preview){
-    lowres.forEach(([sl,d])=>{ if (d<sp.guides.lowresDpi){ const w=document.createElement('div'); w.className='lowres'; w.textContent=`⚠ ${d} ppp`; sl.appendChild(w);} });
+    lowres.forEach(([sl,d])=>{ if (d<sp.guides.lowresDpi){ const w=document.createElement('div'); w.className='lowres'; w.textContent = t(s.lang, 'lowres.badge', {d}); sl.appendChild(w);} });
     if (sp.guides.enabled){
       if (sp.guides.trim) el.appendChild(box('g-trim', sp.guides.trim.x, sp.guides.trim.y, sp.guides.trim.w, sp.guides.trim.h));
       if (sp.guides.margin) el.appendChild(box('g-margin', sp.guides.margin.x, sp.guides.margin.y, sp.guides.margin.w, sp.guides.margin.h));
@@ -555,10 +591,10 @@ function renderPage(p, num, b, preview, lowRef){
 let viewMode = 'pages';
 function renderEmpty(el){
   el.innerHTML = `<div class="empty"><div class="stack"><i></i><i></i><i></i></div>
-    <h3>Tu libro empieza <em>con una imagen</em></h3>
-    <p>Arrastrá fotos, ilustraciones o escaneos a la izquierda. Las vas a ver acomodadas en páginas reales, con sangrado, márgenes y tapa, listas para mandar a imprimir.</p>
-    <button class="btn pick">Elegir imágenes</button>
-    <button class="btn ghostbtn sample">Probar con ejemplos</button></div>`;
+    <h3>${t(s.lang, 'empty.title')}</h3>
+    <p>${t(s.lang, 'empty.text')}</p>
+    <button class="btn pick">${t(s.lang, 'empty.pick')}</button>
+    <button class="btn ghostbtn sample">${t(s.lang, 'empty.sample')}</button></div>`;
   el.querySelector('.pick').onclick = () => $('#file').click();
   el.querySelector('.sample').onclick = () => samples();
 }
@@ -582,7 +618,16 @@ function renderPages(pages, lowRef){
   });
   pv.innerHTML=''; pv.appendChild(wrap);
 }
-function label(p,i){ return ({cover:'TAPA',back:'CONTRATAPA',title:`${i+1} PORTADILLA`,text:`${i+1} TEXTO`,blank:`${i+1} BLANCO`}[p.type]) || String(i+1); }
+function label(p,i){
+  switch (p.type){
+    case 'cover': return t(s.lang, 'pages.cover');
+    case 'back': return t(s.lang, 'pages.back');
+    case 'title': return t(s.lang, 'pages.title', {n:i+1});
+    case 'text': return t(s.lang, 'pages.text', {n:i+1});
+    case 'blank': return t(s.lang, 'pages.blank', {n:i+1});
+    default: return String(i+1);
+  }
+}
 function renderView(pages, lowRef){
   if (viewMode === 'sheets'){
     renderSheetView(pages, lowRef);
@@ -608,18 +653,18 @@ function renderMain(){
   renderStats(pages, lowRef.n);
 }
 
-function pgList(arr){ return arr.map(i=>'pág. '+(i+1)).join(' · '); }
+function pgList(arr){ return arr.map(i=>t(s.lang, 'sheets.badge', {n:i+1})).join(' · '); }
 function pairPages(arr){ return arr.map(i=>i+1).join(' | '); }
 function faceName(f){
-  if (s.imposition==='booklet') return f==='A' ? 'exterior (afuera)' : 'interior (adentro)';
-  if (s.imposition==='stack') return f==='A' ? 'frentes' : 'dorsos (espejados)';
-  return f==='A' ? 'frente' : 'dorso';
+  if (s.imposition==='booklet') return f==='A' ? t(s.lang, 'faces.bookletA') : t(s.lang, 'faces.bookletB');
+  if (s.imposition==='stack') return f==='A' ? t(s.lang, 'faces.stackA') : t(s.lang, 'faces.stackB');
+  return f==='A' ? t(s.lang, 'faces.singleA') : t(s.lang, 'faces.singleB');
 }
 function sheetRole(i, S){
-  if (S === 1 && s.imposition === 'booklet') return 'única hoja: afuera y centro';
-  if (s.imposition==='booklet') return i===0 ? 'va afuera de todo' : (i===S-1 ? `va en el centro (dentro de la hoja ${i})` : `va dentro de la hoja ${i}`);
-  if (s.imposition==='stack') return i===0 ? 'va arriba de todo el mazo' : `va debajo de la hoja ${i}`;
-  return 'una página por hoja';
+  if (S === 1 && s.imposition === 'booklet') return t(s.lang, 'sheetRole.bookletOnly');
+  if (s.imposition==='booklet') return i===0 ? t(s.lang, 'sheetRole.bookletOuter') : (i===S-1 ? t(s.lang, 'sheetRole.bookletCenter', {n:i}) : t(s.lang, 'sheetRole.bookletInner', {n:i}));
+  if (s.imposition==='stack') return i===0 ? t(s.lang, 'sheetRole.stackTop') : t(s.lang, 'sheetRole.stackUnder', {n:i});
+  return t(s.lang, 'sheetRole.single');
 }
 function renderFace(pages, arr, model, lowRef, labelTxt){
   const f = faceInfo(model);
@@ -638,7 +683,7 @@ function renderFace(pages, arr, model, lowRef, labelTxt){
     p.style.left = (model.two ? j*model.W : 0)+'mm'; p.style.top='0mm';
     frame.appendChild(p);
     const badge = document.createElement('div'); badge.className='pbadge';
-    badge.textContent = 'pág. ' + (pi+1);
+    badge.textContent = t(s.lang, 'sheets.badge', {n:pi+1});
     badge.style.left = ((model.two ? j*model.W : 0) + 1.2)+'mm'; badge.style.top='1.2mm';
     frame.appendChild(badge);
   });
@@ -657,37 +702,42 @@ function renderSheetView(pages, lowRef){
   const wrap = document.createElement('div'); wrap.className='sheetview-wrap';
   const head = document.createElement('p'); head.className='sheetview-head';
   if (s.target==='press' && !model.two){
-    head.innerHTML = `Vista de las <b>${pages.length} páginas</b> que van a la imprenta, de ${fmtMm(model.outW)} × ${fmtMm(model.outH)} mm${s.bleed?' con sangrado':''}.`;
+    head.innerHTML = t(s.lang, 'sheets.pressHead', {n:pages.length, w:fmtMm(model.outW), h:fmtMm(model.outH), bleed: s.bleed ? t(s.lang, 'sheets.pressBleed') : ''});
     wrap.appendChild(head);
     const cards = document.createElement('div'); cards.className='sheets-wrap';
     pages.forEach((p,i)=>{
       const card = document.createElement('div'); card.className='sheetcard';
       const hd = document.createElement('div'); hd.className='sheethead';
-      hd.innerHTML = `<b>Página ${i+1} de ${pages.length}</b><span>${fmtMm(model.outW)} × ${fmtMm(model.outH)} mm</span>`;
+      hd.innerHTML = `<b>${t(s.lang, 'sheets.pageOf', {n:i+1, total:pages.length})}</b><span>${fmtMm(model.outW)} × ${fmtMm(model.outH)} mm</span>`;
       const faces = document.createElement('div'); faces.className='faces';
-      faces.appendChild(renderFace(pages, [i], model, lowRef, `Página ${i+1}`));
+      faces.appendChild(renderFace(pages, [i], model, lowRef, t(s.lang, 'sheets.page', {n:i+1})));
       card.append(hd, faces); cards.appendChild(card);
     });
     wrap.appendChild(cards);
     root.appendChild(wrap); return;
   }
   const sheets = model.sheets, S = sheets.length;
-  head.innerHTML = `<b>${pages.length} páginas</b> de ${fmtMm(model.W)}×${fmtMm(model.H)} mm en <b>${S} hojas ${model.home?paperName(s.paper):''}</b> a doble faz (${model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0)} caras). ${s.imposition==='booklet'?'Cuadernillo: se pliega al medio y se anida.':s.imposition==='stack'?'Cortar y apilar: se corta al medio y se apila en orden.':'Una página por hoja.'}${model.two?' El total se completa a múltiplo de 4: las páginas en blanco ocupan su lugar.':''}`;
+  const modeTxt = s.imposition==='booklet' ? t(s.lang, 'sheets.mode.booklet')
+    : s.imposition==='stack' ? t(s.lang, 'sheets.mode.stack') : t(s.lang, 'sheets.mode.single');
+  head.innerHTML = t(s.lang, 'sheets.head', {pages:pages.length, w:fmtMm(model.W), h:fmtMm(model.H), sheets:S,
+    paper: model.home ? ' ' + paperName(s.paper) : ' ',
+    faces: model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0), mode:modeTxt, extra: model.two ? t(s.lang, 'sheets.pad4') : ''});
   wrap.appendChild(head);
   const cards = document.createElement('div'); cards.className='sheets-wrap';
   sheets.forEach((sh,i)=>{
     const card = document.createElement('div'); card.className='sheetcard';
     const hd = document.createElement('div'); hd.className='sheethead';
-    hd.innerHTML = `<b>Hoja ${i+1} de ${S}</b><span>${sheetRole(i,S)}</span>`;
+    hd.innerHTML = `<b>${t(s.lang, 'sheets.cardHead', {n:i+1, total:S})}</b><span>${sheetRole(i,S)}</span>`;
     const faces = document.createElement('div'); faces.className='faces';
-    faces.appendChild(renderFace(pages, sh.A, model, lowRef, `Cara A · ${faceName('A')} · ${pgList(sh.A)}`));
-    if (sh.B) faces.appendChild(renderFace(pages, sh.B, model, lowRef, `Cara B · ${faceName('B')} · ${pgList(sh.B)}`));
-    else { const m = document.createElement('div'); m.className='missingface'; m.textContent='Sin dorso (última hoja)'; faces.appendChild(m); }
+    faces.appendChild(renderFace(pages, sh.A, model, lowRef, t(s.lang, 'sheets.faceA', {face:faceName('A'), pages:pgList(sh.A)})));
+    if (sh.B) faces.appendChild(renderFace(pages, sh.B, model, lowRef, t(s.lang, 'sheets.faceB', {face:faceName('B'), pages:pgList(sh.B)})));
+    else { const m = document.createElement('div'); m.className='missingface'; m.textContent = t(s.lang, 'sheets.noBack'); faces.appendChild(m); }
     card.append(hd, faces); cards.appendChild(card);
   });
   wrap.appendChild(cards);
   const legend = document.createElement('p'); legend.className='sheetview-head'; legend.style.marginTop='16px';
-  legend.innerHTML = `Las etiquetas rojas <b>pág. N</b> son solo de esta vista previa y no se imprimen. ${model.two?`La línea punteada del centro es el ${s.imposition==='booklet'?'pliegue':'corte'}.`:''}`;
+  const foldLine = model.two ? (s.imposition === 'booklet' ? t(s.lang, 'sheets.foldLine.booklet') : t(s.lang, 'sheets.foldLine.stack')) : '';
+  legend.innerHTML = t(s.lang, 'sheets.legend', {line:foldLine});
   wrap.appendChild(legend);
   wrap.appendChild(renderGuide(pages, model));
   root.appendChild(wrap);
@@ -697,43 +747,47 @@ function guideWarnings(model){
   if (!(model.home && model.two)) return '';
   const bleeds = s.layout==='full' || (s.cover && s.coverStyle==='full');
   if (!bleeds && s.margin >= s.minMargin) return '';
-  return `<p class="note warn">Ojo: tu impresora no imprime los primeros <b>${s.minMargin} mm</b> del borde de la hoja. `+
-    (bleeds ? `Las páginas «a sangre» (fotos que llegan al borde) van a perder ese margen exterior. ` : '')+
-    (s.margin < s.minMargin ? `Los márgenes de página (${s.margin} mm) son menores que ese mínimo. ` : '')+
-    `Para que no se corte nada, usá márgenes de al menos ${s.minMargin} mm o dejá las fotos con marco.</p>`;
+  return `<p class="note warn">${t(s.lang, 'guide.warnPrinter', {mm:s.minMargin})}`+
+    (bleeds ? t(s.lang, 'guide.warnBleed') : '')+
+    (s.margin < s.minMargin ? t(s.lang, 'guide.warnMargin', {mm:s.margin}) : '')+
+    t(s.lang, 'guide.warnFix', {mm:s.minMargin})+'</p>';
 }
 function flipDiagramHtml(sh, f){
   const aspect = `${f.fw} / ${f.fh}`;
-  const row = arr => arr && arr.length ? arr.map(pi=>`<i>${pi+1}</i>`).join('') : '<i style="font-size:11px;color:#7a7166">sin dorso</i>';
+  const row = arr => arr && arr.length ? arr.map(pi=>`<i>${pi+1}</i>`).join('') : `<i style="font-size:11px;color:#7a7166">${esc(t(s.lang, 'flip.noBack'))}</i>`;
   return `<div class="flipdiagram">
-    <div class="fstep"><div class="fslab">Cara A</div>
-      <div class="minisheet" style="aspect-ratio:${aspect}"><div class="msarrow">▲ borde de arriba</div><div class="msrow">${row(sh.A)}</div></div></div>
-    <div class="fliparrow"><div class="fcirc">↻</div><small>girá de izquierda<br>a derecha</small></div>
-    <div class="fstep"><div class="fslab">Cara B</div>
-      <div class="minisheet back" style="aspect-ratio:${aspect}"><div class="msarrow">▲ mismo borde arriba</div><div class="msrow">${row(sh.B)}</div></div></div>
+    <div class="fstep"><div class="fslab">${t(s.lang, 'flip.sideA')}</div>
+      <div class="minisheet" style="aspect-ratio:${aspect}"><div class="msarrow">${t(s.lang, 'flip.topEdge')}</div><div class="msrow">${row(sh.A)}</div></div></div>
+    <div class="fliparrow"><div class="fcirc">↻</div><small>${t(s.lang, 'flip.turn')}</small></div>
+    <div class="fstep"><div class="fslab">${t(s.lang, 'flip.sideB')}</div>
+      <div class="minisheet back" style="aspect-ratio:${aspect}"><div class="msarrow">${t(s.lang, 'flip.sameTopEdge')}</div><div class="msrow">${row(sh.B)}</div></div></div>
   </div>`;
 }
 function renderGuide(pages, model){
   const guide = document.createElement('div'); guide.className='guide';
   const S = model.sheets.length, home = model.home, two = model.two;
-  const horiz = model.outW >= model.outH, flip = horiz ? 'borde corto' : 'borde largo';
+  const horiz = model.outW >= model.outH;
+  const flip = horiz ? t(s.lang, 'guide.edge.short') : t(s.lang, 'guide.edge.long');
+  const orient = horiz ? t(s.lang, 'guide.orient.horizontal') : t(s.lang, 'guide.orient.vertical');
   let settings;
   if (home){
     const items = [
-      `Papel <b>${paperName(s.paper)}</b>, orientación <b>${horiz?'horizontal (apaisada)':'vertical'}</b>.`,
-      `Escala <b>100 % / Tamaño real</b> (no «Ajustar a la página»).`,
-      `Márgenes del diálogo: <b>Ninguno</b>.`,
-      `Doble faz automático: giro por <b>${flip}</b>${two?' (así las dos caras quedan derechas)':''}.`,
-      `Doble faz manual: seguí el paso a paso de abajo, hoja por hoja. Cada botón imprime una sola cara.`];
-    settings = `<ul class="checks">${items.map(t=>`<li>${t}</li>`).join('')}</ul>${guideWarnings(model)}`;
+      t(s.lang, 'guide.item.paper', {paper:paperName(s.paper), orient}),
+      t(s.lang, 'guide.item.scale'),
+      t(s.lang, 'guide.item.margins'),
+      t(s.lang, 'guide.item.duplexAuto', {flip, note: two ? t(s.lang, 'guide.duplexNote') : ''}),
+      t(s.lang, 'guide.item.duplexManual')];
+    settings = `<ul class="checks">${items.map(x=>`<li>${x}</li>`).join('')}</ul>${guideWarnings(model)}`;
   } else {
-    settings = `<ul class="checks"><li>El PDF ya trae <b>${S} hojas</b> (${model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0)} caras) impuestas como <b>${s.imposition==='booklet'?'cuadernillo para doblar y abrochar':'cortar y apilar'}</b>.</li><li>Escala <b>100 % / Tamaño real</b>; la orientación ya viene en el PDF.</li><li>Pedí doble faz con giro por <b>${flip}</b>.</li></ul>`;
+    const mode = s.imposition==='booklet' ? t(s.lang, 'guide.imposition.booklet') : t(s.lang, 'guide.imposition.stack');
+    settings = `<ul class="checks"><li>${t(s.lang, 'guide.item.pressPdf', {sheets:S, faces:model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0), mode})}</li><li>${t(s.lang, 'guide.item.pressScale')}</li><li>${t(s.lang, 'guide.item.pressDuplex', {flip})}</li></ul>`;
   }
-  let html = `<section class="gcard"><h2><b>1</b> ${home?'Ajustes de impresión':'Impresión en imprenta'}</h2>${settings}</section>`;
+  let html = `<section class="gcard"><h2><b>1</b> ${home ? t(s.lang, 'guide.card1Home') : t(s.lang, 'guide.card1Press')}</h2>${settings}</section>`;
   let step = 2;
-  if (home) html += `<section class="gcard"><h2><b>${step++}</b> Imprimir hoja por hoja (doble faz manual)</h2><div id="wizardBody"></div></section>`;
+  if (home) html += `<section class="gcard"><h2><b>${step++}</b> ${t(s.lang, 'guide.card2')}</h2><div id="wizardBody"></div></section>`;
   const asm = assemblyHtml(model);
-  html += `<section class="gcard"><h2><b>${step++}</b> Armado: ${s.imposition==='booklet'?'cuadernillo':s.imposition==='stack'?'cortar y apilar':'páginas recortadas'}</h2>${asm.html}${asm.table}${asm.note||''}</section>`;
+  const asmMode = s.imposition==='booklet' ? t(s.lang, 'guide.assembly.booklet') : s.imposition==='stack' ? t(s.lang, 'guide.assembly.stack') : t(s.lang, 'guide.assembly.single');
+  html += `<section class="gcard"><h2><b>${step++}</b> ${t(s.lang, 'guide.card3', {mode:asmMode})}</h2>${asm.html}${asm.table}${asm.note||''}</section>`;
   guide.innerHTML = html;
   if (home) renderWizardInto(guide.querySelector('#wizardBody'), pages, model);
   return guide;
@@ -742,36 +796,37 @@ function assemblyHtml(model){
   const sheets = model.sheets, S = sheets.length;
   if (s.imposition==='booklet'){
     const html = `<ol class="steps">
-      <li>Plegá cada hoja por la mitad, por la línea central, con las páginas impresas hacia afuera. La página 1 es la tapa y la última es la contratapa.</li>
-      <li>Anidá las hojas en orden: <b>Hoja 1 afuera de todo</b>, Hoja 2 dentro de la Hoja 1, Hoja 3 dentro de la 2, … y la última en el centro.</li>
-      <li>Abrí el cuadernillo por el centro y abrochá con dos grampas sobre el pliegue (lomo), una cerca de arriba y otra de abajo.</li>
-      <li>Comprobá el orden de lectura: 1, 2, 3, … hasta la última página.</li>
+      <li>${t(s.lang, 'assembly.booklet.1')}</li>
+      <li>${t(s.lang, 'assembly.booklet.2')}</li>
+      <li>${t(s.lang, 'assembly.booklet.3')}</li>
+      <li>${t(s.lang, 'assembly.booklet.4')}</li>
     </ol>`;
-    const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>${pairPages(sh.A)}</td><td>${pairPages(sh.B)}</td><td>${i===0?(S===1?'Afuera y centro':'Afuera de todo'):(i===S-1?`Dentro de la hoja ${i} (centro)`:`Dentro de la hoja ${i}`)}</td></tr>`).join('');
-    const table = `<div class="tablewrap"><table><thead><tr><th>Hoja</th><th>Cara A (izq · der)</th><th>Cara B (izq · der)</th><th>Al anidar</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    return {html, table, note:`<p class="note">Los números son el orden del libro (1 = tapa si la incluiste). Las caras se imprimen tal cual se ven acá: por eso la Cara B muestra las páginas en otro orden (es lo que va en el dorso).</p>`};
+    const nest = (i) => i===0 ? (S===1 ? t(s.lang, 'nest.outsideCenter') : t(s.lang, 'nest.outermost')) : (i===S-1 ? t(s.lang, 'nest.insideCenter', {n:i}) : t(s.lang, 'nest.inside', {n:i}));
+    const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>${pairPages(sh.A)}</td><td>${pairPages(sh.B)}</td><td>${nest(i)}</td></tr>`).join('');
+    const table = `<div class="tablewrap"><table><thead><tr><th>${t(s.lang, 'table.sheet')}</th><th>${t(s.lang, 'table.sideA')}</th><th>${t(s.lang, 'table.sideB')}</th><th>${t(s.lang, 'table.nest')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return {html, table, note:`<p class="note">${t(s.lang, 'assembly.booklet.note')}</p>`};
   }
   if (s.imposition==='stack'){
     const size = `${fmtMm(model.W)}×${fmtMm(model.H)} mm`;
     const html = `<ol class="steps">
-      <li>Cortá cada hoja por la mitad, por la línea central: te quedan 2 hojas de ${size} por cada hoja impresa.</li>
-      <li>Cada mitad es una hoja con dos páginas: en la <b>Hoja 1</b>, la mitad izquierda tiene las páginas 1 (frente) y 2 (dorso), y la derecha tiene 3 y 4. La Hoja 2 sigue con 5-6 y 7-8, y así.</li>
-      <li>Apilá de arriba hacia abajo: primero las dos mitades de la Hoja 1 (la mitad izquierda arriba de la derecha), después las de la Hoja 2, y así hasta la última.</li>
-      <li>Uní el borde izquierdo del mazo con anillos, broche, costura o encolado.</li>
-      <li>Comprobá el orden de lectura: 1, 2, 3, …</li>
+      <li>${t(s.lang, 'assembly.stack.1', {size})}</li>
+      <li>${t(s.lang, 'assembly.stack.2')}</li>
+      <li>${t(s.lang, 'assembly.stack.3')}</li>
+      <li>${t(s.lang, 'assembly.stack.4')}</li>
+      <li>${t(s.lang, 'assembly.stack.5')}</li>
     </ol>`;
-    const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>${pairPages(sh.A)}</td><td>${pairPages(sh.B)}</td><td>págs. ${4*i+1}-${4*i+2} arriba de ${4*i+3}-${4*i+4}</td></tr>`).join('');
-    const table = `<div class="tablewrap"><table><thead><tr><th>Hoja</th><th>Cara A (izq · der)</th><th>Cara B (espejada)</th><th>Hojas resultantes (arriba → abajo)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    return {html, table, note:`<p class="note">La Cara B se imprime espejada: al dar vuelta la hoja, cada página cae en el dorso de su mitad. Los números son el orden del libro (1 = tapa si la incluiste).</p>`};
+    const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>${pairPages(sh.A)}</td><td>${pairPages(sh.B)}</td><td>${t(s.lang, 'assembly.stack.row', {a:4*i+1, b:4*i+2, c:4*i+3, d:4*i+4})}</td></tr>`).join('');
+    const table = `<div class="tablewrap"><table><thead><tr><th>${t(s.lang, 'table.sheet')}</th><th>${t(s.lang, 'table.sideA')}</th><th>${t(s.lang, 'table.sideBMirrored')}</th><th>${t(s.lang, 'table.resultStack')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return {html, table, note:`<p class="note">${t(s.lang, 'assembly.stack.note')}</p>`};
   }
   const html = `<ol class="steps">
-    <li>Imprimí a doble faz: cada hoja lleva una página por cara (1 y 2, 3 y 4, …).</li>
-    <li>Recortá cada página por las marcas de corte (si no usás marcas, cortá por el borde de la página).</li>
-    <li>Apilá en orden: la hoja con las páginas 1-2 arriba, la de 3-4 abajo, etc. Uní el borde izquierdo.</li>
+    <li>${t(s.lang, 'assembly.single.1')}</li>
+    <li>${t(s.lang, 'assembly.single.2')}</li>
+    <li>${t(s.lang, 'assembly.single.3')}</li>
   </ol>`;
-  const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>pág. ${sh.A[0]+1}</td><td>${sh.B?`pág. ${sh.B[0]+1}`:'—'}</td></tr>`).join('');
-  const table = `<div class="tablewrap"><table><thead><tr><th>Hoja</th><th>Cara A</th><th>Cara B</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  return {html, table, note:`<p class="note">Los números son el orden del libro (1 = tapa si la incluiste).</p>`};
+  const rows = sheets.map((sh,i)=>`<tr><td><b>${i+1}</b></td><td>${t(s.lang, 'sheets.badge', {n:sh.A[0]+1})}</td><td>${sh.B ? t(s.lang, 'sheets.badge', {n:sh.B[0]+1}) : '—'}</td></tr>`).join('');
+  const table = `<div class="tablewrap"><table><thead><tr><th>${t(s.lang, 'table.sheet')}</th><th>${t(s.lang, 'table.sideAOnly')}</th><th>${t(s.lang, 'table.sideBOnly')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return {html, table, note:`<p class="note">${t(s.lang, 'assembly.single.note')}</p>`};
 }
 function renderWizardInto(root, pages, model){
   if (!root) return;
@@ -781,38 +836,40 @@ function renderWizardInto(root, pages, model){
   const prog = wizProgress.get(wizSheet) || {a:false, b:false};
   const map = prepared ? (preparedMap[wizSheet] || {}) : {};
   const f = faceInfo(model);
-  const pair = arr => arr ? arr.map(pi=>'pág. '+(pi+1)).join('  |  ') : '';
+  const pair = arr => arr ? arr.map(pi=>t(s.lang, 'sheets.badge', {n:pi+1})).join('  |  ') : '';
   const hasB = !!sh.B;
   const done = prog.a && (!hasB || prog.b);
   const role = sheetRole(wizSheet, S);
+  const roleExtra = s.imposition === 'stack' ? t(s.lang, 'wiz.role.stack')
+    : s.imposition === 'booklet' ? t(s.lang, 'wiz.role.booklet') : '';
   const nextTxt = wizSheet < S-1
-    ? (done ? `<b>✓ Hoja ${wizSheet+1} lista.</b> Pasá a la Hoja ${wizSheet+2}.` : `Cuando termines la Cara B, pasá a la Hoja ${wizSheet+2}.`)
-    : (done ? `<b>✓ Última hoja lista.</b> Ahora armá el libro con los pasos de abajo.` : 'Cuando termines la Cara B, ya tenés todas las hojas impresas.');
+    ? (done ? t(s.lang, 'wiz.doneSheet', {n:wizSheet+1, next:wizSheet+2}) : t(s.lang, 'wiz.afterSheet', {next:wizSheet+2}))
+    : (done ? t(s.lang, 'wiz.doneLast') : t(s.lang, 'wiz.afterLast'));
   root.innerHTML = `
     <div class="wiznav">
-      <button class="miniBtn" id="wizPrev" ${wizSheet===0?'disabled':''}>← Anterior</button>
-      <b>Hoja ${wizSheet+1} de ${S}</b>
-      <button class="miniBtn" id="wizNext" ${wizSheet===S-1?'disabled':''}>Siguiente →</button>
+      <button class="miniBtn" id="wizPrev" ${wizSheet===0?'disabled':''}>${t(s.lang, 'wiz.prev')}</button>
+      <b>${t(s.lang, 'wiz.sheetOf', {n:wizSheet+1, total:S})}</b>
+      <button class="miniBtn" id="wizNext" ${wizSheet===S-1?'disabled':''}>${t(s.lang, 'wiz.next')}</button>
     </div>
-    <p class="wizrole">${role}. ${s.imposition==='stack'?'Cada hoja se corta al medio después de imprimir.':s.imposition==='booklet'?'Cada hoja se pliega al medio después de imprimir.':''}</p>
+    <p class="wizrole">${role}. ${roleExtra}</p>
     <div class="wizstep ${prog.a?'done':''}">
-      <div><span class="wiztag">Cara A</span> <b>${pair(sh.A)}</b> <span class="wizsub">${faceName('A')}</span></div>
-      <button class="pbtn" id="wizPrintA" ${(!prepared || map.A==null)?'disabled':''}>${prog.a?'✓ Impresa · Imprimir de nuevo':'Imprimir Cara A'}</button>
+      <div><span class="wiztag">${t(s.lang, 'wiz.sideA')}</span> <b>${pair(sh.A)}</b> <span class="wizsub">${faceName('A')}</span></div>
+      <button class="pbtn" id="wizPrintA" ${(!prepared || map.A==null)?'disabled':''}>${prog.a ? t(s.lang, 'wiz.printedAgain') : t(s.lang, 'wiz.printA')}</button>
     </div>
     ${flipDiagramHtml(sh, f)}
     <ol class="flipsteps">
-      <li>Sacá la hoja de la impresora.</li>
-      <li>Con la Cara A mirándote derecha, <b>girala de izquierda a derecha</b> (como una página de libro), sin cambiar cuál borde queda arriba. No la gires de arriba hacia abajo.</li>
-      <li>Volvé a cargarla en la bandeja con ese mismo borde de arriba del mismo lado que la primera vez, y con la Cara B mirando hacia donde la impresora imprime (la Cara A miraba hacia ahí cuando se imprimió).</li>
-      <li>Imprimí la Cara B.</li>
+      <li>${t(s.lang, 'wiz.step1')}</li>
+      <li>${t(s.lang, 'wiz.step2')}</li>
+      <li>${t(s.lang, 'wiz.step3')}</li>
+      <li>${t(s.lang, 'wiz.step4')}</li>
     </ol>
-    ${!prepared?`<p class="note warn">Primero tocá <b>Preparar libro</b> en la barra de la izquierda para habilitar los botones de impresión.</p>`:''}
+    ${!prepared?`<p class="note warn">${t(s.lang, 'wiz.notePrepared')}</p>`:''}
     <div class="wizstep ${prog.b?'done':''}">
-      <div><span class="wiztag">Cara B</span> ${hasB?`<b>${pair(sh.B)}</b> <span class="wizsub">${faceName('B')}</span>`:'<span class="wizsub">Esta hoja no lleva dorso.</span>'}</div>
-      <button class="pbtn" id="wizPrintB" ${(!prepared || map.B==null)?'disabled':''}>${prog.b?'✓ Impresa · Imprimir de nuevo':'Imprimir Cara B'}</button>
+      <div><span class="wiztag">${t(s.lang, 'wiz.sideB')}</span> ${hasB?`<b>${pair(sh.B)}</b> <span class="wizsub">${faceName('B')}</span>`:`<span class="wizsub">${t(s.lang, 'wiz.noBack')}</span>`}</div>
+      <button class="pbtn" id="wizPrintB" ${(!prepared || map.B==null)?'disabled':''}>${prog.b ? t(s.lang, 'wiz.printedAgain') : t(s.lang, 'wiz.printB')}</button>
     </div>
     <p class="wiznote">${nextTxt}</p>
-    <p class="note">Control: al terminar, mirá las dos caras con el mismo borde arriba. Las páginas de la Cara B tienen que leerse derechas; si salen invertidas 180°, volvé a imprimir la Cara B girando la hoja 180° en la bandeja.</p>`;
+    <p class="note">${t(s.lang, 'wiz.control')}</p>`;
   const setProg = (key, val) => { const p = wizProgress.get(wizSheet) || {a:false,b:false}; p[key]=val; wizProgress.set(wizSheet,p); };
   root.querySelector('#wizPrev').onclick = () => { wizSheet--; renderWizardInto(root, pages, model); };
   root.querySelector('#wizNext').onclick = () => { wizSheet++; renderWizardInto(root, pages, model); };
@@ -831,20 +888,20 @@ function renderWizardInto(root, pages, model){
 function renderStats(pages, low){
   const {W,H} = geom(), n = pages.length;
   const sheetsCount = isTwoUp() ? Math.ceil(n/4) : Math.ceil(n/2);
-  const paper = s.target==='home' ? ` ${paperName(s.paper)}` : '';
+  const paper = s.target==='home' ? ' ' + paperName(s.paper) : '';
   const duplex = isTwoUp() || n % 2 === 0;
   $('#top').innerHTML = `
-    <div class="stat"><b>${images.length}</b><span>imágenes</span></div>
-    <div class="stat"><b>${n}</b><span>páginas</span></div>
-    <div class="stat"><b>${sheetsCount}</b><span>hojas${paper}${duplex?' doble faz':' (última de un lado)'}</span></div>
-    <div class="stat"><b>${fmtMm(W)}×${fmtMm(H)}</b><span>mm al corte</span></div>
-    <div class="stat ${low?'alert':''}"><b>${low}</b><span>baja resolución</span></div>
+    <div class="stat"><b>${images.length}</b><span>${t(s.lang, 'stats.images')}</span></div>
+    <div class="stat"><b>${n}</b><span>${t(s.lang, 'stats.pages')}</span></div>
+    <div class="stat"><b>${sheetsCount}</b><span>${t(s.lang, 'stats.sheets')}${paper}${duplex ? ' ' + t(s.lang, 'stats.duplex') : ' ' + t(s.lang, 'stats.singleSide')}</span></div>
+    <div class="stat"><b>${fmtMm(W)}×${fmtMm(H)}</b><span>${t(s.lang, 'stats.mmTrim')}</span></div>
+    <div class="stat ${low?'alert':''}"><b>${low}</b><span>${t(s.lang, 'stats.lowres')}</span></div>
     <div class="sp"></div>
     <div class="tabs">
-      <button data-view="pages" class="${viewMode==='pages'?'on':''}">Páginas</button>
-      <button data-view="sheets" class="${viewMode==='sheets'?'on':''}">Hojas para imprimir</button>
+      <button data-view="pages" class="${viewMode==='pages'?'on':''}">${t(s.lang, 'tabs.pages')}</button>
+      <button data-view="sheets" class="${viewMode==='sheets'?'on':''}">${t(s.lang, 'tabs.sheets')}</button>
     </div>
-    <label class="zoom" for="zoomR">Zoom <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
+    <label class="zoom" for="zoomR">${t(s.lang, 'zoom.label')} <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
   $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); if (!images.length) return; renderView(buildPages(images, s), {n:0}); };
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { viewMode = b.dataset.view; renderMain(); });
   $('#homeOpts').style.display = s.target==='home' ? 'block' : 'none';
@@ -856,40 +913,38 @@ function renderStats(pages, low){
     const home = s.target==='home', info = twoUpInfo(s);
     const can2 = !home || info.fits;
     [...sel.options].forEach(o => { if (o.value !== 'single') o.disabled = !can2; });
-    let txt = s.imposition==='booklet' ? 'Dos páginas por cara: se pliega al medio y se anida.'
-      : s.imposition==='stack' ? 'Dos páginas por cara: se corta al medio y se apila en orden.'
-      : 'Una página por hoja, centrada en el papel.';
-    if (home && !info.fits) txt += ` Con ${fmtMm(W)}×${fmtMm(H)} mm en ${paperName(s.paper)} no entran dos páginas lado a lado: hace falta A4 o un papel más grande.`;
-    else if (home && isTwoUp()) txt += ` Entra a tamaño real en ${paperName(s.paper)} ${info.pw>=info.ph?'horizontal':'vertical'} (${fmtMm(info.w)}×${fmtMm(info.h)} mm).`;
-    else if (!home && isTwoUp()) txt += ` El PDF sale de ${fmtMm(2*W)}×${fmtMm(H)} mm por cara.`;
-    if (isTwoUp()) txt += ` Sin sangrado ni marcas: la línea central es el ${s.imposition==='booklet'?'pliegue':'corte'}.`;
+    let txt = s.imposition==='booklet' ? t(s.lang, 'imp.note.booklet')
+      : s.imposition==='stack' ? t(s.lang, 'imp.note.stack')
+      : t(s.lang, 'imp.note.single');
+    if (home && !info.fits) txt += t(s.lang, 'imp.note.noFit', {w:fmtMm(W), h:fmtMm(H), paper:paperName(s.paper)});
+    else if (home && isTwoUp()) txt += t(s.lang, 'imp.note.fitsHome', {paper:paperName(s.paper), orient: info.pw>=info.ph ? t(s.lang, 'imp.orient.horizontal') : t(s.lang, 'imp.orient.vertical'), w:fmtMm(info.w), h:fmtMm(info.h)});
+    else if (!home && isTwoUp()) txt += t(s.lang, 'imp.note.pdf', {w:fmtMm(2*W), h:fmtMm(H)});
+    if (isTwoUp()) txt += s.imposition==='booklet' ? t(s.lang, 'imp.note.fold') : t(s.lang, 'imp.note.cut');
     $('#impNote').innerHTML = txt;
   }
   const note = $('#printNote');
   if (!pages.length){ note.innerHTML = ''; return; }
   const model = layoutInfo(pages, s);
-  if (model.invalid){ note.innerHTML = 'Con este tamaño de página y papel no se puede armar de a dos por cara.'; return; }
+  if (model.invalid){ note.innerHTML = t(s.lang, 'print.note.impossible'); return; }
   const pname = paperName(s.paper), horiz = model.outW >= model.outH;
-  const flip = horiz ? 'borde corto' : 'borde largo';
+  const flip = horiz ? t(s.lang, 'print.flip.short') : t(s.lang, 'print.flip.long');
+  const orient = horiz ? t(s.lang, 'print.orient.landscape') : t(s.lang, 'print.orient.portrait');
   if (s.target === 'home'){
     if (model.two){
-      note.innerHTML = `Cada hoja <b>${pname} ${horiz?'apaisada':'vertical'}</b> lleva <b>2 páginas de ${fmtMm(W)}×${fmtMm(H)} mm por cara</b> a <b>tamaño real</b>. `+
-        `En el diálogo: papel <b>${pname}</b>, escala <b>100 % / Tamaño real</b>, márgenes <b>Ninguno</b>; doble faz automático con <b>giro por ${flip}</b>. `+
-        `Para hacerlo hoja por hoja, seguí la guía en <b>Hojas para imprimir</b>.`;
+      note.innerHTML = t(s.lang, 'print.note.home.two', {paper:pname, orient, w:fmtMm(W), h:fmtMm(H), flip});
     } else {
       const pct = Math.round(model.L.k*100);
-      note.innerHTML = `Cada página va <b>centrada en una hoja ${pname} ${horiz?'apaisada':'vertical'}</b>, `+
-        (pct >= 100 ? `a <b>tamaño real</b>` : `reducida al <b>${pct} %</b> para respetar el margen de ${s.minMargin} mm de tu impresora`)+`. `+
-        `En el diálogo: papel <b>${pname}</b>, escala <b>100 % / Tamaño real</b>, márgenes <b>Ninguno</b>; doble faz automático con <b>giro por ${flip}</b>.`+
-        `${s.marks?' Las marcas indican por dónde cortar.':''} La guía hoja por hoja está en <b>Hojas para imprimir</b>.`;
+      const scale = pct >= 100 ? t(s.lang, 'print.scale.real') : t(s.lang, 'print.scale.reduced', {pct, mm:s.minMargin});
+      note.innerHTML = t(s.lang, 'print.note.home.one', {paper:pname, orient, scale, flip, marks: s.marks ? t(s.lang, 'print.note.marks') : ''});
     }
     return;
   }
   if (model.two){
-    note.innerHTML = `El PDF trae <b>${model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0)} caras de ${fmtMm(model.outW)}×${fmtMm(model.outH)} mm</b> ya impuestas (${s.imposition==='booklet'?'cuadernillo para doblar y abrochar':'cortar y apilar'}), sin sangrado. Enviá ese archivo a la imprenta y pedí doble faz con giro por <b>${flip}</b>. La guía de armado está en <b>Hojas para imprimir</b>.`;
+    const mode = s.imposition==='booklet' ? t(s.lang, 'print.mode.booklet') : t(s.lang, 'print.mode.stack');
+    note.innerHTML = t(s.lang, 'print.note.press.two', {faces:model.sheets.reduce((a,sh)=>a+(sh.B?2:1),0), w:fmtMm(model.outW), h:fmtMm(model.outH), mode, flip});
   } else {
     const sz = `${fmtMm(W+2*s.bleed)} × ${fmtMm(H+2*s.bleed)} mm`;
-    note.innerHTML = `Cada página mide <b>${sz}</b>${s.bleed?`, con ${s.bleed} mm de sangrado y la caja de corte marcada en el PDF`:''}. Ese archivo es el que se manda a la imprenta.`;
+    note.innerHTML = t(s.lang, 'print.note.press.one', {size:sz, bleed: s.bleed ? t(s.lang, 'print.note.bleed', {mm:s.bleed}) : ''});
   }
 }
 
@@ -901,17 +956,17 @@ function previewWidth(extra){
 /* ---------- thumbnails ---------- */
 let dragId = null;
 function renderThumbs(){
-  const t = $('#thumbs'); t.innerHTML='';
+  const box = $('#thumbs'); box.innerHTML='';
   const {W,H} = geom(), [c,r] = grid(s.layout,W,H);
   images.forEach((im,i)=>{
     const d = document.createElement('div'); d.className='th'; d.draggable = true; d.title = im.name;
     d.innerHTML = `<img src="${esc(im.src)}"><span class="n">${i+1}</span>`+
-      `<button class="x" title="Quitar" aria-label="Quitar">×</button>`+
-      `<button class="mv up" title="Mover antes" aria-label="Mover antes"${i===0?' disabled':''}>↑</button>`+
-      `<button class="mv dn" title="Mover después" aria-label="Mover después"${i===images.length-1?' disabled':''}>↓</button>`+
-      (s.cover && s.coverFromFirst && i===0 ? '<div class="tag">Tapa</div>' : '');
+      `<button class="x" title="${esc(t(s.lang, 'thumbs.remove'))}" aria-label="${esc(t(s.lang, 'thumbs.remove'))}">×</button>`+
+      `<button class="mv up" title="${esc(t(s.lang, 'thumbs.moveBefore'))}" aria-label="${esc(t(s.lang, 'thumbs.moveBefore'))}"${i===0?' disabled':''}>↑</button>`+
+      `<button class="mv dn" title="${esc(t(s.lang, 'thumbs.moveAfter'))}" aria-label="${esc(t(s.lang, 'thumbs.moveAfter'))}"${i===images.length-1?' disabled':''}>↓</button>`+
+      (s.cover && s.coverFromFirst && i===0 ? `<div class="tag">${esc(t(s.lang, 'thumbs.cover'))}</div>` : '');
     const sw = (W-2*s.margin)/c, sh = (H-2*s.margin)/r;
-    if (dpi(im,sw,sh,s.fit)<150) d.insertAdjacentHTML('beforeend','<i class="warn" title="Resolución baja para imprimir"></i>');
+    if (dpi(im,sw,sh,s.fit)<150) d.insertAdjacentHTML('beforeend',`<i class="warn" title="${esc(t(s.lang, 'thumbs.lowres'))}"></i>`);
     d.querySelector('.x').onclick = e => { e.stopPropagation(); const [gone] = images.splice(i,1); revokeImg(gone); refresh(); persistProject(); };
     const mv = delta => { if (!moveBy(images, i, delta)) return; refresh(); persistProject(); };
     d.querySelector('.up').onclick = e => { e.stopPropagation(); mv(-1); };
@@ -925,10 +980,10 @@ function renderThumbs(){
       const [mv] = images.splice(from,1); let to = images.findIndex(x=>x.id===im.id); if (after) to++;
       images.splice(to,0,mv); dragId=null; refresh(); persistProject(); };
     d.ondragend = () => dragId = null;
-    t.appendChild(d);
+    box.appendChild(d);
   });
 }
-function refresh(){ validateState(); invalidate(); renderThumbs(); renderMain(); }
+function refresh(){ applyI18n(); validateState(); invalidate(); renderThumbs(); renderMain(); }
 const refreshTextSoon = debounce(() => { validateState(); invalidate(); renderMain(); }, 180);
 
 /* ---------- loading images ---------- */
@@ -952,7 +1007,7 @@ const project = {db:null, persisted:new Set(), chain:Promise.resolve(), timer:nu
 function refreshStoreWarn(){
   const el = $('#storeWarn');
   if (!el) return;
-  const text = storeWarningText(project.warn);
+  const text = storeWarningText(project.warn, s.lang);
   el.textContent = text;
   el.style.display = text ? 'block' : 'none';
 }
@@ -1100,21 +1155,24 @@ async function restoreProject(){
     return true;
   } catch { return false; }
 }
-function setFileWarn(names){
+let fileWarnNames = [];
+function renderFileWarn(){
   const el = $('#fileWarn'); if (!el) return;
-  if (!names.length){ el.style.display='none'; el.textContent=''; return; }
-  el.textContent = `No se pudieron cargar ${names.length} ${names.length===1?'archivo':'archivos'}: ${names.join(', ')}. Usá JPG, PNG o WebP.`;
+  if (!fileWarnNames.length){ el.style.display='none'; el.textContent=''; return; }
+  const n = fileWarnNames.length, names = fileWarnNames.join(', ');
+  el.textContent = n === 1 ? t(s.lang, 'section1.fileWarn.one', {n, names}) : t(s.lang, 'section1.fileWarn.other', {n, names});
   el.style.display='block';
 }
+function setFileWarn(names){ fileWarnNames = names || []; renderFileWarn(); }
 async function addFiles(files){
   const all = [...files];
   const list = all.filter(f => (f.type||'').startsWith('image/'));
-  const rejected = all.filter(f => !(f.type||'').startsWith('image/')).map(f => f.name || 'sin nombre');
+  const rejected = all.filter(f => !(f.type||'').startsWith('image/')).map(f => f.name || t(s.lang, 'section1.unnamed'));
   const results = await Promise.all(list.map(f => {
     const url = URL.createObjectURL(f);
     return loadImg(url, f.name, f).then(im => { if (!im) URL.revokeObjectURL(url); return im; });
   }));
-  list.forEach((f,i) => { if (!results[i]) rejected.push(f.name || 'sin nombre'); });
+  list.forEach((f,i) => { if (!results[i]) rejected.push(f.name || t(s.lang, 'section1.unnamed')); });
   images.push(...results.filter(Boolean));
   setFileWarn(rejected);
   refresh();
@@ -1131,9 +1189,9 @@ async function samples(){
     x.fillStyle=a; x.beginPath(); x.arc(w*(.3+.4*((k*37)%10)/10), h*.42, Math.min(w,h)*.32, 0, 7); x.fill();
     x.fillStyle=c; x.fillRect(0,h*.72,w,h*.28);
     x.globalAlpha=.85; x.fillStyle=a; for (let j=0;j<7;j++) x.fillRect(w*.08+j*w*.12, h*.72-h*.04*(j%3+1), w*.06, h*.04*(j%3+1));
-    x.globalAlpha=1; x.fillStyle=c; x.font=`italic ${h*.05}px ${FONTS.display}`; x.fillText(`Lámina ${k+1}`, w*.07, h*.1);
+    x.globalAlpha=1; x.fillStyle=c; x.font=`italic ${h*.05}px ${FONTS.display}`; x.fillText(t(s.lang, 'sample.name', {n:k+1}), w*.07, h*.1);
     const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
-    out.push(await loadImg(URL.createObjectURL(blob), `Lámina ${k+1}.jpg`, blob));
+    out.push(await loadImg(URL.createObjectURL(blob), `${t(s.lang, 'sample.name', {n:k+1})}.jpg`, blob));
   }
   images.push(...out); refresh();
   persistProject();
@@ -1254,7 +1312,7 @@ function invalidate(){
   if (pdfUrl){ URL.revokeObjectURL(pdfUrl); pdfUrl = null; }
   const sb = $('#saveBtn'); if (sb){ sb.removeAttribute('href'); sb.removeAttribute('download'); }
   $('#ready').style.display='none'; $('#print').innerHTML='';
-  $('#pdfBtn').textContent = 'Preparar libro';
+  $('#pdfBtn').textContent = t(s.lang, 'button.prepare');
 }
 $('#pdfBtn').onclick = async () => {
   if (!images.length) { $('#file').click(); return; }
@@ -1265,7 +1323,7 @@ $('#pdfBtn').onclick = async () => {
     await fontsReady();
     const pages = buildPages(images, s);
     const model = layoutInfo(pages, s);
-    if (model.invalid) throw new Error('La página no entra dos veces en el papel elegido.');
+    if (model.invalid) throw new Error(t(s.lang, 'pdf.error.noFit'));
     const plan = canvasPlan(model.outW, model.outH, +s.dpi);
     const sides = [], map = [];
     model.sheets.forEach(sh=>{
@@ -1277,10 +1335,10 @@ $('#pdfBtn').onclick = async () => {
     const cv = document.createElement('canvas');
     cv.width = plan.w; cv.height = plan.h;
     const ctx = cv.getContext('2d');
-    if (!ctx) throw new Error('El navegador no pudo crear el lienzo para el PDF.');
+    if (!ctx) throw new Error(t(s.lang, 'pdf.error.noCanvas'));
     const out = [];
     for (let i=0;i<sides.length;i++){
-      btn.textContent = `Preparando ${i+1} / ${sides.length}…`;
+      btn.textContent = t(s.lang, 'pdf.preparing', {n:i+1, total:sides.length});
       ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
       ctx.setTransform(cv.width/model.outW,0,0,cv.height/model.outH,0,0);
       if (model.home){
@@ -1294,7 +1352,7 @@ $('#pdfBtn').onclick = async () => {
         sides[i].forEach((pi,j)=>cDrawPage(ctx, pages[pi], pi+1, model.b, model.two ? j*model.W : 0));
       }
       const blob = await new Promise(r=>cv.toBlob(r,'image/jpeg',.93));
-      if (!blob) throw new Error('No se pudo generar la imagen de la página (canvas demasiado grande o sin memoria).');
+      if (!blob) throw new Error(t(s.lang, 'pdf.error.noImage'));
       out.push({wmm:model.outW, hmm:model.outH, trim: model.home ? 0 : (model.two ? 0 : model.b),
         jpeg:new Uint8Array(await blob.arrayBuffer()), px:cv.width, py:cv.height});
       await new Promise(r=>setTimeout(r,0));
@@ -1302,24 +1360,24 @@ $('#pdfBtn').onclick = async () => {
     const pdf = buildPDF(out, {title: s.title, author: s.author});
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
     pdfUrl = URL.createObjectURL(pdf);
-    const suffix = s.imposition==='booklet' ? ' (cuadernillo)' : s.imposition==='stack' ? ' (cortar y apilar)' : '';
-    pdfName = (s.title||'libro').replace(/[\\/:*?"<>|]+/g,'').trim() + suffix + '.pdf';
+    const suffix = s.imposition==='booklet' ? t(s.lang, 'pdf.name.booklet') : s.imposition==='stack' ? t(s.lang, 'pdf.name.stack') : '';
+    pdfName = (s.title || t(s.lang, 'pdf.defaultName')).replace(/[\\/:*?"<>|]+/g,'').trim() + suffix + '.pdf';
     const sb = $("#saveBtn"); sb.href = pdfUrl; sb.download = pdfName;
     out.forEach(p => { p.url = URL.createObjectURL(new Blob([p.jpeg], {type:'image/jpeg'})); });
     preparedOut = out; preparedMap = map; wizSheet = 0; wizProgress = new Map();
     prepared = true;
-    const pctTxt = model.home && !model.two ? `, páginas al ${Math.round(model.L.k*100)} % dentro de la hoja` : '';
-    const dpiTxt = plan.reduced ? `, ${plan.dpi} ppp efectivos (tope de canvas de ${MAX_CANVAS_PX.toLocaleString('es-AR')} px)` : '';
-    $('#readyInfo').innerHTML = `<b>Listo:</b> ${out.length} caras en ${model.sheets.length} ${model.home?`hojas ${paperName(s.paper)}`:'hojas'}, ${(pdf.size/1048576).toFixed(1)} MB`+
-      (model.home ? (model.two ? ', 2 páginas por cara a tamaño real' : pctTxt) : '')+dpiTxt+
-      `. Imprimí al <b>100 %</b>, sin "Ajustar a la página".`;
+    const extra = model.home ? (model.two ? t(s.lang, 'ready.extra.two') : t(s.lang, 'ready.extra.scaled', {pct:Math.round(model.L.k*100)})) : '';
+    const dpiTxt = plan.reduced ? t(s.lang, 'ready.dpi', {dpi:plan.dpi, max:MAX_CANVAS_PX.toLocaleString(s.lang==='en'?'en-US':'es-AR')}) : '';
+    const sheetsLabel = model.home ? t(s.lang, 'ready.sheetsHome', {paper:paperName(s.paper)}) : t(s.lang, 'ready.sheets');
+    $('#readyInfo').innerHTML = t(s.lang, 'ready.info', {faces:out.length, sheets:model.sheets.length, sheetsLabel,
+      size:(pdf.size/1048576).toFixed(1), extra, dpi:dpiTxt});
     $('#ready').style.display='block';
-    btn.textContent = 'Volver a preparar';
+    btn.textContent = t(s.lang, 'button.prepareAgain');
     viewMode = 'sheets';
     renderMain();
   } catch(e){
-    $('#pdfLink').style.display='block'; $('#pdfLink').textContent = 'No se pudo preparar el libro: ' + e.message;
-    btn.textContent = 'Preparar libro';
+    $('#pdfLink').style.display='block'; $('#pdfLink').textContent = t(s.lang, 'pdf.error.prepare', {msg:e.message});
+    btn.textContent = t(s.lang, 'button.prepare');
   }
   btn.disabled = false;
 };
@@ -1327,7 +1385,7 @@ $('#openBtn').onclick = () => {
   if (!pdfUrl) return;
   const w = window.open(pdfUrl, '_blank');
   if (!w){ $('#pdfLink').style.display='block';
-    $('#pdfLink').textContent = 'El navegador bloqueó la pestaña nueva. Probá con Imprimir y elegí "Guardar como PDF" como destino.'; }
+    $('#pdfLink').textContent = t(s.lang, 'pdf.error.blockedTab'); }
 };
 
 /* ---------- controls ---------- */
@@ -1362,8 +1420,6 @@ document.querySelectorAll('[data-seg]').forEach(seg=>{
 });
 /* ---------- saved templates ---------- */
 const TEMPLATES_KEY = 'taller-libros-templates';
-const TPL_NOTE_DEFAULT = 'Guardá la configuración actual (formato, diseño, tapa e impresión) con un nombre para reutilizarla. No guarda los textos ni el zoom.';
-const TPL_STORE_WARN = 'No se pudieron guardar las plantillas en este navegador.';
 function loadTemplates(){
   try { return normalizeTemplates(localStorage.getItem(TEMPLATES_KEY)); } catch { return []; }
 }
@@ -1373,7 +1429,7 @@ function storeTemplates(list){
 let templates = loadTemplates();
 function setTplNote(msg){
   const note = $('#tplNote');
-  if (note) note.textContent = msg || TPL_NOTE_DEFAULT;
+  if (note) note.textContent = msg || t(s.lang, 'templates.note');
 }
 function renderTemplates(){
   const box = $('#tplList');
@@ -1382,7 +1438,7 @@ function renderTemplates(){
   if (!templates.length){
     const empty = document.createElement('p');
     empty.className = 'note';
-    empty.textContent = 'Todavía no hay plantillas guardadas.';
+    empty.textContent = t(s.lang, 'templates.empty');
     box.appendChild(empty);
     return;
   }
@@ -1393,21 +1449,21 @@ function renderTemplates(){
     name.className = 'tn';
     name.textContent = tpl.name;
     const apply = document.createElement('a');
-    apply.textContent = 'Aplicar';
+    apply.textContent = t(s.lang, 'templates.apply');
     apply.onclick = () => {
       s = applyTemplateConfig(s, tpl.config, DEF);
       syncControls();
       save();
       refresh();
-      setTplNote(`Plantilla aplicada: ${tpl.name}`);
+      setTplNote(t(s.lang, 'templates.applied', {name:tpl.name}));
     };
     const remove = document.createElement('a');
     remove.className = 'red';
-    remove.textContent = 'Eliminar';
+    remove.textContent = t(s.lang, 'templates.remove');
     remove.onclick = () => {
-      if (!confirm(`¿Eliminar la plantilla "${tpl.name}"?`)) return;
-      const next = templates.filter(t => t.name !== tpl.name);
-      if (!storeTemplates(next)){ setTplNote(TPL_STORE_WARN); return; }
+      if (!confirm(t(s.lang, 'templates.confirmRemove', {name:tpl.name}))) return;
+      const next = templates.filter(x => x.name !== tpl.name);
+      if (!storeTemplates(next)){ setTplNote(t(s.lang, 'templates.storeFailed')); return; }
       templates = next;
       renderTemplates();
     };
@@ -1419,21 +1475,21 @@ function saveTemplate(){
   const input = $('#tplName');
   const name = input.value.trim().slice(0, TEMPLATE_NAME_MAX);
   if (!name){ input.focus(); return; }
-  const existing = templates.findIndex(t => t.name === name);
+  const existing = templates.findIndex(x => x.name === name);
   if (existing >= 0){
-    if (!confirm(`¿Reemplazar la plantilla "${name}"?`)) return;
+    if (!confirm(t(s.lang, 'templates.confirmReplace', {name}))) return;
   } else if (templates.length >= TEMPLATE_MAX){
-    setTplNote(`Ya hay ${TEMPLATE_MAX} plantillas guardadas: eliminá una para guardar otra.`);
+    setTplNote(t(s.lang, 'templates.limit', {max:TEMPLATE_MAX}));
     return;
   }
   const next = templates.slice();
   const entry = {name, config: templateConfig(s)};
   if (existing >= 0) next[existing] = entry; else next.push(entry);
-  if (!storeTemplates(next)){ setTplNote(TPL_STORE_WARN); return; }
+  if (!storeTemplates(next)){ setTplNote(t(s.lang, 'templates.storeFailed')); return; }
   templates = next;
   renderTemplates();
   input.value = '';
-  setTplNote(`Plantilla guardada: ${name}`);
+  setTplNote(t(s.lang, 'templates.saved', {name}));
 }
 $('#tplSave').onclick = saveTemplate;
 const drop = $('#drop');
@@ -1447,9 +1503,9 @@ document.addEventListener('drop', e=>{
   drop.classList.remove('over');
   if (e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files); }
 });
-$('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})); refresh(); persistProject(); };
+$('#sortName').onclick = () => { images.sort((a,b)=>a.name.localeCompare(b.name, s.lang, {numeric:true})); refresh(); persistProject(); };
 $('#reverse').onclick = () => { images.reverse(); refresh(); persistProject(); };
-$('#clear').onclick = () => { if (images.length && confirm('¿Quitar todas las imágenes?')){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); clearProjectStorage(); } };
+$('#clear').onclick = () => { if (images.length && confirm(t(s.lang, 'confirm.clearAll'))){ images.forEach(revokeImg); images=[]; setFileWarn([]); refresh(); clearProjectStorage(); } };
 
 let lastClientW = document.documentElement.clientWidth, resizeTimer;
 addEventListener('resize', () => {

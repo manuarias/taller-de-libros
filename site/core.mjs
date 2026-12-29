@@ -1,5 +1,6 @@
 /* Pure core of Taller de Libros: no DOM, no window/localStorage globals, no dependencies.
    Everything that needs context (state, images, storage) receives it as a parameter. */
+import { t, DEFAULT_LANG } from './i18n.mjs';
 
 /* ---------- page-spec ---------- */
 const SIZES = {a5:[148,210],a4:[210,297],letter:[215.9,279.4],trade:[152.4,228.6],sq21:[210,210],sq20:[200,200],sq15:[150,150]};
@@ -171,7 +172,7 @@ function pageSpec(p, num, b, st){
 const DEF = {size:'a5',orient:'portrait',margin:12,bleed:3,imposition:'single',pad4:false,layout:'single',fit:'contain',gap:5,
   pageBg:'#ffffff',captions:false,pageNumbers:true,guides:true,cover:true,coverFromFirst:true,coverStyle:'full',
   coverPos:'bottom',coverAlign:'left',coverTitleSize:'normal',
-  title:'Cuaderno de imágenes',subtitle:'',author:'',dedication:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true};
+  title:'Cuaderno de imágenes',subtitle:'',author:'',dedication:'',font:'display',coverBg:'#1c1915',titlePage:true,endpapers:true,zoom:1,dpi:'300',target:'home',paper:'a4',minMargin:6,marks:true,lang:'es'};
 
 /* ---------- robustness ---------- */
 const MAX_CANVAS_PX = 16777216;
@@ -317,12 +318,12 @@ function projectRestorePlan(records, meta){
   return {recs, dropped: raw.length - recs.length};
 }
 /* visible status message for local persistence/restore problems */
-function storeWarningText(st){
+function storeWarningText(st, lang = DEFAULT_LANG){
   if (!st) return '';
-  if (st.unavailable) return 'No se pudo usar el guardado local: el proyecto no se conserva al recargar.';
+  if (st.unavailable) return t(lang, 'store.unavailable');
   if (st.restoreFailed > 0)
-    return `No se pudieron restaurar ${st.restoreFailed} ${st.restoreFailed === 1 ? 'imagen guardada' : 'imágenes guardadas'}.`;
-  if (st.saveFailed) return 'No se pudo guardar el proyecto en este navegador.';
+    return t(lang, st.restoreFailed === 1 ? 'store.restoreFailed.one' : 'store.restoreFailed.other', {n: st.restoreFailed});
+  if (st.saveFailed) return t(lang, 'store.saveFailed');
   return '';
 }
 

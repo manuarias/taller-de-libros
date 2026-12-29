@@ -1,14 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
-const extract = name => {
-  const m = html.match(new RegExp(`/\\* ${name}:start \\*/([\\s\\S]*?)/\\* ${name}:end \\*/`));
-  assert.ok(m, `index.html must contain the ${name} block`);
-  return m[1];
-};
-const { moveBy, fitZoom } = new Function(`${extract('reorder')}\n${extract('preview-fit')}\nreturn { moveBy, fitZoom };`)();
+import { moveBy, fitZoom } from '../site/core.mjs';
 
 test('reorder: moveBy moves an item one step and reports success', () => {
   const list = ['a', 'b', 'c'];

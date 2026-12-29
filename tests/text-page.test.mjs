@@ -1,11 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
-const block = html.match(/\/\* text-wrap:start \*\/([\s\S]*?)\/\* text-wrap:end \*\//);
-assert.ok(block, 'index.html must contain the text-wrap block');
-const { wrapLines } = new Function(`${block[1]}\nreturn { wrapLines };`)();
+import { wrapLines } from '../site/core.mjs';
 
 const ctx = { measureText: s => ({ width: String(s).length * 10 }) };
 

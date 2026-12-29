@@ -1,18 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { debounce, esc } from '../site/core.mjs';
 
 const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
 
-const extract = name => {
-  const m = html.match(new RegExp(`/\\* ${name}:start \\*/([\\s\\S]*?)/\\* ${name}:end \\*/`));
-  assert.ok(m, `index.html must contain the ${name} block`);
-  return m[1];
-};
-
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-const { debounce } = new Function(`${extract('debounce')}\nreturn { debounce };`)();
 
 test('debounce collapses rapid calls and runs with the latest arguments', async () => {
   const calls = [];
@@ -48,8 +41,6 @@ test('debounce.cancel prevents the pending call', async () => {
   await sleep(45);
   assert.deepEqual(calls, ['y'], 'wrapper still works after cancel');
 });
-
-const { esc } = new Function(`${extract('escape')}\nreturn { esc };`)();
 
 test('esc escapes &, <, >, double quotes and single quotes', () => {
   assert.equal(esc('<a href="x">\'&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');

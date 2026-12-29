@@ -1,21 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import {
+  PROJ_DB, PROJ_VER, PROJ_META_KEY, normalizeProjectMeta, orderRecords, projectMetaOf, defaultCaption,
+  projectPersistOps, projectRestorePlan, storeWarningText,
+} from '../site/core.mjs';
 
 const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
 
-const load = () => {
-  const block = html.match(/\/\* project-store:start \*\/([\s\S]*?)\/\* project-store:end \*\//);
-  assert.ok(block, 'index.html must contain the project-store helpers block');
-  return new Function(`${block[1]}\nreturn { PROJ_DB, PROJ_VER, PROJ_META_KEY, normalizeProjectMeta, orderRecords, projectMetaOf, defaultCaption,
-    projectPersistOps: typeof projectPersistOps === 'function' ? projectPersistOps : null,
-    projectRestorePlan: typeof projectRestorePlan === 'function' ? projectRestorePlan : null,
-    storeWarningText: typeof storeWarningText === 'function' ? storeWarningText : null };`)();
-};
-
 test('normalizeProjectMeta tolerates absent or corrupt data and cleans ids and captions', () => {
-  const { normalizeProjectMeta } = load();
-
   for (const raw of [null, undefined, '', 'texto', 12, true, [], [1, 2], { order: 'x', captions: [] }]) {
     assert.deepEqual(normalizeProjectMeta(raw), { order: [], captions: {} }, `raw=${JSON.stringify(raw)}`);
   }
@@ -32,7 +25,6 @@ test('normalizeProjectMeta tolerates absent or corrupt data and cleans ids and c
 });
 
 test('orderRecords applies the saved order, appends unknown records and drops unknown ids', () => {
-  const { orderRecords } = load();
   const records = [{ id: 1, name: 'a' }, { id: 2, name: 'b' }, { id: 3, name: 'c' }];
   const ids = list => list.map(r => r.id);
 
@@ -50,7 +42,6 @@ test('orderRecords applies the saved order, appends unknown records and drops un
 });
 
 test('projectMetaOf stores the image order and the caption of every image id', () => {
-  const { projectMetaOf } = load();
   assert.deepEqual(projectMetaOf([]), { order: [], captions: {} });
   assert.deepEqual(
     projectMetaOf([{ id: 4, caption: 'Lámina 4' }, { id: 2, caption: '' }, { id: 7 }]),
@@ -60,7 +51,6 @@ test('projectMetaOf stores the image order and the caption of every image id', (
 });
 
 test('defaultCaption derives a caption from the file name', () => {
-  const { defaultCaption } = load();
   assert.equal(defaultCaption('Lámina 1.jpg'), 'Lámina 1');
   assert.equal(defaultCaption('mi_foto-2.JPG'), 'mi foto 2');
   assert.equal(defaultCaption('sin-extension'), 'sin extension');
@@ -70,7 +60,6 @@ test('defaultCaption derives a caption from the file name', () => {
 });
 
 test('project-store declares the L4 database and its two stores', () => {
-  const { PROJ_DB, PROJ_VER, PROJ_META_KEY } = load();
   assert.equal(PROJ_DB, 'taller-libros');
   assert.equal(PROJ_VER, 1);
   assert.equal(PROJ_META_KEY, 'project');
@@ -79,7 +68,6 @@ test('project-store declares the L4 database and its two stores', () => {
 });
 
 test('projectPersistOps: keeps blobs, puts new ids and deletes stored ids no longer present', () => {
-  const { projectPersistOps } = load();
   assert.equal(typeof projectPersistOps, 'function', 'projectPersistOps helper must exist');
 
   const images = [
@@ -99,7 +87,6 @@ test('projectPersistOps: keeps blobs, puts new ids and deletes stored ids no lon
 });
 
 test('projectRestorePlan: normalizes records, applies saved order and counts dropped ones', () => {
-  const { projectRestorePlan } = load();
   assert.equal(typeof projectRestorePlan, 'function', 'projectRestorePlan helper must exist');
 
   const records = [
@@ -128,7 +115,6 @@ test('projectRestorePlan: normalizes records, applies saved order and counts dro
 });
 
 test('storeWarningText: reports unavailability, restore gaps and save failures with precedence', () => {
-  const { storeWarningText } = load();
   assert.equal(typeof storeWarningText, 'function', 'storeWarningText helper must exist');
 
   assert.equal(storeWarningText({ unavailable: true }),

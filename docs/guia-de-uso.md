@@ -15,7 +15,7 @@ Arriba de todo en el panel está **Plantillas**: guarda la configuración actual
 
 En el encabezado del panel está el selector **Español / English**. Cambia todos los textos de la interfaz (controles, avisos, plantillas, guías de armado, hojas para imprimir) y se guarda con la configuración del navegador; las plantillas no cambian el idioma.
 
-Lo que escribís vos (título, subtítulo, autor/a, dedicatoria, epígrafes) y los metadatos del PDF no se traducen. La página 404 y el manifest quedan en español.
+Lo que escribís vos (título, subtítulo, autor/a, dedicatoria, epígrafes) y los metadatos del PDF no se traducen. La página 404 usa el idioma guardado de la app (o el del navegador si no hay) y el manifest se sirve en español o inglés según el idioma elegido.
 
 ## 1. Imágenes
 

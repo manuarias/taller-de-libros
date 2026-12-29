@@ -19,6 +19,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 - **Núcleo puro en módulo ES (E2)**: feature `odd/tasks/core-module.md` (`site/core.mjs` ESM importado por `index.html`; los tests importan directo; CSP con `'self'` + hash del inline; service worker v2 con `/core.mjs`).
 - **i18n ES/EN (M11)**: feature `odd/tasks/i18n.md` (`site/i18n.mjs` con diccionarios ES/EN y `t()`; selector de idioma persistente en el panel; textos estáticos y dinámicos traducidos; 404 y manifest quedan en español).
 - **Experiencia mobile**: feature `odd/tasks/experiencia-mobile.md` (Plantillas al final en móvil, miniaturas táctiles de 26px en 3 columnas, campos de 16px y áreas táctiles ≥40px, barra Páginas/Hojas/Zoom sticky en móvil).
+- **404 y manifest en inglés**: feature `odd/tasks/404-manifest-en.md` (404 bilingüe con `/i18n.mjs`, manifest en inglés y `manifest.en.webmanifest` seleccionado por idioma, CSP con hash del script de la 404, SW v4).
 
 ## 1. Antes de publicar la app
 

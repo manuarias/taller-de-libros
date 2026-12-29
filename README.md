@@ -61,7 +61,7 @@ La guía completa está en [docs/guia-de-uso.md](docs/guia-de-uso.md).
 
 ## Estructura del repositorio
 
-- `site/` — lo que se publica: `index.html` (la app completa), `404.html`, fuentes OFL propias en `fonts/`, íconos, `manifest.webmanifest`, `sw.js` (modo offline), `_headers` (CSP y headers de seguridad) y `og.png`.
+- `site/` — lo que se publica: `index.html` (la app) y `core.mjs` (núcleo puro: geometría, imposición, PDF, plantillas), `404.html`, fuentes OFL propias en `fonts/`, íconos, `manifest.webmanifest`, `sw.js` (modo offline), `_headers` (CSP y headers de seguridad) y `og.png`.
 - `tests/` — pruebas con `node:test`, sin dependencias.
 - `docs/` — documentación: [índice completo](docs/README.md).
 - `odd/tasks/` — decisiones y evidencia por feature.

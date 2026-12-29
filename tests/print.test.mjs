@@ -1,53 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
-
-const extract = name => {
-  const m = html.match(new RegExp(`/\\* ${name}:start \\*/([\\s\\S]*?)/\\* ${name}:end \\*/`));
-  assert.ok(m, `index.html must contain the ${name} block`);
-  return m[1];
-};
-
-const pageSpecBlock = html.match(/\/\* page-spec:start \*\/([\s\S]*?)\/\* page-spec:end \*\//);
-assert.ok(pageSpecBlock, 'index.html must contain the page-spec block');
-const { grid, pageDims } =
-  new Function(`${pageSpecBlock[1]}\nreturn { grid, pageDims };`)();
-
-const impositionSrc = html.match(/\/\* imposition:start \*\/([\s\S]*?)\/\* imposition:end \*\//);
-assert.ok(impositionSrc, 'index.html must contain the imposition block');
-const fnFrom = (src, name) => {
-  const m = src.match(new RegExp(`function ${name}\\([^)]*\\)[\\s\\S]*?\\n\\}`));
-  assert.ok(m, `index.html must define function ${name}`);
-  return m[0];
-};
-const twoUpFrameSrc = fnFrom(impositionSrc[1], 'twoUpFrame');
-const { imposePages: realImposePages } = new Function(`${impositionSrc[1]}\nreturn { imposePages };`)();
-
-const modelSrc = extract('print-model');
-const layoutSrc = extract('print-layout');
-const pdfSrc = extract('pdf-writer');
+import {
+  PAPERS, MARK_GAP, MARK_LEN, paperLayout, twoUpInfo, buildPages, layoutInfo, faceInfo,
+  imposePages, pdfText, buildPDF,
+} from '../site/core.mjs';
 
 const near = (actual, expected, msg = '') => {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${msg} expected ${expected}, got ${actual}`);
 };
 
-const printApi = ({
-  s,
-  images = [],
-  geom = () => ({ W: 148, H: 210 }),
-  isTwoUp = () => false,
-  imposePages = realImposePages,
-  grid: gridFn = grid,
-}) => new Function(
-  's', 'images', 'geom', 'isTwoUp', 'imposePages', 'grid',
-  `${modelSrc}\n${twoUpFrameSrc}\n${layoutSrc}\nreturn { PAPERS, MARK_GAP, MARK_LEN, paperLayout, twoUpInfo, buildPages, layoutInfo, faceInfo };`,
-)(s, images, geom, isTwoUp, imposePages, gridFn);
-
 test('paperLayout: A4 portrait centers the page at 100% when it fits', () => {
-  const api = printApi({ s: { paper: 'a4', marks: true, minMargin: 6 } });
-  const L = api.paperLayout(154, 216, 3);
+  const L = paperLayout(154, 216, 3, { paper: 'a4', marks: true, minMargin: 6 });
   assert.equal(L.w, 210);
   assert.equal(L.h, 297);
   near(L.k, 1, 'scale');
@@ -56,8 +19,7 @@ test('paperLayout: A4 portrait centers the page at 100% when it fits', () => {
 });
 
 test('paperLayout: scales down and centers when the work does not fit', () => {
-  const api = printApi({ s: { paper: 'a4', marks: false, minMargin: 6 } });
-  const L = api.paperLayout(300, 400, 0);
+  const L = paperLayout(300, 400, 0, { paper: 'a4', marks: false, minMargin: 6 });
   assert.equal(L.w, 210);
   assert.equal(L.h, 297);
   near(L.k, 198 / 300, 'scale');
@@ -66,8 +28,7 @@ test('paperLayout: scales down and centers when the work does not fit', () => {
 });
 
 test('paperLayout: chooses landscape paper when the work fits better sideways', () => {
-  const api = printApi({ s: { paper: 'a4', marks: false, minMargin: 6 } });
-  const L = api.paperLayout(300, 150, 0);
+  const L = paperLayout(300, 150, 0, { paper: 'a4', marks: false, minMargin: 6 });
   assert.equal(L.w, 297);
   assert.equal(L.h, 210);
   near(L.k, 285 / 300, 'landscape scale');
@@ -76,31 +37,31 @@ test('paperLayout: chooses landscape paper when the work fits better sideways', 
 });
 
 test('paperLayout: marks add MARK_GAP + MARK_LEN - bleed of extra margin', () => {
-  const marked = printApi({ s: { paper: 'a4', marks: true, minMargin: 0 } });
-  const plain = printApi({ s: { paper: 'a4', marks: false, minMargin: 0 } });
-  const withMarks = marked.paperLayout(208, 287, 0);
-  const noMarks = plain.paperLayout(208, 287, 0);
-  near(withMarks.k, (210 - 2 * (marked.MARK_GAP + marked.MARK_LEN)) / 208, 'marcas');
+  const marked = { paper: 'a4', marks: true, minMargin: 0 };
+  const plain = { paper: 'a4', marks: false, minMargin: 0 };
+  const withMarks = paperLayout(208, 287, 0, marked);
+  const noMarks = paperLayout(208, 287, 0, plain);
+  near(withMarks.k, (210 - 2 * (MARK_GAP + MARK_LEN)) / 208, 'marcas');
   near(noMarks.k, 1, 'sin marcas');
   // when the bleed already covers the marks, no extra margin is needed
-  const covered = marked.paperLayout(208, 287, marked.MARK_GAP + marked.MARK_LEN);
-  const plainCovered = plain.paperLayout(208, 287, marked.MARK_GAP + marked.MARK_LEN);
+  const covered = paperLayout(208, 287, MARK_GAP + MARK_LEN, marked);
+  const plainCovered = paperLayout(208, 287, MARK_GAP + MARK_LEN, plain);
   near(covered.k, plainCovered.k, 'bleed covers the marks');
 });
 
 test('paperLayout: minMargin shrinks the available area', () => {
-  const zero = printApi({ s: { paper: 'a4', marks: false, minMargin: 0 } });
-  const ten = printApi({ s: { paper: 'a4', marks: false, minMargin: 10 } });
-  near(zero.paperLayout(210, 297, 0).k, 1, 'minMargin 0');
-  near(ten.paperLayout(210, 297, 0).k, (210 - 20) / 210, 'minMargin 10');
+  const zero = { paper: 'a4', marks: false, minMargin: 0 };
+  const ten = { paper: 'a4', marks: false, minMargin: 10 };
+  near(paperLayout(210, 297, 0, zero).k, 1, 'minMargin 0');
+  near(paperLayout(210, 297, 0, ten).k, (210 - 20) / 210, 'minMargin 10');
 });
 
 test('paperLayout: letter/legal/a3 papers come from PAPERS', () => {
   for (const paper of ['letter', 'legal', 'a3']) {
-    const api = printApi({ s: { paper, marks: false, minMargin: 0 } });
-    const L = api.paperLayout(100, 100, 0);
-    assert.equal(L.w, api.PAPERS[paper][0], `${paper} width`);
-    assert.equal(L.h, api.PAPERS[paper][1], `${paper} height`);
+    const st = { paper, marks: false, minMargin: 0 };
+    const L = paperLayout(100, 100, 0, st);
+    assert.equal(L.w, PAPERS[paper][0], `${paper} width`);
+    assert.equal(L.h, PAPERS[paper][1], `${paper} height`);
     near(L.k, 1, `${paper} scale`);
     near(L.x, (L.w - 100) / 2, `${paper} x`);
     near(L.y, (L.h - 100) / 2, `${paper} y`);
@@ -108,17 +69,12 @@ test('paperLayout: letter/legal/a3 papers come from PAPERS', () => {
 });
 
 const buildFor = (over = {}, images = [], twoUp = false) => {
-  const s = {
+  const st = {
+    size: 'a5', orient: 'portrait',
     cover: true, coverFromFirst: true, endpapers: true, titlePage: false,
-    layout: 'single', pad4: false, ...over,
+    layout: 'single', pad4: false, imposition: twoUp ? 'booklet' : 'single', ...over,
   };
-  return printApi({
-    s,
-    images,
-    geom: () => ({ W: 148, H: 210 }),
-    isTwoUp: () => twoUp,
-    grid,
-  }).buildPages();
+  return buildPages(images, st);
 };
 
 test('buildPages: without cover only content pages are emitted', () => {
@@ -212,10 +168,14 @@ test('buildPages: pad4 and two-up modes pad the total to a multiple of 4', () =>
   assert.deepEqual(twoUpNoCover.slice(1).map(p => p.type), ['blank', 'blank', 'blank']);
 });
 
+const layoutState = (over = {}) => ({
+  size: 'a5', orient: 'portrait', target: 'home', imposition: 'single',
+  bleed: 3, marks: true, paper: 'a4', minMargin: 6, ...over,
+});
+
 test('layoutInfo: home single uses paperLayout for the paper box and scale', () => {
-  const s = { target: 'home', imposition: 'single', bleed: 3, marks: true, paper: 'a4', minMargin: 6 };
-  const api = printApi({ s, geom: () => ({ W: 148, H: 210 }), isTwoUp: () => false });
-  const model = api.layoutInfo([{}, {}]);
+  const s = layoutState({ target: 'home', imposition: 'single' });
+  const model = layoutInfo([{}, {}], s);
   assert.equal(model.invalid, false);
   assert.equal(model.two, false);
   assert.equal(model.home, true);
@@ -233,9 +193,8 @@ test('layoutInfo: home single uses paperLayout for the paper box and scale', () 
 });
 
 test('layoutInfo: press single keeps bleed, has no paper layout and outputs content size', () => {
-  const s = { target: 'press', imposition: 'single', bleed: 3, marks: true, paper: 'a4', minMargin: 6 };
-  const api = printApi({ s, geom: () => ({ W: 148, H: 210 }), isTwoUp: () => false });
-  const model = api.layoutInfo([{}, {}]);
+  const s = layoutState({ target: 'press', imposition: 'single' });
+  const model = layoutInfo([{}, {}], s);
   assert.equal(model.invalid, false);
   assert.equal(model.two, false);
   assert.equal(model.home, false);
@@ -249,10 +208,9 @@ test('layoutInfo: press single keeps bleed, has no paper layout and outputs cont
 });
 
 test('layoutInfo: two-up booklet on press is 2W wide with no bleed and imposed sheets', () => {
-  const s = { target: 'press', imposition: 'booklet', bleed: 3, marks: true, paper: 'a4', minMargin: 6 };
-  const api = printApi({ s, geom: () => ({ W: 148, H: 210 }), isTwoUp: () => true });
+  const s = layoutState({ target: 'press', imposition: 'booklet' });
   const pages = Array.from({ length: 8 }, (_, i) => ({ i }));
-  const model = api.layoutInfo(pages);
+  const model = layoutInfo(pages, s);
   assert.equal(model.invalid, false);
   assert.equal(model.two, true);
   assert.equal(model.home, false);
@@ -262,13 +220,12 @@ test('layoutInfo: two-up booklet on press is 2W wide with no bleed and imposed s
   assert.equal(model.L, null);
   assert.equal(model.outW, 296);
   assert.equal(model.outH, 210);
-  assert.deepEqual(model.sheets, realImposePages(8, 'booklet'));
+  assert.deepEqual(model.sheets, imposePages(8, 'booklet'));
 });
 
 test('layoutInfo: two-up on home paper centers the pair at 100% when it fits', () => {
-  const s = { target: 'home', imposition: 'booklet', bleed: 3, marks: true, paper: 'a4', minMargin: 6 };
-  const api = printApi({ s, geom: () => ({ W: 148, H: 210 }), isTwoUp: () => true });
-  const model = api.layoutInfo(Array.from({ length: 4 }, (_, i) => ({ i })));
+  const s = layoutState({ target: 'home', imposition: 'booklet' });
+  const model = layoutInfo(Array.from({ length: 4 }, (_, i) => ({ i })), s);
   assert.equal(model.invalid, false);
   assert.equal(model.two, true);
   assert.equal(model.home, true);
@@ -285,9 +242,8 @@ test('layoutInfo: two-up on home paper centers the pair at 100% when it fits', (
 });
 
 test('layoutInfo: invalid when two pages side by side do not fit on the chosen paper', () => {
-  const s = { target: 'home', imposition: 'booklet', bleed: 3, marks: true, paper: 'letter', minMargin: 6 };
-  const api = printApi({ s, geom: () => ({ W: 148, H: 210 }), isTwoUp: () => true });
-  const model = api.layoutInfo(Array.from({ length: 4 }, (_, i) => ({ i })));
+  const s = layoutState({ target: 'home', imposition: 'booklet', paper: 'letter' });
+  const model = layoutInfo(Array.from({ length: 4 }, (_, i) => ({ i })), s);
   assert.equal(model.invalid, true);
   assert.equal(model.two, true);
   assert.equal(model.home, true);
@@ -296,8 +252,6 @@ test('layoutInfo: invalid when two pages side by side do not fit on the chosen p
   assert.equal(model.contentH, 210);
   assert.equal('L' in model, false);
 });
-
-const pdfApi = new Function(`${pdfSrc}\nreturn { pdfText, buildPDF };`)();
 
 const pdfPage = (jpeg = [0xFF, 0xD8, 0xFF, 0xD9]) => ({
   wmm: 154, hmm: 216, trim: 3, px: 10, py: 20, jpeg: new Uint8Array(jpeg),
@@ -319,7 +273,7 @@ const decodePdfHex = hex => {
 test('buildPDF: header, page count, xref offsets, trailer and Info object', async () => {
   const pages = [pdfPage(), pdfPage([0xFF, 0xD8, 1, 2, 3, 4, 0xFF, 0xD9])];
   const n = pages.length;
-  const blob = pdfApi.buildPDF(pages, { title: 'Cuadernos de Ñandú 🎓', author: 'Ana Pérez' });
+  const blob = buildPDF(pages, { title: 'Cuadernos de Ñandú 🎓', author: 'Ana Pérez' });
   assert.equal(blob.type, 'application/pdf');
   const text = await blobText(blob);
 
@@ -357,7 +311,7 @@ test('buildPDF: header, page count, xref offsets, trailer and Info object', asyn
 
 test('buildPDF: Title and Author are UTF-16BE hex with accents and surrogate pairs', async () => {
   const title = 'Cuadernos de Ñandú 🎓', author = 'Ana Pérez';
-  const text = await blobText(pdfApi.buildPDF([pdfPage()], { title, author }));
+  const text = await blobText(buildPDF([pdfPage()], { title, author }));
   const titleHex = text.match(/\/Title <([0-9A-F]+)>/);
   const authorHex = text.match(/\/Author <([0-9A-F]+)>/);
   assert.ok(titleHex, 'Title present');
@@ -372,7 +326,7 @@ test('buildPDF: Title and Author are UTF-16BE hex with accents and surrogate pai
 
 test('buildPDF: Title and Author are omitted when meta is empty or missing', async () => {
   for (const meta of [undefined, {}, { title: '', author: '' }, { title: '   ', author: null }]) {
-    const text = await blobText(pdfApi.buildPDF([pdfPage()], meta));
+    const text = await blobText(buildPDF([pdfPage()], meta));
     assert.equal(/\/Title\b/.test(text), false, `no Title for ${JSON.stringify(meta)}`);
     assert.equal(/\/Author\b/.test(text), false, `no Author for ${JSON.stringify(meta)}`);
     assert.ok(text.includes('/Creator (Taller de Libros)'));
@@ -383,7 +337,7 @@ test('buildPDF: Title and Author are omitted when meta is empty or missing', asy
 
 test('buildPDF: every stream /Length matches the bytes until endstream', async () => {
   const pages = [pdfPage(), pdfPage([0xFF, 0xD8, 0xAA, 0xBB, 0xCC, 0xFF, 0xD9])];
-  const text = await blobText(pdfApi.buildPDF(pages));
+  const text = await blobText(buildPDF(pages));
   const re = /\/Length (\d+) >>\nstream\n/g;
   const streams = [];
   let m;
@@ -406,7 +360,7 @@ test('buildPDF: every stream /Length matches the bytes until endstream', async (
 test('buildPDF: page boxes convert mm to points rounded to 3 decimals', async () => {
   const pt = mm => +(mm * 72 / 25.4).toFixed(3);
   const p = pdfPage();
-  const text = await blobText(pdfApi.buildPDF([p]));
+  const text = await blobText(buildPDF([p]));
   const w = pt(p.wmm), h = pt(p.hmm), t = pt(p.trim);
   const page = text.match(/\d+ 0 obj\n<< \/Type \/Page [^\n]+/);
   assert.ok(page, 'page object present');
@@ -416,7 +370,7 @@ test('buildPDF: page boxes convert mm to points rounded to 3 decimals', async ()
 });
 
 test('buildPDF: catalog, pages, resources, image object and content stream', async () => {
-  const text = await blobText(pdfApi.buildPDF([pdfPage()]));
+  const text = await blobText(buildPDF([pdfPage()]));
   const w = +(154 * 72 / 25.4).toFixed(3), h = +(216 * 72 / 25.4).toFixed(3);
   assert.ok(text.includes('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj'), 'catalog');
   assert.ok(text.includes('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj'), 'pages tree');
@@ -428,19 +382,19 @@ test('buildPDF: catalog, pages, resources, image object and content stream', asy
 });
 
 test('pdfText: UTF-16BE hex with BOM for ASCII, accents and surrogate pairs', () => {
-  assert.equal(pdfApi.pdfText('A'), '<FEFF0041>');
-  assert.equal(pdfApi.pdfText('ñ'), '<FEFF00F1>');
+  assert.equal(pdfText('A'), '<FEFF0041>');
+  assert.equal(pdfText('ñ'), '<FEFF00F1>');
   const cp = 0x1F393; // 🎓 U+1F393
   const offset = cp - 0x10000;
   const high = 0xD800 + (offset >> 10);
   const low = 0xDC00 + (offset & 0x3FF);
   const expected = `<FEFF${high.toString(16).toUpperCase()}${low.toString(16).toUpperCase()}>`;
-  assert.equal(pdfApi.pdfText('🎓'), expected);
-  assert.equal(pdfApi.pdfText('🎓'), '<FEFFD83CDF93>');
+  assert.equal(pdfText('🎓'), expected);
+  assert.equal(pdfText('🎓'), '<FEFFD83CDF93>');
 });
 
 test('buildPDF: empty page list emits a valid zero-page document', async () => {
-  const text = await blobText(pdfApi.buildPDF([]));
+  const text = await blobText(buildPDF([]));
   assert.ok(text.startsWith('%PDF-1.4'), 'PDF header');
   assert.ok(text.includes('%%EOF'), 'PDF EOF');
   assert.ok(text.includes('/Count 0'), 'zero page count');

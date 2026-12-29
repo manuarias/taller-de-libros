@@ -64,13 +64,13 @@ Un hotfix siempre genera un patch (`vX.Y.Z` → `vX.Y.(Z+1)`):
 `.github/workflows/ci.yml` corre en cada push y PR:
 
 - `node --test tests/*.test.mjs` — suite completa, sin dependencias.
-- Chequeo de sintaxis del script inline de `site/index.html` (extraer el `<script>` y pasarle `node --check`).
+- Chequeo de sintaxis de `site/core.mjs` (`node --check site/core.mjs`) y del script inline de `site/index.html` (extraer el `<script type="module">` a un `.mjs` y pasarle `node --check`).
 
-Los tests son `node:test` y leen bloques marcados de `site/index.html` (`/* page-spec:start/end */`, `imposition`, `project-store`, `print-model`, `print-layout`, `pdf-writer`, `reorder`, `preview-fit`, `sw-config`, etc.) además de archivos del sitio (manifest, íconos PNG, `_headers`). Si se renombra o mueve un marcador, hay que actualizar los tests.
+Los tests son `node:test`. La lógica pura (geometría, page-spec, imposición, modelo de impresión, PDF, settings, plantillas, helpers) vive en `site/core.mjs` y los tests la importan directo (`import … from '../site/core.mjs'`). Lo que sigue como texto se valida con regex: `/* sw-config:start/end */` en `site/sw.js`, manifest/íconos/links del sitio y `_headers`/scripts. Si cambia la lista de precache de `sw.js`, hay que subir el nombre de caché (`taller-libros-vN`) para invalidar la anterior.
 
-Verificación de comportamiento cuando hace falta: Chrome headless por CDP (patrón en `video/render-demo.mjs`), por ejemplo para offline/service worker, PDF o CSP. Para pruebas que usan IndexedDB o service worker, servir el sitio por HTTP (`python3 -m http.server -d site 8000`), no `file://`.
+Verificación de comportamiento cuando hace falta: Chrome headless por CDP (patrón en `video/render-demo.mjs`), por ejemplo para offline/service worker, PDF o CSP. Para pruebas que usan IndexedDB o service worker, servir el sitio por HTTP (`python3 -m http.server -d site 8000`), no `file://` (el server sirve `.mjs` como `text/javascript`).
 
-**CSP y hash del script**: `site/_headers` declara `script-src 'sha256-…'` con el hash del `<script>` inline. Cualquier cambio en ese script exige recalcular el hash y actualizarlo en `_headers`; `tests/csp.test.mjs` lo verifica. Las fuentes son propias (OFL, en `site/fonts/`) y no se permiten recursos de terceros.
+**CSP y hash del script**: `site/_headers` declara `script-src 'sha256-…' 'self'`: el hash es el del `<script type="module">` inline de `site/index.html` (cualquier cambio exige recalcularlo y actualizarlo en `_headers`; `tests/csp.test.mjs` lo verifica) y `'self'` es necesario para importar `core.mjs` del mismo origen. Las fuentes son propias (OFL, en `site/fonts/`) y no se permiten recursos de terceros.
 
 ## Deploy y previews (Cloudflare Workers)
 

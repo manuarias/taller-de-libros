@@ -89,7 +89,7 @@ test('service worker precache config is versioned and every entry exists in site
     await access(sitePath(rel));
   }
   const required = new Set([
-    '/', '/index.html', '/404.html', '/favicon.svg', '/favicon.ico', '/manifest.webmanifest',
+    '/', '/index.html', '/core.mjs', '/404.html', '/favicon.svg', '/favicon.ico', '/manifest.webmanifest',
     '/fonts/bodoni-moda-latin.woff2', '/fonts/bodoni-moda-italic-latin.woff2',
     '/fonts/eb-garamond-latin.woff2', '/fonts/eb-garamond-italic-latin.woff2', '/fonts/jost-latin.woff2',
     '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png',
@@ -105,7 +105,7 @@ test('service worker skips waiting, claims clients and falls back offline to /in
 
 test('CSP hash stays in sync with the current inline script', async () => {
   const headers = await readFile(sitePath('_headers'), 'utf8');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
   const hash = createHash('sha256').update(script, 'utf8').digest('base64');
   assert.ok(headers.includes(`'sha256-${hash}'`), '_headers script-src hash must match the current inline script');
 });

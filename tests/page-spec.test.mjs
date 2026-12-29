@@ -1,13 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
-const block = html.match(/\/\* page-spec:start \*\/([\s\S]*?)\/\* page-spec:end \*\//);
-assert.ok(block, 'index.html must contain the shared page-spec block');
-
-const { pageSpec, pageDims, grid, isLight, FONTS, LOWRES_DPI } =
-  new Function(`${block[1]}\nreturn { pageSpec, pageDims, grid, isLight, FONTS, LOWRES_DPI };`)();
+import { pageSpec, pageDims, grid, isLight, FONTS, LOWRES_DPI, SIZES } from '../site/core.mjs';
 
 const near = (actual, expected, msg = '') => {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${msg} expected ${expected}, got ${actual}`);

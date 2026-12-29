@@ -6,10 +6,16 @@ Todo corre en el navegador. La app publicada está en [taller-de-libros.tinku.ar
 
 Arriba de todo en el panel está **Plantillas**: guarda la configuración actual y reutilizala en otros libros.
 
-- Escribí un nombre (hasta 40 caracteres) y **Guardar actual**. Guarda formato, diseño interior, tapa e impresión; **no** guarda los textos (título, subtítulo, autor/a, dedicatoria, epígrafes) ni el zoom.
+- Escribí un nombre (hasta 40 caracteres) y **Guardar actual**. Guarda formato, diseño interior, tapa e impresión; **no** guarda los textos (título, subtítulo, autor/a, dedicatoria, epígrafes), el zoom ni el idioma.
 - **Aplicar** carga esa configuración en todos los controles y en la vista previa (si el armado de hojas no entra en el papel elegido, la app lo ajusta).
 - **Eliminar** la borra. Si guardás con un nombre existente, pregunta si querés reemplazarla.
 - Se guardan en el navegador (`localStorage`), hasta 50. Si el navegador no permite guardarlas, la app lo avisa.
+
+## Idioma
+
+En el encabezado del panel está el selector **Español / English**. Cambia todos los textos de la interfaz (controles, avisos, plantillas, guías de armado, hojas para imprimir) y se guarda con la configuración del navegador; las plantillas no cambian el idioma.
+
+Lo que escribís vos (título, subtítulo, autor/a, dedicatoria, epígrafes) y los metadatos del PDF no se traducen. La página 404 y el manifest quedan en español.
 
 ## 1. Imágenes
 

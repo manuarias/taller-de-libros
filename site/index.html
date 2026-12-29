@@ -7,7 +7,7 @@
 <meta name="description" content="Armá un libro listo para imprenta desde tus imágenes: imposición, cuadernillo, cortar y apilar, tapa y PDF. Todo en tu navegador, sin subir archivos.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="manifest" href="manifest.webmanifest">
+<link id="manifestLink" rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#f2ece0">
 <meta property="og:type" content="website">
@@ -480,6 +480,8 @@ function applyI18n(){
   document.title = t(s.lang, 'app.title');
   const md = document.querySelector('meta[name="description"]');
   if (md) md.setAttribute('content', t(s.lang, 'app.description'));
+  const ml = document.getElementById('manifestLink');
+  if (ml) ml.setAttribute('href', s.lang === 'en' ? 'manifest.en.webmanifest' : 'manifest.webmanifest');
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(s.lang, el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(s.lang, el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.setAttribute('placeholder', t(s.lang, el.dataset.i18nPlaceholder)); });

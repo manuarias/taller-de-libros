@@ -329,7 +329,18 @@ export const MESSAGES = {
     'store.unavailable': 'No se pudo usar el guardado local: el proyecto no se conserva al recargar.',
     'store.restoreFailed.one': 'No se pudieron restaurar {n} imagen guardada.',
     'store.restoreFailed.other': 'No se pudieron restaurar {n} imágenes guardadas.',
-    'store.saveFailed': 'No se pudo guardar el proyecto en este navegador.'
+    'store.saveFailed': 'No se pudo guardar el proyecto en este navegador.',
+
+    'e404.title': '404 · Hoja perdida — Taller de Libros',
+    'e404.aria': 'Error 404',
+    'e404.stamp': 'hoja perdida',
+    'e404.kick': 'Esta página se cayó del cuadernillo.',
+    'e404.sub': 'La dirección que buscaste no existe: puede que el link esté mal escrito, que la hoja haya volado en la guillotina o que todavía no la hayamos impreso.',
+    'e404.cta': 'Volver al taller',
+    'e404.foot': 'taller-de-libros.tinku.ar · error 404',
+    'e404.made': 'Hecho con',
+    'e404.love': 'amor',
+    'e404.by': 'por'
   },
 
   en: {
@@ -655,7 +666,18 @@ export const MESSAGES = {
     'store.unavailable': 'Local saving is unavailable: the project will not be kept when you reload.',
     'store.restoreFailed.one': 'Could not restore {n} saved image.',
     'store.restoreFailed.other': 'Could not restore {n} saved images.',
-    'store.saveFailed': 'The project could not be saved in this browser.'
+    'store.saveFailed': 'The project could not be saved in this browser.',
+
+    'e404.title': '404 · Lost page — Taller de Libros',
+    'e404.aria': 'Error 404',
+    'e404.stamp': 'lost page',
+    'e404.kick': 'This page fell out of the notebook.',
+    'e404.sub': 'The address you were looking for doesn\'t exist: maybe the link is misspelled, the page blew away in the guillotine, or we haven\'t printed it yet.',
+    'e404.cta': 'Back to the workshop',
+    'e404.foot': 'taller-de-libros.tinku.ar · error 404',
+    'e404.made': 'Made with',
+    'e404.love': 'love',
+    'e404.by': 'by'
   }
 };
 

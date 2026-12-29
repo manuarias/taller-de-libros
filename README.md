@@ -22,14 +22,14 @@ Surgió para cerrar un proyecto anual de una Licenciatura en Psicopedagogía con
 - **Impresión**: PDF a 300 ppp (imprenta) o 150 ppp (liviano); destino «mi impresora» (margen mínimo, papel y marcas de corte) o «imprenta» (sangrado); vista **Hojas para imprimir** con las caras frente/dorso y la guía de armado paso a paso.
 - **Privacidad**: las imágenes nunca salen del navegador. El proyecto (imágenes, orden y epígrafes) se guarda localmente en IndexedDB.
 - **Sin conexión**: es instalable como app (PWA) y, después de la primera carga, funciona offline con las fuentes incluidas en el sitio.
-- **Idioma**: español o inglés con selector en el panel; se guarda con la configuración y los textos que cargás no se traducen.
+- **Idioma**: español o inglés (interfaz, página 404 y manifest) con selector en el panel; se guarda con la configuración y los textos que cargás no se traducen.
 
 ## Qué no hace
 
 - No edita fotos (recortes, color, retoque): eso se hace antes de cargarlas.
 - No genera PDF/X ni CMYK: el PDF es RGB, pensado para impresoras hogareñas o imprentas que acepten RGB.
 - No tiene backend, cuentas, nube ni sincronización entre dispositivos.
-- La interfaz está en español e inglés; la página 404 y el manifest quedan solo en español.
+- No hay más idiomas que español e inglés.
 
 ## Cómo levantarla
 

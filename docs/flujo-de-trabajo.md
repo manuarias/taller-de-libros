@@ -70,7 +70,7 @@ Los tests son `node:test`. La lógica pura (geometría, page-spec, imposición, 
 
 Verificación de comportamiento cuando hace falta: Chrome headless por CDP (patrón en `video/render-demo.mjs`), por ejemplo para offline/service worker, PDF o CSP. Para pruebas que usan IndexedDB o service worker, servir el sitio por HTTP (`python3 -m http.server -d site 8000`), no `file://` (el server sirve `.mjs` como `text/javascript`).
 
-**CSP y hash del script**: `site/_headers` declara `script-src 'sha256-…' 'self'`: el hash es el del `<script type="module">` inline de `site/index.html` (cualquier cambio exige recalcularlo y actualizarlo en `_headers`; `tests/csp.test.mjs` lo verifica) y `'self'` es necesario para importar `core.mjs` del mismo origen. Las fuentes son propias (OFL, en `site/fonts/`) y no se permiten recursos de terceros.
+**CSP y hash del script**: `site/_headers` declara `script-src 'sha256-…' 'sha256-…' 'self'`: los hashes son los de los scripts inline de `site/index.html` y `site/404.html` (cualquier cambio en cualquiera exige recalcular su hash y actualizarlo en `_headers`; `tests/csp.test.mjs` lo verifica) y `'self'` es necesario para importar `core.mjs`/`i18n.mjs` del mismo origen. Las fuentes son propias (OFL, en `site/fonts/`) y no se permiten recursos de terceros.
 
 ## Deploy y previews (Cloudflare Workers)
 

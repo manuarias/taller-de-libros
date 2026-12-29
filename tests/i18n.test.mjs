@@ -5,6 +5,7 @@ import { LANGS, DEFAULT_LANG, MESSAGES, t } from '../site/i18n.mjs';
 import { DEF, storeWarningText } from '../site/core.mjs';
 
 const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+const html404 = await readFile(new URL('../site/404.html', import.meta.url), 'utf8');
 
 test('i18n dictionaries declare both languages with identical, non-empty string keys', () => {
   assert.deepEqual(LANGS, ['es', 'en']);
@@ -82,16 +83,18 @@ test('storeWarningText ignores extra state fields such as html and precedence ho
   }
 });
 
-test('every static data-i18n* key and literal t(...) key in index.html exists in both dictionaries', () => {
+test('every static data-i18n* key and literal t(...) key in index.html and 404.html exists in both dictionaries', () => {
   const keys = new Set();
-  for (const m of html.matchAll(/\bdata-i18n(?:-html|-placeholder|-aria-label|-title)?\s*=\s*"([^"]+)"/g)) {
-    keys.add(m[1]);
-  }
-  // (?<![\w$]) keeps the match on the real t(...) helper, not on identifiers ending in "t(" (e.g. storeWarningText(...))
-  for (const m of html.matchAll(/(?<![\w$])t\([^,()]+,\s*['"]([A-Za-z0-9_.-]+)['"]/g)) keys.add(m[1]);
-  for (const m of html.matchAll(/(?<![\w$])t\([^,()]+,\s*[^,()]+\?\s*['"]([^'"]+)['"]\s*:\s*['"]([^'"]+)['"]/g)) {
-    keys.add(m[1]);
-    keys.add(m[2]);
+  for (const source of [html, html404]) {
+    for (const m of source.matchAll(/\bdata-i18n(?:-html|-placeholder|-aria-label|-title)?\s*=\s*"([^"]+)"/g)) {
+      keys.add(m[1]);
+    }
+    // (?<![\w$]) keeps the match on the real t(...) helper, not on identifiers ending in "t(" (e.g. storeWarningText(...))
+    for (const m of source.matchAll(/(?<![\w$])t\([^,()]+,\s*['"]([A-Za-z0-9_.-]+)['"]/g)) keys.add(m[1]);
+    for (const m of source.matchAll(/(?<![\w$])t\([^,()]+,\s*[^,()]+\?\s*['"]([^'"]+)['"]\s*:\s*['"]([^'"]+)['"]/g)) {
+      keys.add(m[1]);
+      keys.add(m[2]);
+    }
   }
   assert.ok(keys.size >= 100, `expected a substantial set of i18n keys, got ${keys.size}`);
   for (const key of [...keys].sort()) {
@@ -140,6 +143,8 @@ test('i18n dictionaries cover the drawn-language words used by the dynamic UI', 
     'pdf.error.blockedTab', 'pdf.name.booklet', 'pdf.name.stack', 'pdf.defaultName',
     'confirm.clearAll', 'store.unavailable', 'store.restoreFailed.one', 'store.restoreFailed.other',
     'store.saveFailed',
+    'e404.title', 'e404.aria', 'e404.stamp', 'e404.kick', 'e404.sub', 'e404.cta',
+    'e404.foot', 'e404.made', 'e404.love', 'e404.by',
   ];
   for (const key of required) {
     for (const lang of LANGS) {

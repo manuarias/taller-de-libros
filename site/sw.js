@@ -1,5 +1,5 @@
 /* sw-config:start */
-const SW_CACHE = 'taller-libros-v3';
+const SW_CACHE = 'taller-libros-v4';
 const SW_PRECACHE = [
   '/',
   '/index.html',
@@ -9,6 +9,7 @@ const SW_PRECACHE = [
   '/favicon.svg',
   '/favicon.ico',
   '/manifest.webmanifest',
+  '/manifest.en.webmanifest',
   '/fonts/bodoni-moda-latin.woff2',
   '/fonts/bodoni-moda-italic-latin.woff2',
   '/fonts/eb-garamond-latin.woff2',

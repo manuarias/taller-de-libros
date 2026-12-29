@@ -4,9 +4,9 @@ Guía corta para agentes que trabajen en este repo. El proyecto es una app web e
 
 ## Estructura
 
-- `site/index.html` — la app (HTML + CSS + JS de DOM, eventos e IndexedDB, con `<script type="module">`). `site/core.mjs` — núcleo puro ESM (geometría, imposición, modelo de impresión, PDF, settings/plantillas/helpers), sin DOM ni globals; los tests lo importan directo. `site/_headers` — headers de seguridad/CSP para Cloudflare Workers static assets.
+- `site/index.html` — la app (HTML + CSS + JS de DOM, eventos e IndexedDB, con `<script type="module">`). `site/core.mjs` — núcleo puro ESM (geometría, imposición, modelo de impresión, PDF, settings/plantillas/helpers), sin DOM ni globals; `site/i18n.mjs` — diccionarios ES/EN y `t(lang, key, vars)` puros; los tests los importan directo. `site/_headers` — headers de seguridad/CSP para Cloudflare Workers static assets.
 - `site/` además: `404.html`, `fonts/` (woff2 OFL propias), `icons/`, `manifest.webmanifest`, `sw.js` (modo offline), `og.png` y favicons.
-- `tests/` — suites `node:test` sin dependencias: `imposition`, `page-spec`, `robustness`, `project-store`, `print`, `movil`, `deuda`, `templates`, `text-page`, `pwa`, `csp`, `release-tag`.
+- `tests/` — suites `node:test` sin dependencias: `imposition`, `page-spec`, `robustness`, `project-store`, `print`, `movil`, `deuda`, `templates`, `text-page`, `i18n`, `pwa`, `csp`, `release-tag`.
 - `scripts/release-tag.mjs` — calcula/crea el próximo tag semver desde los Conventional Commits.
 - `README.md` — presentación del producto. `docs/README.md` — índice de la documentación: `guia-de-uso.md`, `flujo-de-trabajo.md` (ramas, releases, CI, deploy, previews), `publicacion.md` (seguridad y deploy), `mejoras.md` (backlog) y `capturas/`.
 - `odd/tasks/` — documento por feature con Specs/Tasks/Log y evidencia (una línea `L#` por decisión o evidencia); indexados en `docs/README.md`.
@@ -34,6 +34,7 @@ Chequeo de sintaxis que corre el CI: extraer el `<script type="module">` de `sit
 - **Idioma.** UI, docs y notas ODD en español; commits con Conventional Commits en inglés (`feat:`, `fix:`, `docs:`…), imperativo.
 - **Tests primero** para lógica pura nueva: helper en un bloque marcado + test que lo extraiga; después implementación.
 - **HTML seguro.** Todo dato dinámico que vaya a `innerHTML` (textos, `src`) pasa por `esc()`, que escapa `& < > " '`; los listeners se asignan por propiedad, sin atributos `on*=` inline (`tests/csp.test.mjs` lo verifica).
+- **Textos de UI (i18n).** Todo texto visible de la interfaz sale de `t(s.lang, 'clave')` en JS o de atributos `data-i18n*` en el HTML (nada de literales fijos en español en la UI); `site/i18n.mjs` mantiene ES y EN con las mismas claves y `tests/i18n.test.mjs` verifica paridad y que toda clave usada exista. `lang` va en `s` y no se guarda en plantillas.
 
 ## Ramas, releases y merges
 

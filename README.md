@@ -21,13 +21,14 @@ Surgió para cerrar un proyecto anual de una Licenciatura en Psicopedagogía con
 - **Impresión**: PDF a 300 ppp (imprenta) o 150 ppp (liviano); destino «mi impresora» (margen mínimo, papel y marcas de corte) o «imprenta» (sangrado); vista **Hojas para imprimir** con las caras frente/dorso y la guía de armado paso a paso.
 - **Privacidad**: las imágenes nunca salen del navegador. El proyecto (imágenes, orden y epígrafes) se guarda localmente en IndexedDB.
 - **Sin conexión**: es instalable como app (PWA) y, después de la primera carga, funciona offline con las fuentes incluidas en el sitio.
+- **Idioma**: español o inglés con selector en el panel; se guarda con la configuración y los textos que cargás no se traducen.
 
 ## Qué no hace
 
 - No edita fotos (recortes, color, retoque): eso se hace antes de cargarlas.
 - No genera PDF/X ni CMYK: el PDF es RGB, pensado para impresoras hogareñas o imprentas que acepten RGB.
 - No tiene backend, cuentas, nube ni sincronización entre dispositivos.
-- La interfaz está solo en español.
+- La interfaz está en español e inglés; la página 404 y el manifest quedan solo en español.
 
 ## Cómo levantarla
 
@@ -58,7 +59,7 @@ La guía completa está en [docs/guia-de-uso.md](docs/guia-de-uso.md).
 
 ## Estructura del repositorio
 
-- `site/` — lo que se publica: `index.html` (la app) y `core.mjs` (núcleo puro: geometría, imposición, PDF, plantillas), `404.html`, fuentes OFL propias en `fonts/`, íconos, `manifest.webmanifest`, `sw.js` (modo offline), `_headers` (CSP y headers de seguridad) y `og.png`.
+- `site/` — lo que se publica: `index.html` (la app), `core.mjs` (núcleo puro: geometría, imposición, PDF, plantillas) e `i18n.mjs` (diccionarios ES/EN), `404.html`, fuentes OFL propias en `fonts/`, íconos, `manifest.webmanifest`, `sw.js` (modo offline), `_headers` (CSP y headers de seguridad) y `og.png`.
 - `tests/` — pruebas con `node:test`, sin dependencias.
 - `docs/` — documentación: [índice completo](docs/README.md).
 - `odd/tasks/` — decisiones y evidencia por feature.

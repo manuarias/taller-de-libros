@@ -85,7 +85,8 @@ Lo que escribís vos (título, subtítulo, autor/a, dedicatoria, epígrafes) y l
 ## Vista previa
 
 - Pestañas **Páginas** (el libro armado, de a pliegos) y **Hojas para imprimir** (cada hoja física con sus caras y la guía de armado).
-- **Zoom** para acercar o alejar la vista previa; en el celular la vista se ajusta al ancho de la pantalla y el link **Ver vista previa ↓** lleva directo desde el panel.
+- **Zoom** para acercar o alejar la vista previa; en el celular la vista se ajusta al ancho de la pantalla.
+- En el celular: el botón **Ver vista previa ↓** lleva directo desde el panel, **Plantillas** queda al final del panel (después de Imprimir), los botones de las miniaturas son más grandes y la barra **Páginas / Hojas para imprimir + Zoom** queda fija arriba mientras recorrés la vista previa o las hojas.
 - **Probar con ejemplos** carga imágenes de muestra para ver el flujo completo sin tener fotos a mano.
 
 ## Privacidad, guardado y modo offline

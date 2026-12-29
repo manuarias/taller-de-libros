@@ -1,12 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
-const block = html.match(/\/\* imposition:start \*\/([\s\S]*?)\/\* imposition:end \*\//);
-assert.ok(block, 'index.html must contain the imposition core block');
-
-const { imposePages, twoUpFrame } = new Function(`${block[1]}\nreturn { imposePages, twoUpFrame };`)();
+import { imposePages, twoUpFrame, bootSettings } from '../site/core.mjs';
 
 const pages = sheets => sheets.map(sh => ({
   A: sh.A.map(i => i + 1),
@@ -104,10 +98,9 @@ test('2-up boundaries: A5 on A4/A3 accepted; Carta, A4-on-A4 and 2x sq15 rejecte
 });
 
 test('legacy stored booklet flag migrates to imposition and is dropped', () => {
-  const m = html.match(/const stored = JSON\.parse[\s\S]*?delete s\.booklet;/);
-  assert.ok(m, 'migration block present in index.html');
-  const run = stored => new Function('localStorage', 'DEF', `${m[0]}\nreturn s;`)(
-    { getItem: () => JSON.stringify(stored), setItem: () => {} }, { imposition: 'single' });
+  const run = stored => bootSettings(
+    { getItem: () => JSON.stringify(stored), setItem: () => {} },
+    { imposition: 'single' });
   assert.equal(run({ booklet: true }).imposition, 'booklet');
   assert.equal(run({ booklet: false }).imposition, 'single');
   assert.equal(run({ imposition: 'bogus' }).imposition, 'single');

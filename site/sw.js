@@ -1,8 +1,10 @@
 /* sw-config:start */
-const SW_CACHE = 'taller-libros-v1';
+const SW_CACHE = 'taller-libros-v3';
 const SW_PRECACHE = [
   '/',
   '/index.html',
+  '/core.mjs',
+  '/i18n.mjs',
   '/404.html',
   '/favicon.svg',
   '/favicon.ico',

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
 const headers = await readFile(new URL('../site/_headers', import.meta.url), 'utf8');
 
-const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+const scriptMatch = html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
 assert.ok(scriptMatch, 'site/index.html must contain the inline app script');
 const script = scriptMatch[1];
 const scriptHash = createHash('sha256').update(script, 'utf8').digest('base64');
@@ -14,11 +14,12 @@ const scriptHash = createHash('sha256').update(script, 'utf8').digest('base64');
 const cspLine = headers.split('\n').find(l => l.trim().startsWith('Content-Security-Policy:'));
 assert.ok(cspLine, 'site/_headers must declare Content-Security-Policy');
 
-test('CSP: script-src allows exactly the current inline script hash, without unsafe-inline', () => {
+test('CSP: script-src allows the current inline script hash and self-hosted module, without unsafe-inline', () => {
   const scriptSrc = cspLine.match(/script-src ([^;]+)/);
   assert.ok(scriptSrc, 'CSP must declare script-src');
   assert.match(scriptSrc[1], new RegExp(`'sha256-${scriptHash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`),
     'script-src must carry the sha256 of the current inline script (update _headers after editing it)');
+  assert.match(scriptSrc[1], /'self'/, 'script-src must allow the same-origin core module');
   assert.doesNotMatch(scriptSrc[1], /'unsafe-inline'/, 'script-src must not allow unsafe-inline');
   assert.doesNotMatch(scriptSrc[1], /'unsafe-eval'/, 'script-src must not allow unsafe-eval');
 });

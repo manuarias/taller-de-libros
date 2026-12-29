@@ -4,9 +4,9 @@ Guía corta para agentes que trabajen en este repo. El proyecto es una app web e
 
 ## Estructura
 
-- `site/index.html` — la app completa (HTML + CSS + JS en un solo archivo). `site/_headers` — headers de seguridad/CSP para Cloudflare Workers static assets.
+- `site/index.html` — la app (HTML + CSS + JS de DOM, eventos e IndexedDB, con `<script type="module">`). `site/core.mjs` — núcleo puro ESM (geometría, imposición, modelo de impresión, PDF, settings/plantillas/helpers), sin DOM ni globals; `site/i18n.mjs` — diccionarios ES/EN y `t(lang, key, vars)` puros; los tests los importan directo. `site/_headers` — headers de seguridad/CSP para Cloudflare Workers static assets.
 - `site/` además: `404.html`, `fonts/` (woff2 OFL propias), `icons/`, `manifest.webmanifest`, `sw.js` (modo offline), `og.png` y favicons.
-- `tests/` — suites `node:test` sin dependencias: `imposition`, `page-spec`, `robustness`, `project-store`, `print`, `movil`, `pwa`, `csp`, `release-tag`.
+- `tests/` — suites `node:test` sin dependencias: `imposition`, `page-spec`, `robustness`, `project-store`, `print`, `movil`, `deuda`, `templates`, `text-page`, `i18n`, `pwa`, `csp`, `release-tag`.
 - `scripts/release-tag.mjs` — calcula/crea el próximo tag semver desde los Conventional Commits.
 - `README.md` — presentación del producto. `docs/README.md` — índice de la documentación: `guia-de-uso.md`, `flujo-de-trabajo.md` (ramas, releases, CI, deploy, previews), `publicacion.md` (seguridad y deploy), `mejoras.md` (backlog) y `capturas/`.
 - `odd/tasks/` — documento por feature con Specs/Tasks/Log y evidencia (una línea `L#` por decisión o evidencia); indexados en `docs/README.md`.
@@ -21,19 +21,20 @@ node scripts/release-tag.mjs --dry-run   # próximo tag sin crear nada
 python3 -m http.server -d site 8000 # servir la app (usar http, no file://, para IndexedDB)
 ```
 
-Chequeo de sintaxis que corre el CI: extraer el `<script>` de `site/index.html` y pasarle `node --check`. Para verificación de comportamiento usar Chrome headless + CDP (hay patrón en `video/render-demo.mjs`); `video/render-demo.mjs` también sirve de ejemplo de WebSocket nativo de Node 24.
+Chequeo de sintaxis que corre el CI: extraer el `<script type="module">` de `site/index.html` a un `.mjs` y pasarle `node --check`; `site/core.mjs` se chequea directo con `node --check site/core.mjs`. Para verificación de comportamiento usar Chrome headless + CDP (hay patrón en `video/render-demo.mjs`); `video/render-demo.mjs` también sirve de ejemplo de WebSocket nativo de Node 24.
 
 ## Reglas de edición
 
-- **Cero dependencias, cero build.** La app es un solo archivo `site/index.html`; no agregar frameworks, bundlers ni llamadas de red. Nada de analytics/CDN/terceros: el diferencial es que las imágenes no salen del dispositivo.
-- **Marcadores extraídos por tests.** `tests/*.test.mjs` leen bloques de `site/index.html` entre comentarios: `/* page-spec:start/end */`, `/* robustness:start/end */`, `/* settings:start/end */`, `/* project-store:start/end */`, `/* imposition:start/end */`, `/* print-model:start/end */`, `/* print-layout:start/end */`, `/* pdf-writer:start/end */`, `/* reorder:start/end */`, `/* preview-fit:start/end */`, `/* templates:start/end */`, `/* text-wrap:start/end */`, y el bloque de arranque `const stored = JSON.parse(...) ... delete s.booklet;`; `/* sw-config:start/end */` en `site/sw.js`. No renombrar ni mover los marcadores sin actualizar los tests.
-- **CSP con hash de script.** `site/_headers` declara `script-src 'sha256-…'`: si cambiás el `<script>` inline de `site/index.html`, recalculá el hash y actualizalo en `_headers` (`tests/csp.test.mjs` lo exige). `style-src` mantiene `'unsafe-inline'` por los atributos `style`. Nada de recursos de terceros: fuentes OFL propias en `site/fonts/`.
+- **Cero dependencias, cero build.** La app es `site/index.html` + `site/core.mjs` (ESM nativo, sin bundler); no agregar frameworks ni llamadas de red. Nada de analytics/CDN/terceros: el diferencial es que las imágenes no salen del dispositivo.
+- **Núcleo puro y tests.** La lógica pura vive en `site/core.mjs` y los tests la importan directo (`import … from '../site/core.mjs'`), sin `new Function`. Lo que sigue como texto se valida con regex: `/* sw-config:start/end */` en `site/sw.js` (precache y nombre de caché `taller-libros-vN`), manifest/íconos/links en `tests/pwa.test.mjs` y headers/scripts en `tests/csp.test.mjs`. No renombrar sin actualizar los tests.
+- **CSP con hash de script.** `site/_headers` declara `script-src 'sha256-…' 'self'`: el hash es el del `<script type="module">` inline de `site/index.html` (recalculalo si lo cambiás; `tests/csp.test.mjs` lo exige) y `'self'` habilita importar `core.mjs` del mismo origen. `style-src` mantiene `'unsafe-inline'` por los atributos `style`. Nada de recursos de terceros: fuentes OFL propias en `site/fonts/`.
 - **Una sola fuente de verdad por página.** `pageSpec()` define cajas, colores y tipografía para la vista previa DOM y el PDF canvas. No duplicar constantes de geometría/tipografía en los renderers.
 - **Persistencia (IndexedDB `taller-libros`).** Stores `meta` (orden + epígrafes) e `images` (id, name, blob). Toda falla de IndexedDB degrada a memoria sin romper la app. Revocar blob URLs al quitar/vaciar/invalidar.
 - **Límites.** Canvas capeado a 16.777.216 px (Safari/iOS) con DPI efectivo informado; inputs numéricos clampeados a `min`/`max`; settings corruptos caen a defaults.
 - **Idioma.** UI, docs y notas ODD en español; commits con Conventional Commits en inglés (`feat:`, `fix:`, `docs:`…), imperativo.
 - **Tests primero** para lógica pura nueva: helper en un bloque marcado + test que lo extraiga; después implementación.
 - **HTML seguro.** Todo dato dinámico que vaya a `innerHTML` (textos, `src`) pasa por `esc()`, que escapa `& < > " '`; los listeners se asignan por propiedad, sin atributos `on*=` inline (`tests/csp.test.mjs` lo verifica).
+- **Textos de UI (i18n).** Todo texto visible de la interfaz sale de `t(s.lang, 'clave')` en JS o de atributos `data-i18n*` en el HTML (nada de literales fijos en español en la UI); `site/i18n.mjs` mantiene ES y EN con las mismas claves y `tests/i18n.test.mjs` verifica paridad y que toda clave usada exista. `lang` va en `s` y no se guarda en plantillas.
 
 ## Ramas, releases y merges
 

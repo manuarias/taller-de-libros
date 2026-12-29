@@ -1,25 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import {
+  TEMPLATE_KEYS, TEMPLATE_MAX, TEMPLATE_NAME_MAX, TEMPLATE_ENUMS, TEMPLATE_RANGES, TEMPLATE_COLOR_RE,
+  templateConfig, normalizeTemplates, applyTemplateConfig, DEF,
+} from '../site/core.mjs';
 
-const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+const FORMAT_KEYS = Object.keys(DEF).filter(k => !['title', 'subtitle', 'author', 'dedication', 'zoom', 'lang'].includes(k));
 
-const load = () => {
-  const block = html.match(/\/\* templates:start \*\/([\s\S]*?)\/\* templates:end \*\//);
-  assert.ok(block, 'index.html must contain the templates helpers block');
-  return new Function(`${block[1]}\nreturn { TEMPLATE_KEYS, templateConfig, normalizeTemplates, applyTemplateConfig };`)();
-};
-
-const defMatch = html.match(/const DEF = (\{[\s\S]*?\});/);
-assert.ok(defMatch, 'index.html must declare DEF');
-const DEF = new Function(`return ${defMatch[1]};`)();
-const FORMAT_KEYS = Object.keys(DEF).filter(k => !['title', 'subtitle', 'author', 'dedication', 'zoom'].includes(k));
-
-test('TEMPLATE_KEYS lists every format/design/print key and excludes texts and zoom', () => {
-  const { TEMPLATE_KEYS } = load();
+test('TEMPLATE_KEYS lists every format/design/print key and excludes texts, zoom and lang', () => {
   assert.ok(Array.isArray(TEMPLATE_KEYS));
   assert.deepEqual(TEMPLATE_KEYS, FORMAT_KEYS);
-  for (const k of ['title', 'subtitle', 'author', 'dedication', 'zoom']) {
+  for (const k of ['title', 'subtitle', 'author', 'dedication', 'zoom', 'lang']) {
     assert.ok(!TEMPLATE_KEYS.includes(k), `${k} must not be part of a template`);
   }
   for (const k of ['size', 'orient', 'margin', 'bleed', 'imposition', 'pad4', 'layout', 'fit', 'gap', 'pageBg',
@@ -30,7 +21,6 @@ test('TEMPLATE_KEYS lists every format/design/print key and excludes texts and z
 });
 
 test('templateConfig copies only template keys into a new object', () => {
-  const { TEMPLATE_KEYS, templateConfig } = load();
   const st = { ...DEF, extra: 'no', v: 1 };
   const cfg = templateConfig(st);
   assert.notEqual(cfg, st);
@@ -41,6 +31,7 @@ test('templateConfig copies only template keys into a new object', () => {
   assert.equal(cfg.author, undefined);
   assert.equal(cfg.dedication, undefined);
   assert.equal(cfg.zoom, undefined);
+  assert.equal(cfg.lang, undefined);
   assert.equal(cfg.extra, undefined);
 
   cfg.margin = 99;
@@ -48,14 +39,12 @@ test('templateConfig copies only template keys into a new object', () => {
 });
 
 test('normalizeTemplates tolerates absent, corrupt and non-array data', () => {
-  const { normalizeTemplates } = load();
   for (const raw of [null, undefined, '', '   ', 'texto', '{corrupto', '{}', '{"name":"x"}', '12', 'true', 'null']) {
     assert.deepEqual(normalizeTemplates(raw), [], `raw=${JSON.stringify(raw)}`);
   }
 });
 
 test('normalizeTemplates drops invalid entries and cleans name and config', () => {
-  const { normalizeTemplates } = load();
   const raw = JSON.stringify([
     null,
     42,
@@ -87,7 +76,6 @@ test('normalizeTemplates drops invalid entries and cleans name and config', () =
 });
 
 test('normalizeTemplates dedupes by name keeping the last occurrence and its order', () => {
-  const { normalizeTemplates } = load();
   const raw = JSON.stringify([
     { name: 'A', config: { margin: 1 } },
     { name: 'B', config: { margin: 2 } },
@@ -101,7 +89,6 @@ test('normalizeTemplates dedupes by name keeping the last occurrence and its ord
 });
 
 test('normalizeTemplates keeps at most the last 50 templates', () => {
-  const { normalizeTemplates } = load();
   const entries = Array.from({ length: 55 }, (_, i) => ({ name: `t${i + 1}`, config: { margin: i + 1 } }));
   const list = normalizeTemplates(JSON.stringify(entries));
   assert.equal(list.length, 50);
@@ -115,7 +102,6 @@ test('normalizeTemplates keeps at most the last 50 templates', () => {
 });
 
 test('applyTemplateConfig applies valid values and ignores invalid ones without mutating st', () => {
-  const { TEMPLATE_KEYS, applyTemplateConfig } = load();
   const st = { ...DEF };
   const cfg = {
     size: 'a4', orient: 'landscape', margin: 20, bleed: 5, imposition: 'booklet', pad4: true,
@@ -132,7 +118,6 @@ test('applyTemplateConfig applies valid values and ignores invalid ones without 
 });
 
 test('applyTemplateConfig rejects bad types, allowlist values, colors and ignores unknown keys', () => {
-  const { applyTemplateConfig } = load();
   const st = { ...DEF };
   const cfg = {
     size: 'a9', orient: 'diagonal', imposition: 'folded', layout: 'trio', fit: 'stretch',
@@ -153,7 +138,6 @@ test('applyTemplateConfig rejects bad types, allowlist values, colors and ignore
 });
 
 test('applyTemplateConfig clamps numeric fields to their valid ranges', () => {
-  const { applyTemplateConfig } = load();
   const st = { ...DEF };
   const out = applyTemplateConfig(st, { margin: 999, bleed: -3, gap: 50, minMargin: 100 }, DEF);
   assert.equal(out.margin, 60);
@@ -169,7 +153,6 @@ test('applyTemplateConfig clamps numeric fields to their valid ranges', () => {
 });
 
 test('applyTemplateConfig accepts band cover style and layout keys, rejects invalid values', () => {
-  const { applyTemplateConfig } = load();
   const st = { ...DEF };
   const out = applyTemplateConfig(st, {
     coverStyle: 'band', coverPos: 'center', coverAlign: 'center', coverTitleSize: 'small',
@@ -192,7 +175,6 @@ test('applyTemplateConfig accepts band cover style and layout keys, rejects inva
 });
 
 test('applyTemplateConfig tolerates null or missing cfg and keeps st values', () => {
-  const { applyTemplateConfig } = load();
   const st = { ...DEF, margin: 17 };
   for (const cfg of [null, undefined, {}, 'texto', [], 7]) {
     const out = applyTemplateConfig(st, cfg, DEF);

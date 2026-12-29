@@ -1,14 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+import {
+  safeStoredRaw, SETTINGS_VER, settingsPayload, bootSettings,
+  clampNum, canvasPlan, MAX_CANVAS_PX, DEF,
+} from '../site/core.mjs';
 
 test('corrupt stored settings fall back to {} and valid objects pass through', () => {
-  const block = html.match(/\/\* settings:start \*\/([\s\S]*?)\/\* settings:end \*\//);
-  assert.ok(block, 'index.html must contain the safe settings loader block');
-  const { safeStoredRaw, SETTINGS_VER, settingsPayload } =
-    new Function(`${block[1]}\nreturn { safeStoredRaw, SETTINGS_VER, settingsPayload };`)();
   assert.equal(SETTINGS_VER, 1);
   const st = { size: 'a4', margin: 15, title: 'x' };
   const payload = JSON.parse(settingsPayload(st));
@@ -30,34 +27,27 @@ test('corrupt stored settings fall back to {} and valid objects pass through', (
 });
 
 test('corrupt localStorage boots the migration block with defaults', () => {
-  const m = html.match(/const stored = JSON\.parse[\s\S]*?delete s\.booklet;/);
-  assert.ok(m, 'boot block present in index.html');
-  const DEF = { size: 'a5', margin: 12, imposition: 'single' };
-  const run = raw => new Function('localStorage', 'DEF', `${m[0]}\nreturn s;`)(
-    { getItem: () => raw, setItem: () => {} }, DEF);
-  assert.deepEqual(run('{corrupto'), DEF);
-  assert.deepEqual(run(null), DEF);
-  assert.deepEqual(run('[]'), DEF);
+  const def = { size: 'a5', margin: 12, imposition: 'single' };
+  const run = raw => bootSettings({ getItem: () => raw, setItem: () => {} }, def);
+  assert.deepEqual(run('{corrupto'), def);
+  assert.deepEqual(run(null), def);
+  assert.deepEqual(run('[]'), def);
   assert.equal(run('{"booklet":true}').imposition, 'booklet');
+  assert.equal(run('{"booklet":false}').imposition, 'single');
+  assert.equal(run('{"imposition":"bogus"}').imposition, 'single');
+  assert.deepEqual(bootSettings({ getItem: () => { throw new Error('denied'); } }, def), def);
+  assert.deepEqual(bootSettings({ getItem: () => null }, DEF), DEF);
 });
 
 test('settings version field is discarded on boot', () => {
-  const m = html.match(/const stored = JSON\.parse[\s\S]*?delete s\.booklet;/);
-  assert.ok(m, 'boot block present in index.html');
-  const DEF = { size: 'a5', margin: 12, imposition: 'single', title: 'Cuaderno de imágenes' };
-  const run = raw => new Function('localStorage', 'DEF', `${m[0]}\nreturn s;`)(
-    { getItem: () => raw, setItem: () => {} }, DEF);
+  const def = { size: 'a5', margin: 12, imposition: 'single', title: 'Cuaderno de imágenes' };
+  const run = raw => bootSettings({ getItem: () => raw, setItem: () => {} }, def);
   const s = run('{"title":"x","v":1}');
   assert.equal(s.title, 'x');
   assert.equal('v' in s, false);
 });
 
 test('clampNum clamps to min/max and tolerates non-numeric input', () => {
-  const block = html.match(/\/\* robustness:start \*\/([\s\S]*?)\/\* robustness:end \*\//);
-  assert.ok(block, 'index.html must contain the robustness helpers block');
-  const { clampNum, canvasPlan, MAX_CANVAS_PX } =
-    new Function(`${block[1]}\nreturn { clampNum, canvasPlan, MAX_CANVAS_PX };`)();
-
   assert.equal(clampNum(999, 0, 60), 60);
   assert.equal(clampNum(-5, 0, 60), 0);
   assert.equal(clampNum(37, 0, 60), 37);
@@ -77,11 +67,6 @@ test('clampNum clamps to min/max and tolerates non-numeric input', () => {
 });
 
 test('canvasPlan leaves normal sizes untouched and caps oversized canvases', () => {
-  const block = html.match(/\/\* robustness:start \*\/([\s\S]*?)\/\* robustness:end \*\//);
-  assert.ok(block, 'index.html must contain the robustness helpers block');
-  const { canvasPlan, MAX_CANVAS_PX } =
-    new Function(`${block[1]}\nreturn { canvasPlan, MAX_CANVAS_PX };`)();
-
   const a4 = canvasPlan(210, 297, 300);
   assert.equal(a4.reduced, false);
   assert.equal(a4.w, 2480);

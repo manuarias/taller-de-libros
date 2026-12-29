@@ -2,6 +2,21 @@
 
 Todo corre en el navegador. La app publicada está en [taller-de-libros.tinku.ar](https://taller-de-libros.tinku.ar); para correrla local, ver «[Cómo levantarla](../README.md#cómo-levantarla)».
 
+## Plantillas
+
+Arriba de todo en el panel está **Plantillas**: guarda la configuración actual y reutilizala en otros libros.
+
+- Escribí un nombre (hasta 40 caracteres) y **Guardar actual**. Guarda formato, diseño interior, tapa e impresión; **no** guarda los textos (título, subtítulo, autor/a, dedicatoria, epígrafes), el zoom ni el idioma.
+- **Aplicar** carga esa configuración en todos los controles y en la vista previa (si el armado de hojas no entra en el papel elegido, la app lo ajusta).
+- **Eliminar** la borra. Si guardás con un nombre existente, pregunta si querés reemplazarla.
+- Se guardan en el navegador (`localStorage`), hasta 50. Si el navegador no permite guardarlas, la app lo avisa.
+
+## Idioma
+
+En el encabezado del panel está el selector **Español / English**. Cambia todos los textos de la interfaz (controles, avisos, plantillas, guías de armado, hojas para imprimir) y se guarda con la configuración del navegador; las plantillas no cambian el idioma.
+
+Lo que escribís vos (título, subtítulo, autor/a, dedicatoria, epígrafes) y los metadatos del PDF no se traducen. La página 404 y el manifest quedan en español.
+
 ## 1. Imágenes
 
 - Soltá los archivos en el recuadro punteado o hacé clic para elegirlos. Acepta JPG, PNG y WebP, varias imágenes a la vez.
@@ -31,10 +46,15 @@ Todo corre en el navegador. La app publicada está en [taller-de-libros.tinku.ar
 ## 4. Tapa y portadilla
 
 - **Incluir tapa y contratapa**; **Usar la primera imagen como tapa**.
-- **Estilo de tapa**: foto a sangre o foto enmarcada.
+- **Estilo de tapa**: foto a sangre, foto enmarcada o **banda** (foto a sangre con una franja del color de tapa que contiene el texto).
+- **Posición del texto**: arriba, centro o abajo. En banda mueve la franja; en el resto mueve el bloque de texto dentro de la tapa.
+- **Alineación**: izquierda, centro o derecha. Aplica a tapa y contratapa (con el valor por defecto, izquierda, el autor de la contratapa queda alineado a la izquierda).
+- **Tamaño del título**: chico (0.8), normal o grande (1.25). Solo afecta al título de la tapa.
 - **Título**, **subtítulo** y **autor/a**: se usan en la tapa, la portadilla y la contratapa. También son los metadatos `Title` y `Author` del PDF.
+- **Dedicatoria / página de texto**: texto libre multilínea opcional que se agrega como una página después de la portadilla (o al principio si no hay tapa ni portadilla). Respeta los saltos de línea; si queda vacío, no se agrega la página. El color del texto se adapta al fondo de página.
 - **Tipografía**: Bodoni Moda (títulos), EB Garamond (cuerpo) o Jost (UI). Las tres van incluidas en el sitio: la vista previa y el PDF se ven iguales en cualquier máquina.
 - **Color de tapa**, **portadilla interior con el título** y **guardas en blanco tras la tapa**.
+- Las plantillas guardan estos ajustes de formato y tapa, pero no los textos.
 
 ## 5. Imprimir
 

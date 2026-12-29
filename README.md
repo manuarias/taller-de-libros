@@ -16,18 +16,20 @@ Surgió para cerrar un proyecto anual de una Licenciatura en Psicopedagogía con
 
 - **Imposición**: páginas A5, A4, Carta, Trade 6×9 o cuadradas, impresas en papel A4, Carta, Oficio o A3.
 - **Armado de hojas**: una página por hoja, cuadernillo (doblar y abrochar, 2 por cara) o cortar y apilar (2 por cara).
-- **Contenido**: imágenes a sangre o 1, 2, 4 o 6 por página; encuadre «imagen entera» o «recortar y llenar»; espacio entre fotos; fondo de página; epígrafes editables; números de página; guías de corte y margen.
-- **Tapa y portadilla**: tapa y contratapa con foto a sangre o enmarcada, primera imagen como tapa, título, subtítulo, autor/a, tipografía y color; portadilla interior y guardas.
+- **Contenido**: imágenes a sangre o 1, 2, 4 o 6 por página; encuadre «imagen entera» o «recortar y llenar»; espacio entre fotos; fondo de página; epígrafes editables; números de página; guías de corte y margen; página de dedicatoria o texto libre multilínea.
+- **Tapa y portadilla**: tapa y contratapa con foto a sangre, enmarcada o **banda** de color; posición del texto (arriba, centro o abajo), alineación y tamaño del título; primera imagen como tapa; título, subtítulo, autor/a, tipografía y color; portadilla interior, dedicatoria y guardas.
+- **Plantillas**: guardá la configuración de formato, diseño, tapa e impresión con un nombre y reutilizala en otros libros (no guarda textos ni zoom).
 - **Impresión**: PDF a 300 ppp (imprenta) o 150 ppp (liviano); destino «mi impresora» (margen mínimo, papel y marcas de corte) o «imprenta» (sangrado); vista **Hojas para imprimir** con las caras frente/dorso y la guía de armado paso a paso.
 - **Privacidad**: las imágenes nunca salen del navegador. El proyecto (imágenes, orden y epígrafes) se guarda localmente en IndexedDB.
 - **Sin conexión**: es instalable como app (PWA) y, después de la primera carga, funciona offline con las fuentes incluidas en el sitio.
+- **Idioma**: español o inglés con selector en el panel; se guarda con la configuración y los textos que cargás no se traducen.
 
 ## Qué no hace
 
 - No edita fotos (recortes, color, retoque): eso se hace antes de cargarlas.
 - No genera PDF/X ni CMYK: el PDF es RGB, pensado para impresoras hogareñas o imprentas que acepten RGB.
 - No tiene backend, cuentas, nube ni sincronización entre dispositivos.
-- La interfaz está solo en español.
+- La interfaz está en español e inglés; la página 404 y el manifest quedan solo en español.
 
 ## Cómo levantarla
 
@@ -47,8 +49,10 @@ Usá `http://localhost`, no `file://`: el guardado del proyecto (IndexedDB) y el
 1. **Imágenes**: soltá o elegí JPG, PNG o WebP (varias a la vez). Ordená con *Ordenar por nombre*, *Invertir*, los botones ↑/↓ de cada miniatura o arrastrando en escritorio. Lo que no se pueda cargar se avisa.
 2. **Formato**: tamaño de página, orientación, márgenes, sangrado y si se completa a múltiplo de 4 páginas.
 3. **Diseño interior**: imágenes por página, encuadre, espacio entre fotos, fondo, epígrafes, números de página y guías.
-4. **Tapa y portadilla**: tapa y contratapa, título, subtítulo, autor/a, tipografía, color, portadilla interior y guardas.
+4. **Tapa y portadilla**: estilo (a sangre, enmarcada o banda), posición y alineación del texto, tamaño del título, tapa y contratapa, título, subtítulo, autor/a, dedicatoria, tipografía, color, portadilla interior y guardas.
 5. **Imprimir**: destino (mi impresora o imprenta), armado de hojas y calidad; *Preparar libro* genera el PDF y habilita *Guardar PDF* / *Imprimir*. La pestaña **Hojas para imprimir** muestra cada hoja con sus caras y el orden de armado.
+
+La sección **Plantillas** (arriba del panel) guarda la configuración de formato, diseño, tapa e impresión con un nombre y la aplica a otros libros; no guarda los textos ni el zoom.
 
 La guía completa está en [docs/guia-de-uso.md](docs/guia-de-uso.md).
 
@@ -58,7 +62,7 @@ La guía completa está en [docs/guia-de-uso.md](docs/guia-de-uso.md).
 
 ## Estructura del repositorio
 
-- `site/` — lo que se publica: `index.html` (la app completa), `404.html`, fuentes OFL propias en `fonts/`, íconos, `manifest.webmanifest`, `sw.js` (modo offline), `_headers` (CSP y headers de seguridad) y `og.png`.
+- `site/` — lo que se publica: `index.html` (la app), `core.mjs` (núcleo puro: geometría, imposición, PDF, plantillas) e `i18n.mjs` (diccionarios ES/EN), `404.html`, fuentes OFL propias en `fonts/`, íconos, `manifest.webmanifest`, `sw.js` (modo offline), `_headers` (CSP y headers de seguridad) y `og.png`.
 - `tests/` — pruebas con `node:test`, sin dependencias.
 - `docs/` — documentación: [índice completo](docs/README.md).
 - `odd/tasks/` — decisiones y evidencia por feature.

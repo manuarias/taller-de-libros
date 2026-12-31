@@ -16,7 +16,7 @@ export const MESSAGES = {
     'a11y.love': 'amor',
 
     'brand.tagline': 'Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.',
-    'brand.jump': 'Ver vista previa ↓',
+    'brand.jump': 'Ver vista previa',
 
     'credit.made': 'Hecho con',
     'credit.by': 'por',
@@ -357,7 +357,7 @@ export const MESSAGES = {
     'a11y.love': 'love',
 
     'brand.tagline': 'Upload your images, pick the format and walk out with a print-ready book.',
-    'brand.jump': 'See preview ↓',
+    'brand.jump': 'See preview',
 
     'credit.made': 'Made with',
     'credit.by': 'by',

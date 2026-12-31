@@ -209,6 +209,14 @@ test('mobile preview panel: the jump link is wired on every render instead of a 
   assert.match(mobileCss(), /\.jump\{display:inline-flex/, 'the jump link stays mobile-only');
 });
 
+test('mobile preview panel: the jump link copy carries no down arrow in ES, EN or the HTML fallback', () => {
+  assert.doesNotMatch(MESSAGES.es['brand.jump'], /↓/, 'the ES jump label must not show a down arrow');
+  assert.doesNotMatch(MESSAGES.en['brand.jump'], /↓/, 'the EN jump label must not show a down arrow');
+  const anchor = html.match(/<a class="jump"[^>]*data-i18n="brand\.jump"[^>]*>([^<]*)<\/a>/);
+  assert.ok(anchor, 'index.html must keep the static .jump anchor as the brand.jump fallback');
+  assert.doesNotMatch(anchor[1], /↓/, 'the static .jump fallback text must not show a down arrow');
+});
+
 test('MOBILE_BREAKPOINT: one constant ties the CSS media query to the width formula', () => {
   assert.equal(MOBILE_BREAKPOINT, 900, 'the mobile breakpoint must stay 900px');
   const media = html.match(/@media \(max-width:(\d+)px\)/);

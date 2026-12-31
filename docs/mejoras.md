@@ -20,7 +20,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 - **i18n ES/EN (M11)**: feature `odd/tasks/i18n.md` (`site/i18n.mjs` con diccionarios ES/EN y `t()`; selector de idioma persistente en el panel; textos estáticos y dinámicos traducidos; 404 y manifest quedan en español).
 - **Experiencia mobile**: feature `odd/tasks/experiencia-mobile.md` (Plantillas al final en móvil, miniaturas táctiles de 26px en 3 columnas, campos de 16px y áreas táctiles ≥40px, barra Páginas/Hojas/Zoom sticky en móvil).
 - **404 y manifest en inglés**: feature `odd/tasks/404-manifest-en.md` (404 bilingüe con `/i18n.mjs`, manifest en inglés y `manifest.en.webmanifest` seleccionado por idioma, CSP con hash del script de la 404, SW v4).
-- **Vista previa lateral en móvil (M20)**: feature `odd/tasks/vista-previa-movil-panel.md` (panel off-canvas desde la derecha en ≤900 px con Páginas/Hojas y zoom dentro del panel, apertura desde la barra fija de abajo o «Ver vista previa ↓», cierre con ×, scrim o Esc, scroll bloqueado y sin cambios en escritorio).
+- **Vista previa lateral en móvil (M20)**: feature `odd/tasks/vista-previa-movil-panel.md` (panel off-canvas desde la derecha en ≤900 px con Páginas/Hojas y zoom dentro del panel, apertura desde la barra fija de abajo o «Ver vista previa», cierre con ×, scrim o Esc, scroll bloqueado y sin cambios en escritorio).
 
 ## 1. Antes de publicar la app
 

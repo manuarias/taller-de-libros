@@ -27,6 +27,7 @@ Cada feature deja su documento con Specs, Tasks y Log de decisiones y evidencia:
 | [fidelidad-impresion-y-endurecimiento.md](../odd/tasks/fidelidad-impresion-y-endurecimiento.md) | M7, M17, M18 y asesorativos: fuentes embebidas, metadata del PDF, tests, CSP con hash. |
 | [pwa-offline.md](../odd/tasks/pwa-offline.md) | M6: manifest, íconos y service worker offline. |
 | [readme-y-documentacion.md](../odd/tasks/readme-y-documentacion.md) | M19: README de presentación y esta documentación ordenada. |
+| [vista-previa-movil-panel.md](../odd/tasks/vista-previa-movil-panel.md) | M20: vista previa como panel lateral en móvil, con Páginas/Hojas y zoom dentro del panel. |
 
 ## Video
 

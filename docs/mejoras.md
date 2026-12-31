@@ -20,6 +20,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 - **i18n ES/EN (M11)**: feature `odd/tasks/i18n.md` (`site/i18n.mjs` con diccionarios ES/EN y `t()`; selector de idioma persistente en el panel; textos estáticos y dinámicos traducidos; 404 y manifest quedan en español).
 - **Experiencia mobile**: feature `odd/tasks/experiencia-mobile.md` (Plantillas al final en móvil, miniaturas táctiles de 26px en 3 columnas, campos de 16px y áreas táctiles ≥40px, barra Páginas/Hojas/Zoom sticky en móvil).
 - **404 y manifest en inglés**: feature `odd/tasks/404-manifest-en.md` (404 bilingüe con `/i18n.mjs`, manifest en inglés y `manifest.en.webmanifest` seleccionado por idioma, CSP con hash del script de la 404, SW v4).
+- **Vista previa lateral en móvil (M20)**: feature `odd/tasks/vista-previa-movil-panel.md` (panel off-canvas desde la derecha en ≤900 px con Páginas/Hojas y zoom dentro del panel, apertura desde la barra fija de abajo o «Ver vista previa ↓», cierre con ×, scrim o Esc, scroll bloqueado y sin cambios en escritorio).
 
 ## 1. Antes de publicar la app
 
@@ -43,6 +44,7 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 | M11 | i18n ES/EN | Ampliar alcance fuera de Argentina. Hoy todos los textos están embebidos en el HTML/JS. | M | bajo |
 | M12 | Páginas de texto / dedicatoria | Páginas con texto libre además de título y epígrafes. | M | bajo |
 | M13 | PDF/X, CMYK, backend | **No hacer ahora**: sin una imprenta concreta que lo pida, no compensa la complejidad (perfiles ICC, gestión de color). | L | bajo |
+| M20 | Vista previa lateral en móvil | En móvil la vista previa apilada queda al final de la página y obliga a scrollear lejos de los controles. Pasarla a un panel off-canvas que entra de costado y sale del viewport, con Páginas/Hojas y zoom dentro del panel y apertura desde un botón en la barra fija inferior, para ver los cambios cerca de donde se editan. | M | medio |
 
 ## 3. Repo e infraestructura
 

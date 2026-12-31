@@ -6,7 +6,7 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=15552000
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-uLY5eiU7wKkGUuRMOY2iRMiFdrQHb6tzSLHNvRSJ7oI=' 'sha256-RbkeqBDI5dUXAwTQaXPYNNOB1zbevBVkPm3gFQ8Q7G0=' 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-j3ApgYYZXdggpNiaXUXoFMqPolT1Fca8yCe1dvr4CCM=' 'sha256-RbkeqBDI5dUXAwTQaXPYNNOB1zbevBVkPm3gFQ8Q7G0=' 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 
 /sw.js
   Cache-Control: no-cache

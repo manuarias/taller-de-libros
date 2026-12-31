@@ -141,6 +141,10 @@ export const MESSAGES = {
     'zoom.label': 'Zoom',
     'lowres.badge': '⚠ {d} ppp',
 
+    'preview.open': 'Abrir vista previa',
+    'preview.title': 'Vista previa',
+    'preview.close': 'Cerrar la vista previa',
+
     'empty.title': 'Tu libro empieza <em>con una imagen</em>',
     'empty.text': 'Arrastrá fotos, ilustraciones o escaneos a la izquierda. Las vas a ver acomodadas en páginas reales, con sangrado, márgenes y tapa, listas para mandar a imprimir.',
     'empty.pick': 'Elegir imágenes',
@@ -477,6 +481,10 @@ export const MESSAGES = {
     'tabs.sheets': 'Sheets to print',
     'zoom.label': 'Zoom',
     'lowres.badge': '⚠ {d} dpi',
+
+    'preview.open': 'Open preview',
+    'preview.title': 'Preview',
+    'preview.close': 'Close the preview',
 
     'empty.title': 'Your book starts <em>with an image</em>',
     'empty.text': 'Drag photos, illustrations or scans to the left. You will see them laid out on real pages, with bleed, margins and cover, ready to print.',

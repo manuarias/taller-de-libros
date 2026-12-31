@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MESSAGES, LANGS } from '../site/i18n.mjs';
-import { focusTrapTarget, previewWidthFor } from '../site/core.mjs';
+import {
+  focusTrapTarget, previewWidthFor, MOBILE_BREAKPOINT,
+  focusTrapElement, previewWidthFromElement, panelAria
+} from '../site/core.mjs';
 
 const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
 const coreSrc = await readFile(new URL('../site/core.mjs', import.meta.url), 'utf8');
@@ -27,6 +30,11 @@ const fnBody = signature => {
   const at = html.indexOf(signature);
   assert.ok(at >= 0, `index.html must declare ${signature}`);
   return blockFrom(html, at);
+};
+const coreFnBody = signature => {
+  const at = coreSrc.indexOf(signature);
+  assert.ok(at >= 0, `core.mjs must declare ${signature}`);
+  return blockFrom(coreSrc, at);
 };
 const mobileCss = () => mediaBlock('(max-width:900px)');
 const desktopCss = () => {
@@ -81,13 +89,29 @@ test('mobile preview panel: off-canvas CSS lives in the mobile media query', () 
   assert.match(css, /\.ctlbar \.ctl\{display:none\}/, 'the top-bar tabs and zoom move into the panel on mobile');
 });
 
-test('mobile preview panel: the fixed bar height is a declared variable shared with the page spacer', () => {
+test('mobile preview panel: the fixed bar height is measured at runtime and the page reserves it', () => {
   const css = mobileCss();
-  assert.match(css, /--ctlbar-h:\s*\d+px/, 'the mobile query must declare the fixed bar height as a variable');
-  assert.match(css, /\.app\{[^}]*padding-bottom:calc\(var\(--ctlbar-h\) \+ env\(safe-area-inset-bottom\)\)/,
-    'the page must reserve the bar height plus the bottom safe area so nothing hides behind the bar');
+  const appRule = css.match(/\.app\{[^}]*\}/);
+  assert.ok(appRule, 'the mobile query must style .app');
+  assert.match(appRule[0], /padding-bottom:var\(--ctlbar-h, 58px\)/,
+    'the page must reserve the measured bar height with the 58px fallback');
+  assert.doesNotMatch(appRule[0], /env\(/,
+    'the measured bar height already includes the safe area, so .app must not add env() a second time');
   assert.match(css, /\.ctlbar\{[^}]*padding:8px 12px calc\(8px \+ env\(safe-area-inset-bottom\)\)/,
-    'the fixed bar must pad for the bottom safe area as well');
+    'the fixed bar must pad for the bottom safe area so its measured height includes it');
+  assert.doesNotMatch(css, /--ctlbar-h:\s*\d+px/, 'no hand-maintained --ctlbar-h literal may remain in CSS');
+
+  const sync = fnBody('function syncCtlbarHeight()');
+  assert.match(sync, /#ctlbar/, 'the measured element must be the fixed bar');
+  assert.match(sync, /getBoundingClientRect\(\)\.height/, 'the height must come from the rendered bar');
+  assert.match(sync, /setProperty\('--ctlbar-h'/, 'mobile must write the measured height into --ctlbar-h');
+  assert.match(sync, /removeProperty\('--ctlbar-h'\)/, 'desktop must drop the variable');
+  assert.match(sync, /matchMedia\(`\(max-width:\$\{MOBILE_BREAKPOINT\}px\)`\)/,
+    'the mobile check must reuse MOBILE_BREAKPOINT');
+  assert.match(fnBody('function renderStats(pages, low)'), /syncCtlbarHeight\(\)/,
+    'every bar render must re-measure the bar');
+  assert.match(fnBody("addEventListener('resize', () =>"), /syncCtlbarHeight\(\)/,
+    'a resize must re-measure the bar');
 });
 
 test('mobile preview panel: reduced motion drops the transition and print still hides the app', () => {
@@ -108,9 +132,9 @@ test('mobile preview panel: desktop keeps the grid, the inline preview and a hid
   assert.doesNotMatch(desktop, /\.preview-panel\{[^}]*position:fixed/, 'the panel stays in normal flow on desktop');
 
   const width = fnBody('function previewWidth(extra)');
-  assert.match(width, /previewWidthFor\(/, 'previewWidth must delegate the formula to the pure helper in core.mjs');
+  assert.match(width, /previewWidthFromElement\(/, 'previewWidth must delegate to the pure helper in core.mjs');
   assert.match(width, /previewPanel/, 'the mobile width must come from the panel');
-  assert.match(width, /clientWidth/, 'the mobile width must measure the panel');
+  assert.match(coreSrc, /panel && panel\.clientWidth/, 'the helper must measure the panel element');
 });
 
 test('mobile preview panel: toggle keeps aria-expanded/aria-controls and controls stay shared without duplicate ids', () => {
@@ -146,14 +170,14 @@ test('mobile preview panel: closes from the × button, the scrim and Escape and 
 
 test('mobile preview panel: dialog and modal semantics only apply while the drawer is open', () => {
   const semantics = fnBody('function applyPanelSemantics()');
-  assert.match(semantics, /setAttribute\('role', 'dialog'\)/, 'opening must turn the panel into a dialog');
-  assert.match(semantics, /setAttribute\('aria-modal', 'true'\)/, 'opening must apply aria-modal');
-  assert.match(semantics, /setAttribute\('role', 'region'\)/, 'closing must restore the plain region');
+  assert.match(semantics, /panelAria\(panelOpen\)/, 'the DOM semantics must come from the pure mapping');
+  assert.match(semantics, /setAttribute\('role',/, 'the mapped role must be applied');
+  assert.match(semantics, /setAttribute\('aria-modal',/, 'an open panel must apply aria-modal');
   assert.match(semantics, /removeAttribute\('aria-modal'\)/, 'closing must drop aria-modal');
 
   const open = fnBody('function setPanelOpen(open');
   assert.match(open, /applyPanelSemantics\(\)/, 'every open/close must refresh the panel semantics');
-  assert.match(html, /if \(panelOpen && w > 900\) setPanelOpen\(false, false\)/,
+  assert.match(html, /if \(panelOpen && w > MOBILE_BREAKPOINT\) setPanelOpen\(false, false\)/,
     'resizing to desktop while open must drop the modal semantics without stealing focus');
 });
 
@@ -163,10 +187,12 @@ test('mobile preview panel: Tab and Shift+Tab stay inside the open panel and Esc
   assert.match(handler, /'Escape'/, 'Escape must be handled by the panel keydown');
   assert.match(handler, /setPanelOpen\(false\)/, 'Escape must close the panel');
   assert.match(handler, /'Tab'/, 'Tab must be intercepted inside the panel');
-  assert.match(handler, /focusTrapTarget\(/, 'the wrap decision must come from the pure focusTrapTarget helper');
+  assert.match(handler, /focusTrapElement\(/, 'the wrap target must come from the pure focusTrapElement helper');
+  assert.match(handler, /panelFocusables\(\)/, 'the candidate list must come from panelFocusables');
+  assert.match(handler, /document\.activeElement/, 'the active element must be the one looked up in the list');
   assert.match(handler, /e\.shiftKey/, 'Shift+Tab must be handled too');
   assert.match(handler, /preventDefault\(\)/, 'the wrap must stop the native Tab that would leave the panel');
-  assert.match(handler, /\.focus\(\)/, 'the wrap must move focus to the first/last element');
+  assert.match(handler, /\.focus\(\)/, 'the wrap must move focus to the returned element');
 
   const focusables = fnBody('function panelFocusables()');
   assert.match(focusables, /#previewPanel|previewPanel/, 'focusables must come from the panel');
@@ -181,6 +207,59 @@ test('mobile preview panel: the jump link is wired on every render instead of a 
   assert.match(wire, /setPanelOpen\(true\)/, 'the jump link must open the panel');
   assert.doesNotMatch(html, /\$\('\.jump'\)\.onclick/, 'no one-shot module-scope jump binding may remain');
   assert.match(mobileCss(), /\.jump\{display:inline-flex/, 'the jump link stays mobile-only');
+});
+
+test('MOBILE_BREAKPOINT: one constant ties the CSS media query to the width formula', () => {
+  assert.equal(MOBILE_BREAKPOINT, 900, 'the mobile breakpoint must stay 900px');
+  const media = html.match(/@media \(max-width:(\d+)px\)/);
+  assert.ok(media, 'index.html must declare its mobile max-width media query');
+  assert.equal(Number(media[1]), MOBILE_BREAKPOINT, 'the mobile media query width must equal MOBILE_BREAKPOINT');
+  assert.match(html, new RegExp(`@media \\(max-width:${MOBILE_BREAKPOINT}px\\)\\{\\s*/\\*[^*]*MOBILE_BREAKPOINT`),
+    'the mobile media query must carry a comment pointing at MOBILE_BREAKPOINT');
+  assert.equal((coreSrc.match(/900/g) || []).length, 1, 'the bare 900 literal may appear only in the MOBILE_BREAKPOINT definition');
+  assert.match(coreFnBody('function previewWidthFor(cw, panelWidth, extra)'), /cw <= MOBILE_BREAKPOINT/,
+    'previewWidthFor must compare against the shared constant');
+  assert.equal(previewWidthFor(MOBILE_BREAKPOINT, 360, 0), 360 - 16, 'the breakpoint itself is still mobile');
+  assert.equal(previewWidthFor(MOBILE_BREAKPOINT + 1, 420, 0), MOBILE_BREAKPOINT + 1 - (360 + 56), 'one px past is desktop');
+});
+
+test('focusTrapElement: returns the element to focus, or null to let the native Tab run', () => {
+  const a = {id:'a'}, b = {id:'b'}, c = {id:'c'};
+  const items = [a, b, c];
+  assert.equal(focusTrapElement(items, c, false), a, 'Tab on the last element wraps to the first element');
+  assert.equal(focusTrapElement(items, a, true), c, 'Shift+Tab on the first element wraps to the last element');
+  assert.equal(focusTrapElement(items, b, false), null, 'Tab in the middle lets the browser move focus');
+  assert.equal(focusTrapElement(items, b, true), null, 'Shift+Tab in the middle lets the browser move focus');
+  assert.equal(focusTrapElement(items, {id:'outside'}, false), a, 'focus outside the panel captures the first element');
+  assert.equal(focusTrapElement(items, {id:'outside'}, true), c, 'Shift+Tab from outside captures the last element');
+  assert.equal(focusTrapElement(items, null, false), a, 'a null activeElement captures the first element');
+  const only = {id:'only'};
+  assert.equal(focusTrapElement([only], only, false), only, 'a single item wraps to itself');
+  assert.equal(focusTrapElement([only], only, true), only, 'a single item wraps to itself backwards');
+  assert.equal(focusTrapElement([], a, false), null, 'no items means nothing to focus');
+  assert.equal(focusTrapElement([], a, true), null, 'no items means nothing to focus backwards');
+  assert.equal(focusTrapElement(null, a, false), null, 'a missing item list means nothing to focus');
+});
+
+test('previewWidthFromElement: measures the panel only on mobile and delegates to previewWidthFor', () => {
+  assert.equal(previewWidthFromElement(390, {clientWidth:360}, 0), previewWidthFor(390, 360, 0),
+    'mobile must use the measured panel width');
+  assert.equal(previewWidthFromElement(390, {clientWidth:360}, 32), previewWidthFor(390, 360, 32),
+    'mobile forwards extra to the formula');
+  assert.equal(previewWidthFromElement(1280, {clientWidth:360}, 0), previewWidthFor(1280, 360, 0),
+    'desktop ignores the panel width');
+  assert.equal(previewWidthFromElement(1280, null, 0), 1280 - (360 + 56), 'a null panel still yields the desktop formula');
+  assert.equal(previewWidthFromElement(390, null, 0), previewWidthFor(390, undefined, 0),
+    'a null panel falls back to the CSS panel width on mobile');
+  assert.equal(previewWidthFromElement(390, undefined, undefined), previewWidthFor(390, undefined, undefined),
+    'an undefined panel falls back too');
+  assert.equal(previewWidthFromElement(390, {clientWidth:0}, 0), Math.max(0, Math.min(390 * 0.92, 420) - 16),
+    'a zero-width closed panel falls back to min(92vw,420px)');
+});
+
+test('panelAria: open maps to a modal dialog and closed to a plain labelled region', () => {
+  assert.deepEqual(panelAria(true), {role:'dialog', modal:'true'}, 'open maps to role=dialog + aria-modal=true');
+  assert.deepEqual(panelAria(false), {role:'region', modal:null}, 'closed maps to role=region without aria-modal');
 });
 
 test('focusTrapTarget: wraps Tab and Shift+Tab inside the panel and lets the default run otherwise', () => {
@@ -204,7 +283,7 @@ test('previewWidthFor: desktop formula, mobile panel, CSS fallback, extra and cl
   assert.equal(previewWidthFor(1280, 420, 0), 1280 - (360 + 56), 'desktop subtracts the sidebar and gutter');
   assert.equal(previewWidthFor(1280, 420, 32), 1280 - (360 + 56) - 32, 'desktop subtracts extra too');
   assert.equal(previewWidthFor(1280, 420), 1280 - (360 + 56), 'missing extra defaults to zero');
-  assert.equal(previewWidthFor(900, 360, 0), 360 - 16, '900px is still mobile: panel width minus the 8px side padding');
+  assert.equal(previewWidthFor(900, 360, 0), 360 - 16, '900px is still mobile: panel width minus the 16px of the two 8px side paddings');
   assert.equal(previewWidthFor(901, 420, 0), 901 - (360 + 56), '901px is desktop');
   assert.equal(previewWidthFor(390, 360, 32), 360 - 16 - 32, 'mobile subtracts extra as well');
   assert.equal(previewWidthFor(390, 0, 0), Math.max(0, Math.min(390 * 0.92, 420) - 16),

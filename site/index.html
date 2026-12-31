@@ -237,9 +237,10 @@ main{min-width:0;padding:0 0 80px}
 #print{display:none}
 .jump{display:none;margin-top:10px;font:600 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:900px){
-  /* fixed bottom bar: --ctlbar-h must track the real .ctlbar height (40px toggle + 8px padding top/bottom + 1.5px top border);
-     .app reserves it plus the bottom safe area so no control or content hides behind the bar at the end of the page */
-  .app{grid-template-columns:1fr;--ctlbar-h:58px;padding-bottom:calc(var(--ctlbar-h) + env(safe-area-inset-bottom))}
+  /* breakpoint must match MOBILE_BREAKPOINT in core.mjs (guarded by tests/vista-previa-movil.test.mjs);
+     fixed bottom bar: --ctlbar-h is measured at runtime by syncCtlbarHeight() from the real .ctlbar height,
+     which already includes its bottom safe-area padding, so .app reserves it without adding env() again */
+  .app{grid-template-columns:1fr;padding-bottom:var(--ctlbar-h, 58px)}
   aside{position:static;height:auto;display:block;overflow:visible;border-right:0;border-bottom:1.5px solid var(--ink)}
   .side-scroll{overflow:visible;display:flex;flex-direction:column}
   #tplBox{order:1}
@@ -486,7 +487,7 @@ import {
   normalizeProjectMeta, projectMetaOf, defaultCaption, projectPersistOps, projectRestorePlan, storeWarningText,
   twoUpInfo, isTwoUpState, buildPages, layoutInfo, faceInfo,
   MARK_GAP, MARK_LEN, buildPDF,
-  moveBy, fitZoom, focusTrapTarget, previewWidthFor, esc, debounce, wrapLines,
+  moveBy, fitZoom, MOBILE_BREAKPOINT, focusTrapElement, previewWidthFromElement, panelAria, esc, debounce, wrapLines,
   TEMPLATE_MAX, TEMPLATE_NAME_MAX, templateConfig, normalizeTemplates, applyTemplateConfig
 } from './core.mjs';
 import { t, LANGS, DEFAULT_LANG } from './i18n.mjs';
@@ -967,6 +968,7 @@ function renderStats(pages, low){
   const panelCtl = $('#panelCtl');
   if (panelCtl) panelCtl.innerHTML = viewControls;
   wirePreviewControls();
+  syncCtlbarHeight();
   $('#homeOpts').style.display = s.target==='home' ? 'block' : 'none';
   const marksRow = $('#marksRow'); if (marksRow) marksRow.style.display = isTwoUp() ? 'none' : 'flex';
   const pad4Row = $('#pad4Row'); if (pad4Row) pad4Row.style.display = isTwoUp() ? 'none' : 'flex';
@@ -1013,13 +1015,21 @@ function renderStats(pages, low){
 
 function previewWidth(extra){
   const cw = document.documentElement.clientWidth || innerWidth;
-  /* mobile: the preview lives inside the off-canvas panel, so pass its measured width; desktop ignores it */
-  const panel = document.getElementById('previewPanel');
-  return previewWidthFor(cw, panel && panel.clientWidth, extra);
+  /* mobile: the preview lives inside the off-canvas panel, so pass the panel element; desktop ignores it */
+  return previewWidthFromElement(cw, document.getElementById('previewPanel'), extra);
 }
 
 /* ---------- mobile preview panel (off-canvas drawer, ≤900px) ---------- */
 let panelOpen = false;
+/* the fixed bar height is measured at runtime so --ctlbar-h can never drift from the rendered .ctlbar;
+   its measured box includes the bottom safe-area padding, so .app must not add env() a second time */
+function syncCtlbarHeight(){
+  const root = document.documentElement, bar = $('#ctlbar');
+  if (!bar || !matchMedia(`(max-width:${MOBILE_BREAKPOINT}px)`).matches){ root.style.removeProperty('--ctlbar-h'); return; }
+  const h = bar.getBoundingClientRect().height;
+  if (h > 0) root.style.setProperty('--ctlbar-h', `${Math.ceil(h)}px`);
+  else root.style.removeProperty('--ctlbar-h');
+}
 /* render-time wiring for the preview controls (toggle, tabs, zoom) and the .jump link, re-run after every
    renderStats so re-rendering the bar/panel never loses a handler */
 function wirePreviewControls(){
@@ -1038,13 +1048,10 @@ function wirePreviewControls(){
 function applyPanelSemantics(){
   const panel = $('#previewPanel');
   if (!panel) return;
-  if (panelOpen){
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-modal', 'true');
-  } else {
-    panel.setAttribute('role', 'region');
-    panel.removeAttribute('aria-modal');
-  }
+  const aria = panelAria(panelOpen);
+  panel.setAttribute('role', aria.role);
+  if (aria.modal) panel.setAttribute('aria-modal', aria.modal);
+  else panel.removeAttribute('aria-modal');
 }
 function setPanelOpen(open, returnFocus = true){
   panelOpen = !!open;
@@ -1067,11 +1074,10 @@ function onPanelKeydown(e){
   if (!panelOpen) return;
   if (e.key === 'Escape'){ setPanelOpen(false); return; }
   if (e.key !== 'Tab') return;
-  const items = panelFocusables();
-  const target = focusTrapTarget(items.indexOf(document.activeElement), items.length, e.shiftKey);
-  if (target == null) return;
+  const target = focusTrapElement(panelFocusables(), document.activeElement, e.shiftKey);
+  if (!target) return;
   e.preventDefault();
-  items[target].focus();
+  target.focus();
 }
 document.addEventListener('keydown', onPanelKeydown);
 $('#previewClose').onclick = () => setPanelOpen(false);
@@ -1636,7 +1642,8 @@ addEventListener('resize', () => {
   const w = document.documentElement.clientWidth;
   if (w === lastClientW) return;
   lastClientW = w;
-  if (panelOpen && w > 900) setPanelOpen(false, false); /* desktop is not a modal drawer: drop the dialog semantics */
+  if (panelOpen && w > MOBILE_BREAKPOINT) setPanelOpen(false, false); /* desktop is not a modal drawer: drop the dialog semantics */
+  syncCtlbarHeight();
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(renderMain, 150);
 });

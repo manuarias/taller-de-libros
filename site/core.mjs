@@ -520,23 +520,43 @@ function fitZoom(z, unzoomedWidth, avail){
   if (!(unzoomedWidth > 0) || !(avail > 0)) return z;
   return unzoomedWidth * z > avail ? avail / unzoomedWidth : z;
 }
+/* single source of the mobile/desktop switch: the drawer media query in index.html must match this value
+   (tests/vista-previa-movil.test.mjs guards the pairing) */
+const MOBILE_BREAKPOINT = 900;
 /* focus-trap decision for an open modal panel: index of the item to focus, or null to let the native Tab run.
-   activeIndex < 0 means focus is outside the panel, which is captured so it never escapes the drawer */
+   any index outside [0,count) — negative OR >= count — means focus is outside the panel and is captured,
+   so it never escapes the drawer */
 function focusTrapTarget(activeIndex, count, shiftKey){
   if (count <= 0) return null;
   const inside = activeIndex >= 0 && activeIndex < count;
   if (shiftKey) return (!inside || activeIndex === 0) ? count - 1 : null;
   return (!inside || activeIndex === count - 1) ? 0 : null;
 }
+/* glue for the panel keydown handler: maps the focused element to the element to focus, or null to let
+   the native Tab run */
+function focusTrapElement(items, activeElement, shiftKey){
+  const list = items || [];
+  const target = focusTrapTarget(list.indexOf(activeElement), list.length, shiftKey);
+  return target == null ? null : (list[target] || null);
+}
 /* width available to a preview spread/sheet: desktop reserves the 360px sidebar + 56px gutters; mobile
-   measures the off-canvas panel and falls back to its CSS min(92vw,420px) minus the 8px side padding */
+   measures the off-canvas panel and falls back to its CSS min(92vw,420px), minus the two 8px side
+   paddings (16px total) */
 function previewWidthFor(cw, panelWidth, extra){
   const ex = extra || 0;
-  if (cw <= 900){
+  if (cw <= MOBILE_BREAKPOINT){
     const pw = panelWidth || Math.min(cw * 0.92, 420);
     return Math.max(0, pw - 16 - ex);
   }
   return cw - (360 + 56) - ex;
+}
+/* glue for previewWidth(): reads the panel element width and hands it to previewWidthFor */
+function previewWidthFromElement(cw, panel, extra){
+  return previewWidthFor(cw, panel && panel.clientWidth, extra);
+}
+/* role/aria-modal mapping for the preview panel: only the open mobile drawer is a modal dialog */
+function panelAria(open){
+  return open ? {role:'dialog', modal:'true'} : {role:'region', modal:null};
 }
 
 /* ---------- pdf-writer ---------- */
@@ -619,7 +639,8 @@ export {
   imposePages, twoUpFrame,
   PAPERS, MARK_GAP, MARK_LEN, paperLayout, isTwoUpState, twoUpInfo, buildPages, layoutInfo, faceInfo,
   pdfText, buildPDF,
-  moveBy, fitZoom, focusTrapTarget, previewWidthFor, esc, debounce, wrapParagraph, wrapLines,
+  moveBy, fitZoom, MOBILE_BREAKPOINT, focusTrapTarget, focusTrapElement, previewWidthFor,
+  previewWidthFromElement, panelAria, esc, debounce, wrapParagraph, wrapLines,
   TEMPLATE_KEYS, TEMPLATE_MAX, TEMPLATE_NAME_MAX, TEMPLATE_ENUMS, TEMPLATE_RANGES,
   TEMPLATE_COLOR_RE, isPlainObject, templateConfig, normalizeTemplates, applyTemplateConfig
 };

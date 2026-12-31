@@ -86,8 +86,9 @@ Lo que escribís vos (título, subtítulo, autor/a, dedicatoria, epígrafes) y l
 
 - Pestañas **Páginas** (el libro armado, de a pliegos) y **Hojas para imprimir** (cada hoja física con sus caras y la guía de armado).
 - **Zoom** para acercar o alejar la vista previa; en el celular la vista se ajusta al ancho de la pantalla.
-- En el celular: el botón **Ver vista previa ↓** lleva directo desde el panel, **Plantillas** queda al final del panel (después de Imprimir), los botones de las miniaturas son más grandes y la barra **Páginas / Hojas para imprimir + Zoom** queda fija arriba mientras recorrés la vista previa o las hojas.
-- **Probar con ejemplos** carga imágenes de muestra para ver el flujo completo sin tener fotos a mano.
+- En el celular (≤ 900 px) la vista previa es un **panel lateral** que entra de costado y se va del viewport: se abre desde el botón **Abrir vista previa** de la barra fija de abajo (o desde **Ver vista previa**, arriba del panel). Las pestañas **Páginas / Hojas para imprimir** y el **Zoom** están dentro del panel, así que cambiás de vista o de zoom sin cerrarlo; el libro y las hojas se ajustan al ancho del panel. Se cierra con la **×** del encabezado, tocando la franja oscura de afuera o con **Esc**; mientras está abierto la página de atrás no scrollea y al cerrarlo volvés al mismo lugar. **Plantillas** queda al final del panel (después de Imprimir) y los botones de las miniaturas son más grandes.
+- En escritorio (más de 900 px) todo queda igual que siempre: las pestañas y el zoom en la barra de arriba y la vista previa debajo de las estadísticas.
+- **Probar con ejemplos** carga imágenes de muestra para ver el flujo completo sin tener fotos a mano; en el celular, el estado vacío (Elegir imágenes / Probar con ejemplos) se ve dentro del panel de vista previa.
 
 ## Privacidad, guardado y modo offline
 

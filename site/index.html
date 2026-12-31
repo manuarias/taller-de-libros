@@ -230,10 +230,17 @@ main{min-width:0;padding:0 0 80px}
 .tablewrap th{position:sticky;top:0;background:var(--paper2);font-size:10px;letter-spacing:.1em;text-transform:uppercase;z-index:1}
 .tablewrap td b{font-family:var(--display);font-weight:400;font-size:16px}
 
+/* preview panel: on desktop the preview stays in flow below the top bar; the drawer lives in the mobile query */
+.preview-panel{min-width:0}
+.panel-head,.preview-scrim,.preview-toggle{display:none}
+.ctl{display:flex;align-items:center;gap:18px}
 #print{display:none}
 .jump{display:none;margin-top:10px;font:600 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:900px){
-  .app{grid-template-columns:1fr}
+  /* breakpoint must match MOBILE_BREAKPOINT in core.mjs (guarded by tests/vista-previa-movil.test.mjs);
+     fixed bottom bar: --ctlbar-h is measured at runtime by syncCtlbarHeight() from the real .ctlbar height,
+     which already includes its bottom safe-area padding, so .app reserves it without adding env() again */
+  .app{grid-template-columns:1fr;padding-bottom:var(--ctlbar-h, 58px)}
   aside{position:static;height:auto;display:block;overflow:visible;border-right:0;border-bottom:1.5px solid var(--ink)}
   .side-scroll{overflow:visible;display:flex;flex-direction:column}
   #tplBox{order:1}
@@ -245,7 +252,19 @@ main{min-width:0;padding:0 0 80px}
   .jump{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:10px;padding:8px 14px;border:1.5px solid var(--ink);background:var(--paper2);color:var(--ink);font:600 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
   .topwrap{display:contents}
   .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 16px;border-bottom:1px solid var(--line)}
-  .ctlbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(242,236,224,.96);backdrop-filter:blur(6px);border-bottom:1.5px solid var(--ink);margin-left:0}
+  .ctlbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(242,236,224,.96);backdrop-filter:blur(6px);border-top:1.5px solid var(--ink);margin-left:0}
+  .ctlbar .ctl{display:none}
+  .preview-toggle{display:inline-flex;align-items:center;justify-content:center;flex:1;min-height:40px;padding:8px 14px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:600 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .preview-scrim{display:block;position:fixed;inset:0;z-index:8;background:rgba(28,25,21,.45);opacity:0;pointer-events:none;transition:opacity .2s ease}
+  .preview-panel{position:fixed;top:0;right:0;z-index:9;display:flex;flex-direction:column;width:min(92vw,420px);height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;background:var(--paper);border-left:1.5px solid var(--ink);transform:translateX(100%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s}
+  .panel-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;flex:none;padding:10px 12px;border-bottom:1.5px solid var(--ink)}
+  .panel-title{flex:1;min-width:0;font:600 11px var(--ui);letter-spacing:.16em;text-transform:uppercase}
+  .panel-close{flex:none;width:36px;height:36px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:18px/1 var(--ui);cursor:pointer}
+  .panel-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex-basis:100%}
+  .panel-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+  body.panel-open{overflow:hidden}
+  body.panel-open .preview-scrim{opacity:1;pointer-events:auto}
+  body.panel-open .preview-panel{transform:translateX(0);visibility:visible;transition:transform .2s ease,visibility 0s}
   .tabs button{padding:8px 7px}
   .zoom{font-size:11px;gap:6px}
   .zoom input{width:80px}
@@ -253,7 +272,7 @@ main{min-width:0;padding:0 0 80px}
   .sheetview-wrap{padding:20px 8px 8px}
 }
 @media (max-width:600px){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (prefers-reduced-motion:reduce){.credit .heart{animation:none}}
+@media (prefers-reduced-motion:reduce){.credit .heart{animation:none}.preview-panel{transition:none}.preview-scrim{transition:none}}
 @media print{
   html,body{background:none!important}
   .app{display:none!important}
@@ -271,7 +290,7 @@ main{min-width:0;padding:0 0 80px}
   <div class="brand">
     <h1>Taller de <em>Libros</em></h1>
     <p data-i18n="brand.tagline">Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.</p>
-    <a class="jump" href="#top" data-i18n="brand.jump">Ver vista previa ↓</a>
+    <a class="jump" href="#top" data-i18n="brand.jump">Ver vista previa</a>
     <div role="group" aria-labelledby="langLbl" style="margin-top:10px">
       <span class="sr-only" id="langLbl" data-i18n="a11y.language">Idioma</span>
       <div class="seg" data-seg="lang">
@@ -443,8 +462,18 @@ main{min-width:0;padding:0 0 80px}
     <div class="top" id="top"></div>
     <div class="ctlbar" id="ctlbar"></div>
   </div>
-  <div id="preview"></div>
-  <div id="sheetView" style="display:none"></div>
+  <div id="previewPanel" class="preview-panel" role="region" aria-label="Vista previa" data-i18n-aria-label="preview.title">
+    <div class="panel-head">
+      <span class="panel-title" data-i18n="preview.title">Vista previa</span>
+      <button type="button" class="panel-close" id="previewClose" aria-label="Cerrar la vista previa" data-i18n-aria-label="preview.close">×</button>
+      <div class="panel-ctl" id="panelCtl"></div>
+    </div>
+    <div class="panel-body">
+      <div id="preview"></div>
+      <div id="sheetView" style="display:none"></div>
+    </div>
+  </div>
+  <div id="previewScrim" class="preview-scrim"></div>
 </main>
 </div>
 <div id="print"></div>
@@ -458,7 +487,7 @@ import {
   normalizeProjectMeta, projectMetaOf, defaultCaption, projectPersistOps, projectRestorePlan, storeWarningText,
   twoUpInfo, isTwoUpState, buildPages, layoutInfo, faceInfo,
   MARK_GAP, MARK_LEN, buildPDF,
-  moveBy, fitZoom, esc, debounce, wrapLines,
+  moveBy, fitZoom, MOBILE_BREAKPOINT, focusTrapElement, previewWidthFromElement, panelAria, esc, debounce, wrapLines,
   TEMPLATE_MAX, TEMPLATE_NAME_MAX, templateConfig, normalizeTemplates, applyTemplateConfig
 } from './core.mjs';
 import { t, LANGS, DEFAULT_LANG } from './i18n.mjs';
@@ -927,14 +956,19 @@ function renderStats(pages, low){
     <div class="stat"><b>${sheetsCount}</b><span>${t(s.lang, 'stats.sheets')}${paper}${duplex ? ' ' + t(s.lang, 'stats.duplex') : ' ' + t(s.lang, 'stats.singleSide')}</span></div>
     <div class="stat"><b>${fmtMm(W)}×${fmtMm(H)}</b><span>${t(s.lang, 'stats.mmTrim')}</span></div>
     <div class="stat ${low?'alert':''}"><b>${low}</b><span>${t(s.lang, 'stats.lowres')}</span></div>`;
-  $('#ctlbar').innerHTML = `
+  const viewControls = `
     <div class="tabs">
       <button data-view="pages" class="${viewMode==='pages'?'on':''}">${t(s.lang, 'tabs.pages')}</button>
       <button data-view="sheets" class="${viewMode==='sheets'?'on':''}">${t(s.lang, 'tabs.sheets')}</button>
     </div>
-    <label class="zoom" for="zoomR">${t(s.lang, 'zoom.label')} <input type="range" min="0.4" max="1.8" step="0.05" value="${s.zoom}" id="zoomR"></label>`;
-  $('#zoomR').oninput = e => { s.zoom = +e.target.value; save(); if (!images.length) return; renderView(buildPages(images, s), {n:0}); };
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { viewMode = b.dataset.view; renderMain(); });
+    <label class="zoom">${t(s.lang, 'zoom.label')} <input type="range" data-zoom min="0.4" max="1.8" step="0.05" value="${s.zoom}"></label>`;
+  $('#ctlbar').innerHTML = `
+    <button type="button" class="preview-toggle" data-preview-toggle aria-controls="previewPanel" aria-expanded="${panelOpen}">${t(s.lang, 'preview.open')}</button>
+    <div class="ctl">${viewControls}</div>`;
+  const panelCtl = $('#panelCtl');
+  if (panelCtl) panelCtl.innerHTML = viewControls;
+  wirePreviewControls();
+  syncCtlbarHeight();
   $('#homeOpts').style.display = s.target==='home' ? 'block' : 'none';
   const marksRow = $('#marksRow'); if (marksRow) marksRow.style.display = isTwoUp() ? 'none' : 'flex';
   const pad4Row = $('#pad4Row'); if (pad4Row) pad4Row.style.display = isTwoUp() ? 'none' : 'flex';
@@ -981,8 +1015,73 @@ function renderStats(pages, low){
 
 function previewWidth(extra){
   const cw = document.documentElement.clientWidth || innerWidth;
-  return cw - (cw <= 900 ? 16 : 360 + 56) - (extra || 0);
+  /* mobile: the preview lives inside the off-canvas panel, so pass the panel element; desktop ignores it */
+  return previewWidthFromElement(cw, document.getElementById('previewPanel'), extra);
 }
+
+/* ---------- mobile preview panel (off-canvas drawer, ≤900px) ---------- */
+let panelOpen = false;
+/* the fixed bar height is measured at runtime so --ctlbar-h can never drift from the rendered .ctlbar;
+   its measured box includes the bottom safe-area padding, so .app must not add env() a second time */
+function syncCtlbarHeight(){
+  const root = document.documentElement, bar = $('#ctlbar');
+  if (!bar || !matchMedia(`(max-width:${MOBILE_BREAKPOINT}px)`).matches){ root.style.removeProperty('--ctlbar-h'); return; }
+  const h = bar.getBoundingClientRect().height;
+  if (h > 0) root.style.setProperty('--ctlbar-h', `${Math.ceil(h)}px`);
+  else root.style.removeProperty('--ctlbar-h');
+}
+/* render-time wiring for the preview controls (toggle, tabs, zoom) and the .jump link, re-run after every
+   renderStats so re-rendering the bar/panel never loses a handler */
+function wirePreviewControls(){
+  document.querySelectorAll('.jump').forEach(a => a.onclick = e => { e.preventDefault(); setPanelOpen(true); });
+  document.querySelectorAll('[data-preview-toggle]').forEach(b => b.onclick = () => setPanelOpen(!panelOpen));
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { viewMode = b.dataset.view; renderMain(); });
+  document.querySelectorAll('[data-zoom]').forEach(inp => inp.oninput = e => {
+    s.zoom = +e.target.value; save();
+    document.querySelectorAll('[data-zoom]').forEach(o => { if (o.value !== String(s.zoom)) o.value = s.zoom; });
+    if (!images.length) return;
+    renderView(buildPages(images, s), {n:0});
+  });
+}
+/* the panel is a plain labelled region on desktop and while closed; it only becomes a modal dialog
+   while the drawer is open on mobile, so the rest of the app is never hidden from assistive tech by default */
+function applyPanelSemantics(){
+  const panel = $('#previewPanel');
+  if (!panel) return;
+  const aria = panelAria(panelOpen);
+  panel.setAttribute('role', aria.role);
+  if (aria.modal) panel.setAttribute('aria-modal', aria.modal);
+  else panel.removeAttribute('aria-modal');
+}
+function setPanelOpen(open, returnFocus = true){
+  panelOpen = !!open;
+  document.body.classList.toggle('panel-open', panelOpen);
+  applyPanelSemantics();
+  if (panelOpen) renderMain(); /* re-renders the bar (toggle aria-expanded comes from panelOpen) and fits spreads/sheets to the panel width */
+  document.querySelectorAll('[data-preview-toggle]').forEach(b => b.setAttribute('aria-expanded', String(panelOpen)));
+  if (!returnFocus) return;
+  const target = panelOpen ? $('#previewClose') : $('[data-preview-toggle]');
+  if (target) target.focus();
+}
+/* focusable things inside the panel, in DOM order; editable captions count so the cycle matches real Tab order */
+function panelFocusables(){
+  const panel = $('#previewPanel');
+  if (!panel) return [];
+  return [...panel.querySelectorAll('a[href],button,input,select,textarea,[contenteditable],[tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && el.getClientRects().length > 0);
+}
+function onPanelKeydown(e){
+  if (!panelOpen) return;
+  if (e.key === 'Escape'){ setPanelOpen(false); return; }
+  if (e.key !== 'Tab') return;
+  const target = focusTrapElement(panelFocusables(), document.activeElement, e.shiftKey);
+  if (!target) return;
+  e.preventDefault();
+  target.focus();
+}
+document.addEventListener('keydown', onPanelKeydown);
+$('#previewClose').onclick = () => setPanelOpen(false);
+$('#previewScrim').onclick = () => setPanelOpen(false);
 
 /* ---------- thumbnails ---------- */
 let dragId = null;
@@ -1543,6 +1642,8 @@ addEventListener('resize', () => {
   const w = document.documentElement.clientWidth;
   if (w === lastClientW) return;
   lastClientW = w;
+  if (panelOpen && w > MOBILE_BREAKPOINT) setPanelOpen(false, false); /* desktop is not a modal drawer: drop the dialog semantics */
+  syncCtlbarHeight();
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(renderMain, 150);
 });

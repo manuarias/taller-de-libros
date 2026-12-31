@@ -16,7 +16,7 @@ export const MESSAGES = {
     'a11y.love': 'amor',
 
     'brand.tagline': 'Subí tus imágenes, elegí el formato y salí con un libro listo para la imprenta.',
-    'brand.jump': 'Ver vista previa ↓',
+    'brand.jump': 'Ver vista previa',
 
     'credit.made': 'Hecho con',
     'credit.by': 'por',
@@ -140,6 +140,10 @@ export const MESSAGES = {
     'tabs.sheets': 'Hojas para imprimir',
     'zoom.label': 'Zoom',
     'lowres.badge': '⚠ {d} ppp',
+
+    'preview.open': 'Abrir vista previa',
+    'preview.title': 'Vista previa',
+    'preview.close': 'Cerrar la vista previa',
 
     'empty.title': 'Tu libro empieza <em>con una imagen</em>',
     'empty.text': 'Arrastrá fotos, ilustraciones o escaneos a la izquierda. Las vas a ver acomodadas en páginas reales, con sangrado, márgenes y tapa, listas para mandar a imprimir.',
@@ -353,7 +357,7 @@ export const MESSAGES = {
     'a11y.love': 'love',
 
     'brand.tagline': 'Upload your images, pick the format and walk out with a print-ready book.',
-    'brand.jump': 'See preview ↓',
+    'brand.jump': 'See preview',
 
     'credit.made': 'Made with',
     'credit.by': 'by',
@@ -477,6 +481,10 @@ export const MESSAGES = {
     'tabs.sheets': 'Sheets to print',
     'zoom.label': 'Zoom',
     'lowres.badge': '⚠ {d} dpi',
+
+    'preview.open': 'Open preview',
+    'preview.title': 'Preview',
+    'preview.close': 'Close the preview',
 
     'empty.title': 'Your book starts <em>with an image</em>',
     'empty.text': 'Drag photos, illustrations or scans to the left. You will see them laid out on real pages, with bleed, margins and cover, ready to print.',

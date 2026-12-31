@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MESSAGES, LANGS } from '../site/i18n.mjs';
+import { focusTrapTarget, previewWidthFor } from '../site/core.mjs';
 
 const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+const coreSrc = await readFile(new URL('../site/core.mjs', import.meta.url), 'utf8');
 
 /* extracts the balanced-brace block that follows the first `{` at or after `index` */
 const blockFrom = (source, index) => {
@@ -79,6 +81,15 @@ test('mobile preview panel: off-canvas CSS lives in the mobile media query', () 
   assert.match(css, /\.ctlbar \.ctl\{display:none\}/, 'the top-bar tabs and zoom move into the panel on mobile');
 });
 
+test('mobile preview panel: the fixed bar height is a declared variable shared with the page spacer', () => {
+  const css = mobileCss();
+  assert.match(css, /--ctlbar-h:\s*\d+px/, 'the mobile query must declare the fixed bar height as a variable');
+  assert.match(css, /\.app\{[^}]*padding-bottom:calc\(var\(--ctlbar-h\) \+ env\(safe-area-inset-bottom\)\)/,
+    'the page must reserve the bar height plus the bottom safe area so nothing hides behind the bar');
+  assert.match(css, /\.ctlbar\{[^}]*padding:8px 12px calc\(8px \+ env\(safe-area-inset-bottom\)\)/,
+    'the fixed bar must pad for the bottom safe area as well');
+});
+
 test('mobile preview panel: reduced motion drops the transition and print still hides the app', () => {
   const reduce = mediaBlock('(prefers-reduced-motion:reduce)');
   assert.match(reduce, /\.preview-panel\{[^}]*transition:none/, 'the panel must not animate with reduced motion');
@@ -97,8 +108,7 @@ test('mobile preview panel: desktop keeps the grid, the inline preview and a hid
   assert.doesNotMatch(desktop, /\.preview-panel\{[^}]*position:fixed/, 'the panel stays in normal flow on desktop');
 
   const width = fnBody('function previewWidth(extra)');
-  assert.match(width, /return cw - \(360 \+ 56\) - \(extra \|\| 0\)/, 'the desktop preview width formula must stay');
-  assert.match(width, /cw <= 900/, 'the mobile branch must use the same breakpoint as the CSS');
+  assert.match(width, /previewWidthFor\(/, 'previewWidth must delegate the formula to the pure helper in core.mjs');
   assert.match(width, /previewPanel/, 'the mobile width must come from the panel');
   assert.match(width, /clientWidth/, 'the mobile width must measure the panel');
 });
@@ -107,6 +117,9 @@ test('mobile preview panel: toggle keeps aria-expanded/aria-controls and control
   assert.match(html, /data-preview-toggle[^`]*aria-controls="previewPanel"[^`]*aria-expanded="\$\{panelOpen/,
     'the toggle must point at the panel and render the current expanded state');
   assert.match(html, /querySelectorAll\('\[data-preview-toggle\]'\)/, 'aria-expanded must stay in sync after each render');
+  assert.match(fnBody('function renderStats(pages, low)'), /wirePreviewControls\(\);/,
+    'the render must wire the preview controls through wirePreviewControls');
+  assert.doesNotMatch(html, /wireViewControls/, 'the old wireViewControls name must be gone');
   assert.match(html, /data-view="pages"/, 'tabs are shared by data-view');
   assert.match(html, /data-zoom/, 'zoom inputs are shared by data-zoom');
   assert.doesNotMatch(html, /id="zoomR"/, 'zoom must not rely on a duplicated id');
@@ -120,7 +133,10 @@ test('mobile preview panel: toggle keeps aria-expanded/aria-controls and control
 test('mobile preview panel: closes from the × button, the scrim and Escape and manages focus', () => {
   const open = fnBody('function setPanelOpen(open');
   assert.match(open, /classList\.toggle\('panel-open'/, 'the body class drives the drawer and the scroll lock');
-  assert.match(open, /aria-expanded/, 'toggle aria-expanded must follow the state');
+  assert.match(open, /querySelectorAll\('\[data-preview-toggle\]'\)\.forEach\(b => b\.setAttribute\('aria-expanded', String\(panelOpen\)\)\)/,
+    'setPanelOpen must sync aria-expanded once on the existing toggles, after the optional renderMain');
+  assert.equal((open.match(/setAttribute\('aria-expanded'/g) || []).length, 1, 'aria-expanded must be written in one place only');
+  assert.doesNotMatch(open, /const mark/, 'no duplicated mark() sync may remain');
   assert.match(open, /renderMain\(\)/, 'the preview is re-rendered when the panel opens');
   assert.match(open, /\.focus\(\)/, 'focus must move into the panel and back to the toggle');
   assert.match(html, /\$\('#previewClose'\)\.onclick = \(\) => setPanelOpen\(false\)/, 'the × button must close the panel');
@@ -147,6 +163,7 @@ test('mobile preview panel: Tab and Shift+Tab stay inside the open panel and Esc
   assert.match(handler, /'Escape'/, 'Escape must be handled by the panel keydown');
   assert.match(handler, /setPanelOpen\(false\)/, 'Escape must close the panel');
   assert.match(handler, /'Tab'/, 'Tab must be intercepted inside the panel');
+  assert.match(handler, /focusTrapTarget\(/, 'the wrap decision must come from the pure focusTrapTarget helper');
   assert.match(handler, /e\.shiftKey/, 'Shift+Tab must be handled too');
   assert.match(handler, /preventDefault\(\)/, 'the wrap must stop the native Tab that would leave the panel');
   assert.match(handler, /\.focus\(\)/, 'the wrap must move focus to the first/last element');
@@ -157,13 +174,47 @@ test('mobile preview panel: Tab and Shift+Tab stay inside the open panel and Esc
   assert.match(focusables, /!el\.disabled/, 'disabled controls must be skipped');
 });
 
-test('mobile preview panel: the jump link opens the panel instead of scrolling', () => {
-  const at = html.indexOf("$('.jump')");
-  assert.ok(at >= 0, 'the jump link must be wired to the panel');
-  const chunk = html.slice(at, at + 160);
-  assert.match(chunk, /preventDefault\(\)/, 'the jump link must not navigate to #top');
-  assert.match(chunk, /setPanelOpen\(true\)/, 'the jump link must open the panel');
+test('mobile preview panel: the jump link is wired on every render instead of a one-shot binding', () => {
+  const wire = fnBody('function wirePreviewControls()');
+  assert.match(wire, /querySelectorAll\('\.jump'\)/, 'the render-time wiring must bind every .jump link');
+  assert.match(wire, /preventDefault\(\)/, 'the jump link must not navigate to #top');
+  assert.match(wire, /setPanelOpen\(true\)/, 'the jump link must open the panel');
+  assert.doesNotMatch(html, /\$\('\.jump'\)\.onclick/, 'no one-shot module-scope jump binding may remain');
   assert.match(mobileCss(), /\.jump\{display:inline-flex/, 'the jump link stays mobile-only');
+});
+
+test('focusTrapTarget: wraps Tab and Shift+Tab inside the panel and lets the default run otherwise', () => {
+  assert.equal(focusTrapTarget(-1, 5, false), 0, 'Tab from outside the panel enters at the first item');
+  assert.equal(focusTrapTarget(-1, 5, true), 4, 'Shift+Tab from outside the panel enters at the last item');
+  assert.equal(focusTrapTarget(4, 5, false), 0, 'Tab on the last item wraps to the first');
+  assert.equal(focusTrapTarget(0, 5, true), 4, 'Shift+Tab on the first item wraps to the last');
+  assert.equal(focusTrapTarget(2, 5, false), null, 'Tab in the middle proceeds natively');
+  assert.equal(focusTrapTarget(2, 5, true), null, 'Shift+Tab in the middle proceeds natively');
+  assert.equal(focusTrapTarget(0, 1, false), 0, 'a single item wraps to itself on Tab');
+  assert.equal(focusTrapTarget(0, 1, true), 0, 'a single item wraps to itself on Shift+Tab');
+  assert.equal(focusTrapTarget(-1, 0, false), null, 'no items means nothing to focus');
+  assert.equal(focusTrapTarget(0, 0, true), null, 'no items means nothing to focus');
+  assert.equal(focusTrapTarget(5, 5, false), 0, 'index==count is outside the panel -> first');
+  assert.equal(focusTrapTarget(5, 5, true), 4, 'index==count is outside the panel -> last');
+  assert.equal(focusTrapTarget(0, -1, false), null, 'negative count -> null');
+  assert.equal(focusTrapTarget(-2, 3, false), 0, 'far-outside index still captures the first');
+});
+
+test('previewWidthFor: desktop formula, mobile panel, CSS fallback, extra and clamp', () => {
+  assert.equal(previewWidthFor(1280, 420, 0), 1280 - (360 + 56), 'desktop subtracts the sidebar and gutter');
+  assert.equal(previewWidthFor(1280, 420, 32), 1280 - (360 + 56) - 32, 'desktop subtracts extra too');
+  assert.equal(previewWidthFor(1280, 420), 1280 - (360 + 56), 'missing extra defaults to zero');
+  assert.equal(previewWidthFor(900, 360, 0), 360 - 16, '900px is still mobile: panel width minus the 8px side padding');
+  assert.equal(previewWidthFor(901, 420, 0), 901 - (360 + 56), '901px is desktop');
+  assert.equal(previewWidthFor(390, 360, 32), 360 - 16 - 32, 'mobile subtracts extra as well');
+  assert.equal(previewWidthFor(390, 0, 0), Math.max(0, Math.min(390 * 0.92, 420) - 16),
+    'missing panel width falls back to the CSS min(92vw,420px)');
+  assert.equal(previewWidthFor(600, 0, 0), Math.max(0, Math.min(600 * 0.92, 420) - 16),
+    'the fallback caps at 420px');
+  assert.equal(previewWidthFor(390, 10, 0), 0, 'mobile width clamps at zero');
+  assert.equal(previewWidthFor(1280, 999, 0), 864, 'desktop must ignore the panel width entirely');
+  assert.equal(previewWidthFor(390, undefined, undefined), Math.min(390 * 0.92, 420) - 16,
+    'undefined panel/extra fall back');
 });
 
 test('mobile preview panel: i18n keys exist in both languages', () => {
@@ -177,8 +228,8 @@ test('mobile preview panel: i18n keys exist in both languages', () => {
 });
 
 test('mobile preview panel: previewWidth fallback matches the CSS panel width (S1)', () => {
-  assert.match(fnBody('function previewWidth(extra)'), /Math\.min\(cw \* 0\.92, 420\)/,
-    'the JS fallback must mirror the CSS min(92vw,420px)');
+  assert.match(coreSrc, /Math\.min\(cw \* 0\.92, 420\)/,
+    'the pure fallback must mirror the CSS min(92vw,420px)');
   assert.match(mobileCss(), /\.preview-panel\{[^}]*width:min\(92vw,\s*420px\)/,
     'the CSS panel width must stay in sync with the JS fallback');
 });

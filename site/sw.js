@@ -1,5 +1,5 @@
 /* sw-config:start */
-const SW_CACHE = 'taller-libros-v5';
+const SW_CACHE = 'taller-libros-v6';
 const SW_PRECACHE = [
   '/',
   '/index.html',

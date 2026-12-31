@@ -520,6 +520,24 @@ function fitZoom(z, unzoomedWidth, avail){
   if (!(unzoomedWidth > 0) || !(avail > 0)) return z;
   return unzoomedWidth * z > avail ? avail / unzoomedWidth : z;
 }
+/* focus-trap decision for an open modal panel: index of the item to focus, or null to let the native Tab run.
+   activeIndex < 0 means focus is outside the panel, which is captured so it never escapes the drawer */
+function focusTrapTarget(activeIndex, count, shiftKey){
+  if (count <= 0) return null;
+  const inside = activeIndex >= 0 && activeIndex < count;
+  if (shiftKey) return (!inside || activeIndex === 0) ? count - 1 : null;
+  return (!inside || activeIndex === count - 1) ? 0 : null;
+}
+/* width available to a preview spread/sheet: desktop reserves the 360px sidebar + 56px gutters; mobile
+   measures the off-canvas panel and falls back to its CSS min(92vw,420px) minus the 8px side padding */
+function previewWidthFor(cw, panelWidth, extra){
+  const ex = extra || 0;
+  if (cw <= 900){
+    const pw = panelWidth || Math.min(cw * 0.92, 420);
+    return Math.max(0, pw - 16 - ex);
+  }
+  return cw - (360 + 56) - ex;
+}
 
 /* ---------- pdf-writer ---------- */
 /* minimal PDF writer: one full-page JPEG per page */
@@ -601,7 +619,7 @@ export {
   imposePages, twoUpFrame,
   PAPERS, MARK_GAP, MARK_LEN, paperLayout, isTwoUpState, twoUpInfo, buildPages, layoutInfo, faceInfo,
   pdfText, buildPDF,
-  moveBy, fitZoom, esc, debounce, wrapParagraph, wrapLines,
+  moveBy, fitZoom, focusTrapTarget, previewWidthFor, esc, debounce, wrapParagraph, wrapLines,
   TEMPLATE_KEYS, TEMPLATE_MAX, TEMPLATE_NAME_MAX, TEMPLATE_ENUMS, TEMPLATE_RANGES,
   TEMPLATE_COLOR_RE, isPlainObject, templateConfig, normalizeTemplates, applyTemplateConfig
 };

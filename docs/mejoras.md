@@ -45,6 +45,8 @@ Los hallazgos numerados de la revisión de seguridad están en `docs/publicacion
 | M12 | Páginas de texto / dedicatoria | Páginas con texto libre además de título y epígrafes. | M | bajo |
 | M13 | PDF/X, CMYK, backend | **No hacer ahora**: sin una imprenta concreta que lo pida, no compensa la complejidad (perfiles ICC, gestión de color). | L | bajo |
 | M20 | Vista previa lateral en móvil | En móvil la vista previa apilada queda al final de la página y obliga a scrollear lejos de los controles. Pasarla a un panel off-canvas que entra de costado y sale del viewport, con Páginas/Hojas y zoom dentro del panel y apertura desde un botón en la barra fija inferior, para ver los cambios cerca de donde se editan. | M | medio |
+| M21 | Header sticky y selector de idioma compacto | Revisar el header: que quede sticky y que el selector Español/English sea más chico o funcione como un toggle. Pedido textual: «Header sticky, lo boton de español ingles as pequeños o como un toggle.» | S | bajo |
+| M22 | Estadísticas fuera de lugar en móvil | En móvil el contador de hojas y demás estadísticas (imágenes, páginas, hojas, medida, baja resolución) aparecen debajo del footer del aside, cuando en realidad son parte de la vista previa; reubicarlas (encabezado del panel de vista previa / barra) o quitarlas de ahí. Pedido textual: «Cuando pasa a mobile el contador de hojas y demas aparecen por debajo del footer y eso esta raro, es parte de la vista previa no?» | S-M | medio |
 
 ## 3. Repo e infraestructura
 
